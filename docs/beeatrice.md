@@ -1,10 +1,5 @@
-# Testing Beeatrice
+# Beeatrice preview
 
-Open Ask Beeatrice on the Netlify pull request preview. Keep billing off and store GEMINI_API_KEY only in Netlify secrets.
+AI search is the default. Each question and the eligible spell names, levels, concentration flags and short effects go to Google Gemini through Netlify. Avoid personal information. Google may use free-tier prompts to improve products. The last eight searches are stored in the browser. Switch to local only for offline matching. No history, book names, or login credentials are sent to Gemini.
 
-1. Leave Gemini unchecked. Ask “Level 5 Wizard escape without concentration”. Check for Misty Step and the Local label.
-2. Enable Gemini for one search. Try “My level 5 Wizard wants to vanish and appear on a nearby balcony.” Check the result label. A local fallback confirms the finder works but does not verify the API.
-3. Expand a result and compare its range and casting time with the active campaign library. Disabled spells should never appear.
-4. Clear history when finished on a shared device.
-
-Only the submitted question is sent for AI interpretation. Avoid private information. The browser ranks campaign spells locally. Results are suggestions and class progression assumes a single class.
+Test a new scenario in your own words. Check the reason against the full spell entry. A Local label means the simpler finder handled the query. Choose a single class and maximum spell level for precise limits. Only set GEMINI_API_KEY in Netlify secrets. Keep billing disabled.

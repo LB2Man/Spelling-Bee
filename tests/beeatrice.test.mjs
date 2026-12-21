@@ -39,3 +39,18 @@ test('character concept',()=>assert.deepEqual(find(spells,'level 5 wizard who co
 test('reject cross-origin queries',async()=>{
  assert.equal((await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://other.org','content-type':'application/json'}}))).status,403)
 })
+
+import {shortlist} from '../src/utils/finder.mjs'
+import {validatedReply} from '../netlify/functions/beeatrice.mjs'
+test('AI pool honors DM changes, book exclusions, class, level and concentration',()=>{
+ const {options,eligible}=shortlist(spells,'level 5 Wizard without concentration',9,'',['fireball'])
+ assert.ok(options.length>10)
+ assert.ok(eligible.every(s=>s.classes.includes('Wizard')&&s.level<=3&&!s.concentration&&s.id!=='fireball'))
+ assert.ok(options.every(row=>row.length===4))
+})
+test('interpretation can choose any eligible effect, never an invented spell',async()=>{
+ const {options}=shortlist(spells,'Help me keep a secret')
+ const result=await validatedReply({picks:[{index:0,name:'Made up',reason:'bad'},{index:1,name:'Silence',reason:'Sounds cannot travel through the area.'}]},options).json()
+ assert.equal(result.picks.length,1)
+ assert.equal(options[result.picks[0].index][0],'Silence')
+})

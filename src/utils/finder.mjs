@@ -29,6 +29,18 @@ const goals=[
  [/bring .{0,20}back .{0,12}(?:life|dead)|resurrect|revive/,'Return to life',/return.{0,30}life|revive/,'revivify raise-dead resurrection'],
  [/time magic|time wizard|controls? time|manipulate time/,'Change the pace of combat',/speed|slowed/,'haste slow time-stop']
 ]
+export function shortlist(spells,question,max=9,selected='',exclude=[],focus=false){
+ const q=question.toLowerCase()
+ const actor=q.split(/\b(?:against|enemy|our|my friend|their|the enemy|opposing)\b/)[0]
+ const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'\\b','i').test(actor)||actor.includes(hebrew[i]))
+ const level=Number(actor.match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||actor.match(/(\d+)(?:st|nd|rd|th)[ -]level/)?.[1])
+ const half=['Ranger','Paladin','Artificer'].includes(caster)
+ const cap=Math.min(max,level>=1&&level<=20&&caster?Math.min(caster==='Warlock'||half?5:9,Math.ceil(level/(half?4:2))):9)
+ const noFocus=focus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)
+ const eligible=spells.filter(s=>s.level<=cap&&(!caster||s.classes.includes(caster))&&(!noFocus||!s.concentration)&&!exclude.includes(s.id))
+ const options=eligible.map(s=>[s.name.slice(0,100),s.level,Number(!!s.concentration),(s.summary||s.description||'').slice(0,240)])
+ return {eligible,options,caster,cap,noFocus}
+}
 export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=false){
  const q=question.toLowerCase()
  const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'\\b','i').test(q)||q.includes(hebrew[i]))||classes.find(c=>c===ai.caster)

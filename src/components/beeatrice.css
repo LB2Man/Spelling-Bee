@@ -17,3 +17,4 @@
 .beeChat button:hover,.beeLaunch:hover{filter:brightness(1.16)}
 .beeChat button:disabled{opacity:.55}
 @media(max-width:650px){.beeLaunch{font-size:12px;bottom:8px;right:8px}footer.wrap{padding-bottom:62px}}
+.beeChat form>button[type=button]{background:none;color:#ffda75;border:0;padding:0;text-align:left;justify-self:start;font-size:13px}
