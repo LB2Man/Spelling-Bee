@@ -1,16 +1,57 @@
-# Spelling Bee
+# 🐝 Spelling Bee
 
-Open the standalone HTML file in Chrome to play locally. Export books before changing browsers, files or domains. On the hosted site share individual spells with Copy spell link or use the chain icon to share a filter. Books and prepared spells stay in this browser.
+[Open Spelling Bee](https://spelling-bee-dnd.netlify.app/) · [Spell coverage](COVERAGE.md) · [Credits and licenses](public/credits.txt)
 
-## Publish
+Spelling Bee helps D&D players find spells during a session, build personal spellbooks and see their DM’s house rules. The base library contains **664 spells**. It prioritizes revised 2024 versions and keeps older spells that have no replacement.
 
-Unzip Spelling-Bee-Netlify.zip and drag the folder containing index.html and assets to https://app.netlify.com/drop while signed into the intended account. For later releases upload the new dist folder on that same project's Deploys page. No functions, accounts for players or hosted database are needed. Test before publishing and monitor free usage. For a Git build use npm run build and publish dist. Keep automatic publishing off during development.
+## Find a spell
 
-## Edit locally
+- Search by name or combine class, school and level filters. Open a result to read the rules and check components, concentration and ritual casting.
+- Click the star to save a spell. In **My Spellbooks**, organize characters and mark prepared spells.
+- Copy a spell link or use the chain icon to share a filtered list. Links share the view. Your books stay on your device.
+- Export your books before switching devices, browsers or domains, or clearing site data. Import the backup to restore them.
 
-Use Node 22.18 or later in the project directory. Run npm install, then npm run dev. Reload the printed local address after each rebuild. Run npm test and npm run build before uploading dist. To regenerate the standalone file run npm run offline. Optional browser tests use npm install --no-save playwright and npm run test:browser with Chrome installed after building the unmodified project.
+## Ask Beeatrice
 
-## DM changes
+Describe the situation in your own words. Include your class, level and any restrictions that matter.
+
+> I’m a level 5 Wizard. We’re sleeping in a dungeon. How can I tell if someone comes through the door?
+
+Beeatrice can suggest **Alarm** and explain why it fits. Open a recommendation to check the full entry before adding it to a book.
+
+The site filters the active campaign catalog first. Gemini ranks up to three matches and explains how each could help. The browser checks the results against the eligible list. For multiclass characters and special class features, set the class and maximum spell level manually and check eligibility with your DM. Suggestions can miss exceptions.
+
+**Privacy and fallback.** AI search is on by default. Each search sends the question and eligible spell names, levels, concentration flags and short effects to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching and also runs if Gemini is unavailable. The last eight searches are saved in this browser. Use **Clear history** to remove them.
+
+## Run locally
+
+Use Node.js 22.18 or later. In the repository root, run
+
+```sh
+npm install
+npm test
+npm run dev
+```
+
+Open the address printed in the terminal. Reload after a rebuild. Run `npm run build` for the production bundle or `npm run offline` for standalone HTML. The plain local server and standalone HTML support local search. Test the Gemini integration on a Netlify preview.
+
+## Deploy with Netlify
+
+Connect the repository to Netlify with `main` as the production branch. The build command is `npm run build`, the publish directory is `dist`, and the server function lives in `netlify/functions/beeatrice.mjs`. Uploading only `dist` omits the AI function.
+
+Set `GEMINI_API_KEY` as a secret in Netlify with Functions access. Never commit its value or expose it through a browser variable. Keep billing disabled for free-tier use and monitor both providers’ quotas. Test changes using a [pull request preview](docs/beeatrice.md). When automatic publishing is paused, publish the verified production build manually after merging.
+
+## DM panel
+
+Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The DM signs in to publish shared edits through Firebase. Players receive changes on refresh. On the standalone HTML version, edits stay in the browser.
+
+**Treat every posted field as public**, including DM notes and hidden records. Hiding removes a spell from normal lists. Restoring removes the published override. Sign in again after reloading or when the session expires. Changes use revision checks to avoid overwriting another save. Update the description, short summary and filter metadata together so Beeatrice and the library reflect the same rules.
+
+### Hosting your own campaign
+
+Create a dedicated Firebase project with email/password authentication, a DM user and a Firestore database. Replace the owner UID in [firestore.rules](firestore.rules) with that user’s UID and publish the rules. Confirm anonymous visitors and other signed-in users cannot write. In `src/data/firebase.json`, replace the web app’s public configuration with your own `projectId`, `apiKey` and `ownerUid`. Never commit passwords, private keys or service account files.
+
+### File-based overrides
 
 Look up stable IDs in src/data/spells-2024.json or spells-expansions.json. Edit src/data/spell-overrides.json. For example, to change Fireball, use this object.
 
@@ -20,14 +61,6 @@ Look up stable IDs in src/data/spells-2024.json or spells-expansions.json. Edit 
 
 Nested fields merge. Arrays replace. Simple unique dice and numeric range references update automatically. Supply a complete revised description for complex changes and review higherLevels, conditions and all tags for consistency. Use {"fireball":{"disabled":true}} to hide a spell. Remove its key to restore it. Copy an existing record into the array in custom-spells.json for homebrew, assign a unique lowercase hyphenated ID, change source and content to Homebrew and edition to Other, remove old page and reprint references, and supply your own rules. Never reuse IDs. Only the compiled player catalog is needed online. Keep private notes out of it. Saved IDs reference current data on reload.
 
-See COVERAGE.md for limits and public/credits.txt for licenses.
+## Rules and sources
 
-## DM panel
-
-Open Quick guide and choose Open DM panel, or visit /?dm. The standalone HTML and an unconfigured localhost build use a local preview. They store changes only in the browser. On a hosted build without configuration, the panel will not accept edits.
-
-This build is configured for spelling-bee-dnd-88cf3. For a separate installation, use a dedicated Firebase project with email/password authentication. Create the DM user and a default Firestore database in production mode. Replace the existing owner UID in firestore.rules with that Firebase Authentication UID and publish these rules to that project. Test as an anonymous visitor and another signed-in user to confirm both are denied writes. Add the Firebase web app's projectId and public apiKey and the same ownerUid to src/data/firebase.json. Never store a password, private key or service account file in the project. Rebuild and upload dist to the existing Netlify site. After that, the DM publishes individual changes from the panel. Players receive changes on refresh.
-
-All posted data is public, including DM notes and hidden records. Hiding removes a spell from normal lists. Restoring removes the published override. Sign in again after reloading or when the session expires. Changes use revision checks to avoid overwriting another save. Spell text is edited separately from the quick summary and filter metadata. Review all three together.
-
-The catalog includes 339 adapted SRD descriptions and 325 independently written play guides. Guides can omit detailed exceptions, tables and companion statistics. Check cited books. Use your own text for campaign-specific details.
+The base library includes 339 adapted SRD descriptions and 325 independently written play guides. Guides can omit exceptions, tables and companion statistics. Check the cited sourcebook when a ruling matters. See [coverage](COVERAGE.md) for limitations and [credits](public/credits.txt) for attribution.
