@@ -1,0 +1,8 @@
+node_modules/
+dist/
+src/data/catalog.json
+*.log
+.DS_Store
+.netlify/
+.dev/
+Spelling-Bee.html
