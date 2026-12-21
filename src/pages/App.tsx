@@ -29,6 +29,7 @@ import {
 } from '../utils/library'
 import { get, put, readBooks, importBook, download } from '../services/books'
 import type { Catalog, Spell, Pref, Book, Mode } from '../types'
+import { Beeatrice } from '../components/Beeatrice'
 
 type Popup =
   | { type: 'create' | 'choose'; spell?: Spell }
@@ -734,6 +735,7 @@ export function App({
           Sources &amp; credits
         </a>
       </footer>
+      <Beeatrice spells={spells} book={book} star={star} failed={!!failed}/>
       {modal && dialog(modal)}
       {message && (
         <div className="toast" role="status">
