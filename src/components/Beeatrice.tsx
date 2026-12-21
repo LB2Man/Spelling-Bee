@@ -1,0 +1,75 @@
+import {useRef,useState} from 'react'
+import type {Spell,Book} from '../types'
+import {find,shortlist} from '../utils/finder.mjs'
+import './beeatrice.css'
+
+type Turn={question:string,ids:string[],note:string,he:boolean,reasons?:string[],message?:string}
+const key='bee:finder:v1'
+function history():Turn[]{
+ try {const rows=JSON.parse(localStorage.getItem(key)||'[]')
+ return Array.isArray(rows)?rows.filter(t=>t&&typeof t.question==='string'&&typeof t.note==='string'&&Array.isArray(t.ids)).slice(-8):[]}catch{return []}
+}
+export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,star:(s:Spell)=>void,failed:boolean}){
+ const panel=useRef<HTMLDialogElement>(null)
+ const [turns,set]=useState(history)
+ const [q,edit]=useState('')
+ const [busy,wait]=useState(false)
+ const [useAI,allow]=useState(()=>{try{return localStorage.getItem('bee:localOnly')!=='yes'}catch{return true}})
+ const [caster,choose]=useState('')
+ const [max,limit]=useState(9)
+ const [focus,toggle]=useState(false)
+ const [skip,hide]=useState(false)
+ function save(next:Turn[]){
+   set(next)
+   try{if(next.length)localStorage.setItem(key,JSON.stringify(next));else localStorage.removeItem(key)}catch{}
+ }
+ async function ask(){
+   const question=q.trim()
+   if(!question||busy||failed)return
+   wait(true)
+   const exclude=skip&&book?book.spells:[]
+   const pool=shortlist(spells,question,max,caster,exclude,focus)
+   let ai:{ids:string[],reasons:string[],message:string}|undefined
+   if(useAI&&pool.options.length)try{
+     const r=await fetch('/api/beeatrice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,options:pool.options}),signal:AbortSignal.timeout(25000)})
+     if(r.ok){
+       const data=await r.json()
+       const picks:{index:number,reason:string}[]=data.picks
+       if(Array.isArray(picks)&&picks.length<=3&&typeof data.message==='string'&&(picks.length||data.message)&&
+         picks.every(p=>Number.isInteger(p.index)&&pool.eligible[p.index]&&typeof p.reason==='string')){
+         ai={ids:picks.map(p=>pool.eligible[p.index].id),reasons:picks.map(p=>p.reason),message:data.message}
+       }
+     }
+   }catch{}
+   const result=ai?undefined:find(pool.eligible,question,{},max,caster,exclude,focus)
+   const he=/[א-ת]/.test(question)
+   const note=[result?.intent,ai?'Gemini':useAI&&pool.options.length?'Gemini unavailable · Local':'Local',pool.caster||'All classes','≤ '+pool.cap,pool.noFocus?'No concentration':''].filter(Boolean).join(' · ')
+   save([{question,ids:ai?.ids??result?.hits??[],note,he,reasons:ai?.reasons,message:ai?.message},...turns].slice(0,8))
+   edit('');wait(false)
+   requestAnimationFrame(()=>panel.current?.querySelector('article')?.scrollIntoView({block:'nearest'}))
+ }
+ return <>
+ <button className="beeLaunch" onClick={()=>panel.current?.showModal()}>🐝 Ask Beeatrice</button>
+ <dialog className="beeChat" ref={panel} aria-label="Beeatrice">
+ <header><strong>🐝 Beeatrice</strong><button disabled={busy} onClick={()=>save([])}>Clear history</button><button aria-label="Close Beeatrice" onClick={()=>panel.current?.close()}>✕</button></header>
+ <p>Bzzzt! What do you want your spell to do? Try “I want a big boom” or “Push everyone away from me.”</p>
+ <form onSubmit={e=>{e.preventDefault();void ask()}}>
+ <textarea dir="auto" disabled={busy} maxLength={600} value={q} onChange={e=>edit(e.target.value)} placeholder="I’m a level 5 Wizard. Help me escape without concentration."/>
+ <div><select aria-label="Class" value={caster} onChange={e=>choose(e.target.value)}><option value="">Detect class</option>{[...new Set(spells.flatMap(s=>s.classes))].sort().map(c=><option key={c}>{c}</option>)}</select>
+ <select aria-label="Highest spell level" value={max} onChange={e=>limit(+e.target.value)}>{Array.from({length:10},(_,i)=><option key={i} value={i}>{i?'Up to spell level '+i:'Cantrips only'}</option>)}</select></div>
+ <label><input type="checkbox" checked={focus} onChange={()=>toggle(!focus)}/> No concentration</label>
+ {book&&<label><input type="checkbox" checked={skip} onChange={()=>hide(!skip)}/> Skip spells in {book.name}</label>}
+ <small>{useAI?'AI search sends your question and eligible spell summaries to Google Gemini. Google may use them to improve its products.':'Local search uses simpler matching on this device.'} Last 8 searches saved here.</small>
+ <button type="button" disabled={busy} onClick={()=>{try{localStorage.setItem('bee:localOnly',useAI?'yes':'no')}catch{}allow(!useAI)}}>{useAI?'Switch to local only':'Switch to AI search'}</button>
+ <button disabled={failed||busy||!q.trim()}>{failed?'Reload to check DM rules':busy?'Searching…':'Find spells →'}</button>
+ </form>
+ <section aria-live="polite">{turns.map(({question,ids,note,he,reasons,message},i)=>{
+ const rows=spells.filter(s=>ids.includes(s.id)).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
+ return <article key={i+question}><b dir="auto">{question}</b><small>{note}</small>
+ <p dir="auto">{message||(rows.length?(he?'ההתאמה הכי קרובה שמצאתי 🐝':'🐝 My closest match'):(he?'לא מצאתי התאמה. מה הלחש אמור לעשות?':'No close match. Can you describe what should happen to the target?'))}</p>
+ {rows.map(s=><details key={s.id}><summary>{s.name} · {s.level||'Cantrip'} {s.modified?'· DM modified':''}<small dir="auto">{reasons?.[ids.indexOf(s.id)]||s.summary}</small></summary>
+ <small>{s.school} · {s.castingTime} · {s.range} · {s.duration}{s.concentration?' · Concentration':''}</small>
+ <p>{s.description||s.summary||'See source for details.'}</p>
+ <button onClick={()=>{panel.current?.close();star(s)}}>Manage in spellbook</button></details>)}</article>
+ })}</section></dialog></>
+}
