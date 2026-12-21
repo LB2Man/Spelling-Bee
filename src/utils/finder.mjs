@@ -12,13 +12,36 @@ const effects=[
  [/scare|fear|פחד/,'frightened'],
  [/disguise|look like|להתחפש/,'disguise appearance']
 ]
+// Everyday requests, with tie-breakers for common spells. Modified spells
+// must qualify on their current mechanics, never their legacy names.
+const goals=[
+ [/no damage|without (?:doing )?(?:damage|hurt|harm)|just (?:a )?(?:noise|sound)|distract|loud noise|רעש בלבד/,'Sound or distraction',/sound|noise|voice|audible/,'minor-illusion thaumaturgy prestidigitation'],
+ [/boom|kaboom|blow .{0,30}up|blow up|explos|explode|detonat|nuke|big blast|פיצוץ|בום|לפוצץ/,'Explosive area damage',/explos|blast|erupt|detonat|thunder damage|fire damage/,'fireball shatter meteor-swarm thunderwave thunderclap'],
+ [/aoe|area damage|(?:hit|damage|hurt|wipe out|blast|kill).{0,25}(?:crowd|mob|group|multiple|many|everyone|all |bunch|at once)|נזק אזורי/,'Damage a group',/damage/,'fireball shatter thunderwave spirit-guardians burning-hands'],
+ [/push|knock .{0,15}(?:back|away)|get .{0,15}off me|shove|להדוף/,'Push enemies away',/push|knock.{0,20}away/,'thunderwave gust-of-wind thunderous-smite'],
+ [/stop .{0,18}mov|root .{0,10}place|lock .{0,10}down|pin .{0,10}down|paraly|immobili|restrain|freeze .{0,15}place|לשתק/,'Stop movement',/restrain|paraly|speed (?:is|becomes) 0/,'hold-person web entangle hold-monster'],
+ [/vanish|disappear|unseen|invisib|sneak past|להיעלם/,'Avoid being seen',/invisible|stealth/,'invisibility greater-invisibility pass-without-trace'],
+ [/teleport|escape|blink|(?:appear|move|jump) .{0,18}(?:somewhere|elsewhere|balcony|rooftop)|לברוח|שיגור/,'Move instantly',/teleport/,'misty-step dimension-door thunder-step'],
+ [/read .{0,15}(?:mind|thought)|what .{0,20}thinking|לקרוא מחשבות/,'Read thoughts',/thoughts|read .{0,15}mind/,'detect-thoughts'],
+ [/heal|patch .{0,15}up|back on .{0,10}feet|pick .{0,18}up from 0|לרפא/,'Restore hit points',/regain.{0,25}hit point|heal/,'healing-word cure-wounds mass-healing-word'],
+ [/fly|grow wings|soar|take to the sky|לעוף/,'Flight',/flying speed|flight/,'fly'],
+ [/talk .{0,12}(?:animals|beasts|pets)|speak with animals/,'Talk to animals',/communicate.{0,25}beast|beasts? .{0,20}communicate/,'speak-with-animals'],
+ [/bring .{0,20}back .{0,12}(?:life|dead)|resurrect|revive/,'Return to life',/return.{0,30}life|revive/,'revivify raise-dead resurrection'],
+ [/time magic|time wizard|controls? time|manipulate time/,'Change the pace of combat',/speed|slowed/,'haste slow time-stop']
+]
 export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=false){
  const q=question.toLowerCase()
  const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'\\b','i').test(q)||q.includes(hebrew[i]))||classes.find(c=>c===ai.caster)
  const level=Number(q.match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||ai.level)
  const half=['Ranger','Paladin','Artificer'].includes(caster)
  const cap=level>=1&&level<=20&&caster?Math.min(caster==='Warlock'||half?5:9,Math.ceil(level/(half?4:2))):9
- const noFocus=focus||ai.noFocus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)
+ const noFocus=focus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)||!!(ai.noFocus&&/focus|concentrat|ריכוז/.test(q))
+ const combined=q+' '+(ai.terms||[]).join(' ').toLowerCase()
+ const matches=goals.filter(([pattern])=>pattern.test(q))
+ const goal=matches.find(g=>g[1]==='Move instantly'&&matches[0]===goals[5])||matches[0]||goals.find(([pattern])=>pattern.test(combined))
+ const preferred=goal?.[3].split(' ')||[]
+ const avoidFire=/no fire|without fire|not fire|בלי אש/.test(q)
+ const requestedType=q.match(/\b(fire|cold|thunder|lightning|acid|radiant|psychic|poison|necrotic|force)\b/)?.[1]
  const groups=effects.filter(([re])=>re.test(q)).map(([,words])=>words.split(' '))
  const words=[...new Set([...(ai.terms||[]).map(t=>t.toLowerCase()),...(q.match(/[a-z]{4,}/g)||[]).filter(x=>!('time controls shadow without escape cast would need looking please want something spell spells wizard character level help with that like have without concentration need make this enemy enemies from what would should find please'.split(' ').includes(x)||classes.some(c=>c.toLowerCase()===x)) )])]
  const hits=[]
@@ -28,8 +51,27 @@ export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=fa
    const body=[s.summary,s.description,s.damage?.type,s.conditions].join(' ').toLowerCase()
    const summary=(s.summary||'').toLowerCase()
    const weight=t=>name===t?12:name.includes(t)?8:summary.startsWith(t)?7:summary.includes(t)?4:body.includes(t)?1:0
-   const score=(q.includes(name)?100:0)+(groups.some(g=>g.includes('teleport'))&&/^(misty step|dimension door|thunder step)$/.test(name)&&!s.modified?20:0)+groups.reduce((n,g)=>n+Math.max(...g.map(weight))*3,0)+words.reduce((n,t)=>n+weight(t),0)
+   const type=String(s.damage?.type||'').toLowerCase()
+   if(avoidFire&&type.includes('fire'))continue
+   const exact=(' '+q.replace(/[^a-z0-9' -]/g,' ')+' ').includes(' '+name+' ')
+   const rank=s.modified?-1:preferred.indexOf(s.id)
+   const area=/sphere|cube|cone|radius|cylinder|line\b|emanation/.test((s.areaOfEffect+' '+summary).toLowerCase())
+   const evidence=summary||body
+   let bonus=0
+   if(goal&&!exact){
+     if(goal===goals[0]&&s.damage)continue
+     if(goal===goals[1]||goal===goals[2]){
+       if(!s.damage||(!area&&rank<0)||/weapon attack|melee weapon|melee attack|when hit|if ignited/.test(summary))continue
+       if(goal===goals[1]&&rank<0&&!/instant/i.test(s.duration))continue
+       if(goal===goals[1]&&rank<0&&!/explos|detonat|erupt|blast/.test(evidence)&&!(/fire|thunder/.test(type)&&/sphere|cube|radius/.test(String(s.areaOfEffect).toLowerCase())))continue
+       if(requestedType&&!avoidFire&&!type.includes(requestedType))continue
+     }else if(rank<0&&!goal[2].test(evidence))continue
+     bonus+=rank>=0?120-15*rank:10
+   }
+   const suggested=(ai.names||[]).findIndex(n=>n.toLowerCase()===name)
+   if(suggested>=0&&!s.modified)bonus+=goal?8-suggested:80-8*suggested
+   const score=(exact?500:0)+bonus+groups.reduce((n,g)=>n+Math.max(...g.map(weight))*3,0)+words.reduce((n,t)=>n+weight(t),0)
    if(score) hits.push({s,score})
  }
- return {caster,cap:Math.min(max,cap),noFocus,hits:hits.sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.s.id)}
+ return {intent:goal?.[1],caster,cap:Math.min(max,cap),noFocus,hits:hits.sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.s.id)}
 }

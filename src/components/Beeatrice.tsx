@@ -34,7 +34,7 @@ export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,s
    }catch{}
    const result=find(spells,question,ai,max,caster,skip&&book?book.spells:[],focus)
    const he=/[א-ת]/.test(question)
-   const note=[ai?'Gemini':useAI?'Gemini unavailable · Local':'Local',result.caster||'All classes','≤ '+result.cap,result.noFocus?'No concentration':''].filter(Boolean).join(' · ')
+   const note=[result.intent,ai?'Gemini':useAI?'Gemini unavailable · Local':'Local',result.caster||'All classes','≤ '+result.cap,result.noFocus?'No concentration':''].filter(Boolean).join(' · ')
    save([{question,ids:result.hits,note,he},...turns].slice(0,8))
    edit('');allow(false);wait(false)
    requestAnimationFrame(()=>panel.current?.querySelector('article')?.scrollIntoView({block:'nearest'}))
@@ -43,7 +43,7 @@ export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,s
  <button className="beeLaunch" onClick={()=>panel.current?.showModal()}>🐝 Ask Beeatrice</button>
  <dialog className="beeChat" ref={panel} aria-label="Beeatrice">
  <header><strong>🐝 Beeatrice</strong><button disabled={busy} onClick={()=>save([])}>Clear history</button><button aria-label="Close Beeatrice" onClick={()=>panel.current?.close()}>✕</button></header>
- <p>Bzzzt! Tell me about your hero or a trick you want to pull off.</p>
+ <p>Bzzzt! What do you want your spell to do? Try “I want a big boom” or “Push everyone away from me.”</p>
  <form onSubmit={e=>{e.preventDefault();void ask()}}>
  <textarea dir="auto" disabled={busy} maxLength={600} value={q} onChange={e=>edit(e.target.value)} placeholder="I’m a level 5 Wizard. Help me escape without concentration."/>
  <div><select aria-label="Class" value={caster} onChange={e=>choose(e.target.value)}><option value="">Detect class</option>{[...new Set(spells.flatMap(s=>s.classes))].sort().map(c=><option key={c}>{c}</option>)}</select>
@@ -57,7 +57,7 @@ export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,s
  <section aria-live="polite">{turns.map(({question,ids,note,he},i)=>{
  const rows=spells.filter(s=>ids.includes(s.id)).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
  return <article key={i+question}><b dir="auto">{question}</b><small>{note}</small>
- <p dir="auto">{rows.length?(he?'מצאתי כמה אפשרויות לבדיקה 🐝':'Here’s what I found in the hive 🐝'):(he?'לא מצאתי התאמה. מה הלחש אמור לעשות?':'No matches yet. Try a specific effect like teleport or healing.')}</p>
+ <p dir="auto">{rows.length?(he?'ההתאמה הכי קרובה שמצאתי 🐝':'🐝 My closest match'):(he?'לא מצאתי התאמה. מה הלחש אמור לעשות?':'No close match. Try describing the effect another way or enable Gemini for a more unusual request.')}</p>
  {rows.map(s=><details key={s.id}><summary>{s.name} · {s.level||'Cantrip'} {s.modified?'· DM modified':''}{s.summary&&<small>{s.summary}</small>}</summary>
  <small>{s.school} · {s.castingTime} · {s.range} · {s.duration}{s.concentration?' · Concentration':''}</small>
  <p>{s.description||s.summary||'See source for details.'}</p>
