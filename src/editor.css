@@ -1,0 +1,183 @@
+.quickBrief,
+.dmEntry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffda75;
+  font-size: 14px;
+  font-weight: 600;
+}
+.quickBrief {
+  background: #342b18;
+  border: 1px solid #735928;
+  border-radius: 22px;
+  min-height: 36px;
+  padding: 5px 14px;
+  margin: 0 0 10px;
+}
+.quickBrief:hover {
+  background: #4a3b1d;
+}
+.quickBrief[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.briefText {
+  background: #302918;
+  border-left: 3px solid #f6c440;
+  border-radius: 3px 12px 12px 3px;
+  padding: 13px 18px;
+  margin-bottom: 18px;
+  color: #fff0c5;
+}
+.briefText p:last-child {
+  margin-bottom: 0;
+}
+footer.wrap {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.editor {
+  font-size: 16px;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+}
+.editor form,
+.editor fieldset,
+.editor label {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border: 0;
+}
+.editor label {
+  gap: 6px;
+  color: #dedbd5;
+  font-size: 14px;
+  font-weight: 550;
+}
+.editor :is(input:not([type='checkbox']), select, textarea) {
+  border-radius: 9px;
+  background: #121212;
+  color: #fff;
+  font:
+    400 16px/1.45 Figtree,
+    sans-serif;
+  padding: 10px 12px;
+  border: 1px solid #494741;
+  min-width: 0;
+  width: 100%;
+  resize: vertical;
+}
+.editor input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: #ffcd35;
+}
+.editor .tick {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  cursor: pointer;
+}
+.editor details {
+  border-top: 1px solid #383734;
+  padding-block: 6px;
+}
+.editor summary {
+  cursor: pointer;
+  color: #ffda75;
+  padding-block: 8px;
+}
+.editor p {
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.editor .localMode,
+.offlineWarning {
+  background: #302918;
+  color: #ffdf97;
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 14px;
+}
+.editBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 14px;
+  margin: 5px 0 12px;
+}
+.editor .editBar input:not([type='checkbox']) {
+  flex: 1;
+}
+.editor .editBar select {
+  width: auto;
+}
+.editGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.editList {
+  max-height: 49dvh;
+  overflow: auto;
+}
+.editList button {
+  width: 100%;
+  border-top: 1px solid #383838;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 6px;
+}
+.editList button:hover {
+  background: #29261e;
+}
+.editList small {
+  margin-left: auto;
+  color: #d4ba73;
+}
+.editBottom {
+  position: sticky;
+  bottom: 0;
+  background: #1c1c1c;
+  border-top: 1px solid #46413a;
+  padding: 10px 0 2px;
+}
+.editBottom .gold {
+  margin-left: auto;
+}
+.editor [role='alert'],
+.resetEdit {
+  color: #ff9692;
+}
+.editor [role='status'] {
+  color: #ffdb70;
+}
+.editor .btn {
+  min-height: 42px;
+}
+.editor :disabled {
+  opacity: 0.65;
+}
+@media (max-width: 630px) {
+  .editGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .editGrid label:first-child {
+    grid-column: 1/-1;
+  }
+  .editBottom .editBar {
+    gap: 8px;
+  }
+  .resetEdit {
+    font-size: 14px;
+  }
+  .editor .btn {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}

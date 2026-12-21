@@ -1,0 +1,37 @@
+import { readFileSync as read, writeFileSync as write, readdirSync } from 'node:fs'
+import path from 'node:path'
+const utf = (p) => read(p, 'utf8')
+const inline = (file, mime) => 'data:' + mime + ';base64,' + read(file).toString('base64')
+const assets = readdirSync('dist/assets')
+const pathOf = (ext) => 'dist/assets/' + assets.find((x) => x.endsWith(ext))
+const bee = inline('dist/bee.svg', 'image/svg+xml')
+const css = utf(pathOf('.css')).replace(
+  /url\(\.\/([^)]+)\)/g,
+  (_, n) => 'url("' + inline('dist/assets/' + n, n.endsWith('.ttf') ? 'font/ttf' : 'image/webp') + '")',
+)
+const credits = readdirSync('dist')
+  .filter((n) => n.endsWith('.txt'))
+  .map((n) => utf('dist/' + n))
+  .join('\n\n')
+const js = utf(pathOf('.js'))
+  .replace(/new URL\("catalog-[^"]+\.json",import\.meta\.url\)\.href/g, () =>
+    JSON.stringify(inline(pathOf('.json'), 'application/json')),
+  )
+  .replaceAll('./bee.svg', bee)
+  .replaceAll(
+    '"./credits.txt"',
+    'URL.createObjectURL(new Blob([' +
+      JSON.stringify(credits) +
+      '],{type:"text/plain;charset=utf-8"}))',
+  )
+if (js.includes('new URL("catalog-') || !js.includes('data:application/json;base64,'))
+  throw Error('Standalone catalog is missing')
+const html = utf('dist/index.html')
+  .replace(/<script type="module" crossorigin[^>]*><\/script>/, '')
+  .replace(/<link rel="stylesheet" crossorigin[^>]*>/, () => '<style>' + css + '</style>')
+  .replaceAll('./bee.svg', bee)
+  .replace(
+    '</body>',
+    () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script></body>',
+  )
+write(path.resolve(process.argv[2] || 'Spelling-Bee.html'), html)

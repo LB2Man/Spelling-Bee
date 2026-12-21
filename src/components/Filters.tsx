@@ -1,0 +1,325 @@
+import { useEffect, useState, useRef } from 'react'
+import {
+  Search,
+  ChevronDown,
+  BookOpen,
+  X,
+  SlidersHorizontal,
+  Check,
+  WandSparkles,
+  Shield, Layers,
+  ArrowUp,
+  ArrowDown,
+  LayoutGrid,
+  List,
+  Link2,
+} from 'lucide-react'
+import { flags, options, sorts, writePref } from '../utils/library'
+import type { Pref, Mode } from '../types'
+import { School } from './Icons'
+import { Dialog } from './Common'
+
+export function Filters({
+  p,
+  set,
+  books,
+  count,
+  view,
+  setView,
+  share,
+}: {
+  p: Pref
+  set: (p: Pref) => void
+  books: boolean
+  count: number
+  view: Mode
+  setView: (v: Mode) => void
+  share: (params: URLSearchParams) => void
+}) {
+  const [menu, show] = useState(''),
+    [more, expand] = useState(false)
+  const [full,showFull]=useState(()=>{try{return localStorage.getItem('bee:columns')==='yes'}catch{return false}})
+  useEffect(()=>{document.documentElement.classList.toggle('fullColumns',full)},[full])
+  const input = useRef<HTMLInputElement>(null),
+    group = useRef<HTMLDivElement>(null)
+  const f = p.filters,
+    all = Object.entries(f).flatMap(([k, v]) => v.map((a) => [k, a]))
+  const advanced = all.filter(([k]) => !['Level', 'Class', 'School'].includes(k)).length
+  function toggle(k: string, v: string) {
+    const values = f[k] || [],
+      next = { ...f }
+    next[k] = values.includes(v) ? values.filter((t) => t !== v) : [...values, v]
+    if (!next[k].length) delete next[k]
+    set({ ...p, filters: next })
+  }
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (document.querySelector('dialog[open]')) return
+      if (e.key === 'Escape') show('')
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement)) {
+        e.preventDefault()
+        input.current?.focus()
+        input.current?.select()
+      }
+    }
+    function outside(e: Event) {
+      if (!group.current?.contains(e.target as Node)) show('')
+    }
+    document.addEventListener('keydown', keys)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    return () => {
+      document.removeEventListener('keydown', keys)
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+    }
+  }, [])
+  const opts = (key: string, drop = false) => (
+    <div className={drop ? 'optionList' : 'chips'}>
+      {options[key].map((v) => {
+        const on = f[key]?.includes(v) ?? false
+        return (
+          <button type="button" key={v} aria-label={key==='Level'&&v!=='Cantrip'?'Level '+v:v} aria-pressed={on} onClick={() => toggle(key, v)}>
+            {key === 'School' && <School name={v} size={18} />}
+            {key==="Level"&&v!=="Cantrip"?"Level "+v:v}
+            {on && <Check size={15} />}
+          </button>
+        )
+      })}
+    </div>
+  )
+  const select = (k: string, label: string, icon: React.ReactNode) => (
+    <div className="drop">
+      <button className="control" aria-expanded={menu === k} onClick={() => show(menu === k ? '' : k)}>
+        {icon}
+        <span>
+          {f[k]?.length === 1 ? (k==='Level'&&f[k][0]!=='Cantrip'?'Level '+f[k][0]:f[k][0]) : f[k]?.length ? f[k].length + ' ' + label : 'All ' + label}
+        </span>
+        <ChevronDown size={16} />
+      </button>
+      {menu === k && opts(k, true)}
+    </div>
+  )
+
+  const tag = (k: string, v: string) =>
+    k === 'Level'
+      ? v === 'Cantrip'
+        ? v
+        : 'Level ' + v
+      : ['Yes', 'No', 'Free', 'Costly', 'Required', 'Not required'].includes(v)
+        ? k + ' · ' + v
+        : v
+  const url = writePref(p)
+  url.delete('Prepared')
+  if (!url.size) url.set('all', '1')
+  const label = count.toLocaleString() + ' ' + (count === 1 ? 'spell' : 'spells')
+  return (
+    <>
+      <div className="searchStrip">
+        <div className="search">
+          <Search aria-hidden size={23} />
+          <input
+            ref={input}
+            type="text"
+            autoComplete="off"
+            aria-label="Search spells"
+            placeholder={
+              books
+                ? 'Search this spellbook…'
+                : p.desc
+                  ? 'Search names and descriptions…'
+                  : 'Search spells…'
+            }
+            value={p.q}
+            maxLength={120}
+            onChange={(e) => set({ ...p, q: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                if (p.q) set({ ...p, q: '' })
+                else input.current?.blur()
+              }
+            }}
+          />
+          {p.q ? (
+            <button
+              aria-label="Clear search"
+              onClick={() => {
+                set({ ...p, q: '' })
+                input.current?.focus()
+              }}
+              className="icon"
+            >
+              <X size={18} />
+            </button>
+          ) : (
+            <kbd>/</kbd>
+          )}
+          <button
+            className="icon descSearch"
+            title="Include descriptions in search"
+            aria-label="Include descriptions in search"
+            aria-pressed={p.desc}
+            onClick={() => {
+              set({ ...p, desc: !p.desc })
+              input.current?.focus()
+            }}
+          >
+            <BookOpen size={19} />
+          </button>
+        </div>
+        <button
+          className="btn gold mobileFilters"
+          aria-label="Open filters"
+          onClick={() => expand(true)}
+        >
+          <SlidersHorizontal size={20} />
+          {all.length || ''}
+        </button>
+      </div>
+      <section className="primaryFilters" aria-label="Primary filters">
+        <div className="selectGroup" ref={group}>
+          {select('Class', 'Classes', <Shield size={19} />)}
+          {select('School', 'Schools', <WandSparkles size={19} />)}
+          {select('Level','Levels',<Layers size={19}/>)} 
+        </div>
+        <button className="btn gold more" onClick={() => expand(true)}>
+          <SlidersHorizontal size={18} />
+          More Filters{advanced ? ' (' + advanced + ')' : ''}
+        </button>
+      </section>
+      {!!(all.length || p.desc) && (
+        <div className="activeTags">
+          {p.desc && (
+            <button onClick={() => set({ ...p, desc: false })}>
+              Search descriptions
+              <X size={14} />
+            </button>
+          )}
+          {all.map(([k, v]) => (
+            <button key={k + v} onClick={() => toggle(k, v)}>
+              {tag(k, v)}
+              <X size={14} />
+            </button>
+          ))}
+          {all.length > 0 && (
+            <button className="clear" onClick={() => set({ ...p, filters: {} })}>
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
+      <div className="tools">
+        <div className="count" aria-live="polite">
+          <strong>{count.toLocaleString()}</strong> {count === 1 ? 'spell' : 'spells'}
+          {p.q || all.length ? ' found' : ''}
+        </div>
+        <div className="grow" />
+        {!books && (
+          <button
+            className="icon share"
+            aria-label="Copy filtered link"
+            title="Copy filtered link"
+            onClick={() => share(url)}
+          >
+            <Link2 size={19} />
+          </button>
+        )}
+        <button
+          className="icon direction"
+          title="Reverse sort direction"
+          aria-label="Reverse sort direction"
+          onClick={() => set({ ...p, reverse: !p.reverse })}
+        >
+          {p.reverse ? <ArrowDown size={17} /> : <ArrowUp size={17} />}
+        </button>
+        <label className="sort">
+          <span className="sortLabel">Sort by</span> {sorts[p.sort]}
+          <ChevronDown size={15} />
+          <select
+            aria-label="Sort by"
+            value={p.sort}
+            onChange={(e) => set({ ...p, sort: e.target.value, reverse: false })}
+          >
+            {Object.entries(sorts).map(([k, t]) => (
+              <option key={k} value={k}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="viewToggle">
+          {(['table', 'cards'] as const).map((v, i) => (
+            <button
+              key={v}
+              title={i ? 'Card view' : 'Table view'}
+              aria-label={i ? 'Card view' : 'Table view'}
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+            >
+              {i ? <LayoutGrid size={18} /> : <List size={20} />}
+            </button>
+          ))}
+        </div>
+      </div>
+      {more && (
+        <Dialog title="Filters" wide close={() => expand(false)}>
+          <div className="scroll filterBody">
+          <label className="descCheck columnChoice"><input type="checkbox" checked={full} onChange={e=>{showFull(e.target.checked);try{localStorage.setItem('bee:columns',e.target.checked?'yes':'no')}catch{}}}/>Show component and ritual columns in table view</label>
+            {Object.keys(options)
+              .filter((k) => (books ? k !== 'Saved' : k !== 'Prepared'))
+              .map((k) => (
+                <details
+                  key={k}
+                  open={
+                    !!f[k]?.length || ['Casting time', 'Concentration', 'Ritual', 'Level'].includes(k)
+                  }
+                  className={['Class', 'School', 'Level'].includes(k) ? 'mobileGroup' : ''}
+                >
+                  <summary>
+                    {k}
+                    {f[k]?.length ? <span> · {f[k].length}</span> : null}
+                    <ChevronDown size={16} />
+                  </summary>
+                  {opts(k)}
+                </details>
+              ))}
+            <label className="descCheck">
+              <input
+                type="checkbox"
+                checked={p.desc}
+                onChange={(e) => set({ ...p, desc: e.target.checked })}
+              />{' '}
+              Search descriptions
+            </label>
+          </div>
+          <div className="dialogFoot">
+            <button
+              className="link"
+              onClick={() => {
+                set({ ...p, filters: {}, desc: false })
+              }}
+            >
+              Clear all filters
+            </button>
+            <button className="btn gold" onClick={() => expand(false)}>
+              Show {label}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}
+export function toggleSort(p: Pref, k: string) {
+  return { ...p, sort: k, reverse: p.sort === k ? !p.reverse : false }
+}
+export const headLabels = [
+  'Saved',
+  'Spell',
+  'Level',
+  'School',
+  'Casting time',
+  'Range',
+  'Duration',
+  ...flags,
+]
