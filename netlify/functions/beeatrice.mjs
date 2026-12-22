@@ -13,7 +13,7 @@ export default async function handler(req) {
      req.headers.get('content-type') !== 'application/json') return reject(403)
   if(Number(req.headers.get('content-length'))>180000) return reject(413)
   const key = process.env.GEMINI_API_KEY
-  if(!key) return reject(503)
+  if(!key) return Response.json({code:'unconfigured'},{status:503})
   try {
     const {question,options} = await req.json()
     if(typeof question !== 'string'|| !question.trim() || question.length>600 ||
@@ -36,10 +36,10 @@ export default async function handler(req) {
         }}
       })
     })
-    if(!response.ok) return reject(503)
+    if(!response.ok) return Response.json({code:response.status===429?'quota':response.status===403?'denied':'provider'},{status:response.status===429?429:503})
     const data=JSON.parse((await response.json()).candidates[0].content.parts.at(-1).text)
     return validatedReply(data,options)
-  } catch {return reject(503)}
+  } catch (error) {return reject(error.name==='TimeoutError'?504:error instanceof SyntaxError?502:503)}
 }
 
 export function validatedReply(data,options){

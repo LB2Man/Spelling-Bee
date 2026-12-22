@@ -54,3 +54,26 @@ test('interpretation can choose any eligible effect, never an invented spell',as
  assert.equal(result.picks.length,1)
  assert.equal(options[result.picks[0].index][0],'Silence')
 })
+
+test('full Warcraft Warlock list skips Gemini',()=>{
+ const pool=shortlist(spells,'what are the new spells for warlock from the new world of warcraft book')
+ assert.equal(pool.listing,'D&D: World of Warcraft')
+ assert.deepEqual(pool.options,[])
+ assert.deepEqual(pool.eligible.map(s=>s.name),['Entropic Embrace','Curse of Agony',"Hand of Gul'dan",'Rain of Fire'])
+ assert.equal(shortlist(spells,'WoW spells for warlocks',0).eligible.length,0)
+ assert.equal(shortlist(spells,'WoW spells for warlocks',2).eligible.length,2)
+})
+test('effect questions keep AI options within the requested book',()=>{
+ const pool=shortlist(spells,'Warlock spells from Warcraft that deal fire damage')
+ assert.ok(pool.options.length && pool.eligible.every(s=>s.source==='WoW'&&s.classes.includes('Warlock')))
+ assert.equal(shortlist(spells,'wow I want a big boom').eligible.length,spells.length)
+})
+test('Gemini quota response contains no provider details',async t=>{
+ const old=process.env.GEMINI_API_KEY
+ process.env.GEMINI_API_KEY='test'
+ t.after(()=>{if(old===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=old})
+ t.mock.method(globalThis,'fetch',async()=>new Response('private',{status:429}))
+ const r=await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({question:'fire',options:[['Fireball',3,0,'fire']]})}))
+ assert.equal(r.status,429)
+ assert.deepEqual(await r.json(),{code:'quota'})
+})

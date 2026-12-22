@@ -29,21 +29,44 @@ const goals=[
  [/bring .{0,20}back .{0,12}(?:life|dead)|resurrect|revive/,'Return to life',/return.{0,30}life|revive/,'revivify raise-dead resurrection'],
  [/time magic|time wizard|controls? time|manipulate time/,'Change the pace of combat',/speed|slowed/,'haste slow time-stop']
 ]
+import sources from '../data/sources.json' with {type:'json'}
+
+const clean=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+const titles=Object.entries(sources).flatMap(([code,name])=>
+ [name,...(code.length>=3&&code!=='WoW'?[code]:[])].map(t=>[clean(t),code]))
+titles.push(['world of warcraft','WoW'],['warcraft','WoW'],['tashas','TCE'],['xanathars','XGE'],['fizbans','FTD'],['strixhaven','SCC'])
+titles.sort(([a],[b])=>b.length-a.length)
+
+function sourceQuery(question){
+ const text=' '+clean(question)+' '
+ const match=titles.find(([name])=>text.includes(' '+name+' '))||
+   (/\bWoW\b/.test(question)||/\b(?:from|in|the) wow\b|\bwow (?:book|spells)\b/.test(text)?['wow','WoW']:null)
+ if(!match||/\b(?:tashas|fizbans) (?!book\b|spells?\b|cauldron of everything|treasury of dragons)\w/.test(text)&&!text.includes(' from '))return {}
+ const [title,code]=match
+ const rest=text.replace(' '+title+' ',' ').replace(/\b(?:what|which|are|is|there|the|all|a|an|list|show|give|me|how|many|can|i|find|get|learn|cast|new|available|spells?|from|in|for|to|of|as|my|book|sourcebook|please|does|have|has|add|added|without|no|concentration|level|lvl|\d+)\b/g,' ')
+ return {code,listing:!rest.replace(new RegExp('\\b('+classes.join('|')+')s?\\b','gi'),' ').trim()}
+}
+
 export function shortlist(spells,question,max=9,selected='',exclude=[],focus=false){
+ const {code,listing}=sourceQuery(question)
  const q=question.toLowerCase()
  const actor=q.split(/\b(?:against|enemy|our|my friend|their|the enemy|opposing)\b/)[0]
- const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'\\b','i').test(actor)||actor.includes(hebrew[i]))
+ const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'s?\\b','i').test(actor)||actor.includes(hebrew[i]))
  const level=Number(actor.match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||actor.match(/(\d+)(?:st|nd|rd|th)[ -]level/)?.[1])
  const half=['Ranger','Paladin','Artificer'].includes(caster)
  const cap=Math.min(max,level>=1&&level<=20&&caster?Math.min(caster==='Warlock'||half?5:9,Math.ceil(level/(half?4:2))):9)
  const noFocus=focus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)
- const eligible=spells.filter(s=>s.level<=cap&&(!caster||s.classes.includes(caster))&&(!noFocus||!s.concentration)&&!exclude.includes(s.id))
+ const eligible=spells.filter(s=>(!code||s.source===code||Object.hasOwn(s.alsoIn||{},code))&&s.level<=cap&&(!caster||s.classes.includes(caster))&&(!noFocus||!s.concentration)&&!exclude.includes(s.id))
+ if(listing){
+   eligible.sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name))
+   return {eligible,options:[],caster,cap,noFocus,listing:sources[code]}
+ }
  const options=eligible.map(s=>[s.name.slice(0,100),s.level,Number(!!s.concentration),(s.summary||s.description||'').slice(0,240)])
- return {eligible,options,caster,cap,noFocus}
+ return {eligible,options,caster,cap,noFocus,listing:undefined}
 }
 export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=false){
  const q=question.toLowerCase()
- const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'\\b','i').test(q)||q.includes(hebrew[i]))||classes.find(c=>c===ai.caster)
+ const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'s?\\b','i').test(q)||q.includes(hebrew[i]))||classes.find(c=>c===ai.caster)
  const level=Number(q.match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||ai.level)
  const half=['Ranger','Paladin','Artificer'].includes(caster)
  const cap=level>=1&&level<=20&&caster?Math.min(caster==='Warlock'||half?5:9,Math.ceil(level/(half?4:2))):9

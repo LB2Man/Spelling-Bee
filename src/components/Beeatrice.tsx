@@ -29,6 +29,14 @@ export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,s
    wait(true)
    const exclude=skip&&book?book.spells:[]
    const pool=shortlist(spells,question,max,caster,exclude,focus)
+   if(pool.listing){
+     const ids=pool.eligible.map((s:Spell)=>s.id)
+     const note=['Catalog',pool.caster||'All classes','≤ '+pool.cap,pool.noFocus?'No concentration':''].filter(Boolean).join(' · ')
+     const message=ids.length?ids.length+' matching spell'+(ids.length===1?'':'s')+' in '+pool.listing:'No spells in '+pool.listing+' match your filters.'
+     save([{question,ids,note,he:false,message},...turns].slice(0,8))
+     edit('');wait(false);return
+   }
+   let failure='Invalid AI response'
    let ai:{ids:string[],reasons:string[],message:string}|undefined
    if(useAI&&pool.options.length)try{
      const r=await fetch('/api/beeatrice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,options:pool.options}),signal:AbortSignal.timeout(25000)})
@@ -39,11 +47,16 @@ export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,s
          picks.every(p=>Number.isInteger(p.index)&&pool.eligible[p.index]&&typeof p.reason==='string')){
          ai={ids:picks.map(p=>pool.eligible[p.index].id),reasons:picks.map(p=>p.reason),message:data.message}
        }
+     }else{
+       const code=(await r.json().catch(()=>null))?.code
+       failure=code==='quota'?'Gemini usage limit reached':code==='unconfigured'?'Gemini key missing':
+         code==='denied'?'Gemini access denied':code==='provider'?'Gemini request failed':
+         r.status===429?'Too many requests':r.status===504?'Search timed out':r.status===502?'Invalid AI response':'Search unavailable'
      }
-   }catch{}
+   }catch(error){failure=error instanceof DOMException&&error.name==='TimeoutError'?'Search timed out':error instanceof SyntaxError?'Invalid AI response':'Connection failed'}
    const result=ai?undefined:find(pool.eligible,question,{},max,caster,exclude,focus)
    const he=/[א-ת]/.test(question)
-   const note=[result?.intent,ai?'Gemini':useAI&&pool.options.length?'Gemini unavailable · Local':'Local',pool.caster||'All classes','≤ '+pool.cap,pool.noFocus?'No concentration':''].filter(Boolean).join(' · ')
+   const note=[result?.intent,ai?'Gemini':useAI&&pool.options.length?failure+' · Local':'Local',pool.caster||'All classes','≤ '+pool.cap,pool.noFocus?'No concentration':''].filter(Boolean).join(' · ')
    save([{question,ids:ai?.ids??result?.hits??[],note,he,reasons:ai?.reasons,message:ai?.message},...turns].slice(0,8))
    edit('');wait(false)
    requestAnimationFrame(()=>panel.current?.querySelector('article')?.scrollIntoView({block:'nearest'}))
