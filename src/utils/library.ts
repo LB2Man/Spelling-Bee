@@ -1,5 +1,5 @@
 import Fuse from '../services/fuse.mjs'
-import sources from '../data/sources.json'
+import sources from '../data/sources.json' with {type:'json'}
 import schools from '../data/schools.json'
 import classes from '../data/classes.json'
 import type { Spell, Pref, Filters } from '../types'

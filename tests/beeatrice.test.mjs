@@ -54,3 +54,66 @@ test('interpretation can choose any eligible effect, never an invented spell',as
  assert.equal(result.picks.length,1)
  assert.equal(options[result.picks[0].index][0],'Silence')
 })
+
+test('full Warcraft Warlock list skips Gemini',()=>{
+ const pool=shortlist(spells,'what are the new spells for warlock from the new world of warcraft book')
+ assert.equal(pool.listing,'D&D: World of Warcraft')
+ assert.deepEqual(pool.options,[])
+ assert.deepEqual(pool.eligible.map(s=>s.name),['Entropic Embrace','Curse of Agony',"Hand of Gul'dan",'Rain of Fire'])
+ assert.equal(shortlist(spells,'WoW spells for warlocks',0).eligible.length,0)
+ assert.equal(shortlist(spells,'WoW spells for warlocks',2).eligible.length,2)
+})
+test('effect questions keep AI options within the requested book',()=>{
+ const pool=shortlist(spells,'Warlock spells from Warcraft that deal fire damage')
+ assert.ok(pool.options.length && pool.eligible.every(s=>s.source==='WoW'&&s.classes.includes('Warlock')))
+ assert.equal(shortlist(spells,'wow I want a big boom').eligible.length,spells.length)
+})
+test('Gemini quota response contains no provider details',async t=>{
+ const old=process.env.GEMINI_API_KEY
+ process.env.GEMINI_API_KEY='test'
+ t.after(()=>{if(old===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=old})
+ t.mock.method(globalThis,'fetch',async()=>new Response('private',{status:429}))
+ const r=await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({question:'fire',options:[['Fireball',3,0,'fire']]})}))
+ assert.equal(r.status,429)
+ assert.deepEqual(await r.json(),{code:'quota'})
+})
+
+test('hard requirements apply before AI ranking',()=>{
+ for(const [question,id,check] of [
+   ['level 5 wizard escape as a bonus action without concentration','misty-step',s=>s.level<=3&&s.classes.includes('Wizard')&&!s.concentration&&s.castingTime==='Bonus Action'],
+   ['I need a big boom without fire','shatter',s=>!String(s.damage?.type).includes('Fire')],
+   ['I cannot speak, help me escape','counterspell',s=>s.components.verbal===false],
+   ['level 3 spells for a wizard','fireball',s=>s.level===3&&s.classes.includes('Wizard')],
+   ['list wizard ritual spells','find-familiar',s=>s.ritual&&s.classes.includes('Wizard')]
+ ]){
+   const pool=shortlist(spells,question)
+   assert.ok(pool.eligible.some(s=>s.id===id),question)
+   assert.ok(pool.eligible.every(check),question)
+   if(question.startsWith('list'))assert.equal(pool.options.length,0)
+ }
+})
+test('model evidence includes timing, source, range and damage within request limit',()=>{
+ const {options}=shortlist(spells,'I need a big boom')
+ const effect=options.find(row=>row[0]==='Fireball')[3]
+ for(const fact of ['XPHB','Action','150 feet','8d6'])assert.ok(effect.includes(fact),fact)
+ assert.ok(Buffer.byteLength(JSON.stringify({question:'x'.repeat(600),options}))<180000)
+})
+test('everyday problems work even offline',()=>{
+ for(const [question,id] of [['my friend is falling','feather-fall'],['open a locked door','knock'],['help me breathe underwater','water-breathing'],['translate ancient writing','comprehend-languages']]){
+   assert.equal(find(spells,question).hits[0],id)
+ }
+})
+
+test('source and damage restrictions combine, with no unrelated fillers',()=>{
+ const pool=shortlist(spells,'Warlock spells from Warcraft that deal fire damage')
+ assert.ok(pool.eligible.some(s=>s.id==='rain-of-fire'))
+ assert.ok(!pool.eligible.some(s=>s.id==='curse-of-agony'))
+ assert.ok(shortlist(spells,'a harmless boom').eligible.every(s=>!s.damage))
+ assert.ok(shortlist(spells,'list Eberron spells').listing)
+ assert.equal(shortlist(spells,'I want to resist fire damage').eligible.length,spells.length)
+})
+
+test('preserve an already spent bonus action',()=>{
+ const pool=shortlist(spells,'I used my bonus action. Help me get away.')
+ assert.ok(pool.eligible.length>0&&pool.eligible.every(s=>s.castingTime!=='Bonus Action'))
+})
