@@ -66,7 +66,7 @@ test('full Warcraft Warlock list skips Gemini',()=>{
 test('effect questions keep AI options within the requested book',()=>{
  const pool=shortlist(spells,'Warlock spells from Warcraft that deal fire damage')
  assert.ok(pool.options.length && pool.eligible.every(s=>s.source==='WoW'&&s.classes.includes('Warlock')))
- assert.equal(shortlist(spells,'wow I want a big boom').eligible.length,spells.length)
+ assert.deepEqual(shortlist(spells,'wow I want a big boom').eligible,shortlist(spells,'I want a big boom').eligible)
 })
 test('Gemini quota response contains no provider details',async t=>{
  const old=process.env.GEMINI_API_KEY
@@ -116,4 +116,13 @@ test('source and damage restrictions combine, with no unrelated fillers',()=>{
 test('preserve an already spent bonus action',()=>{
  const pool=shortlist(spells,'I used my bonus action. Help me get away.')
  assert.ok(pool.eligible.length>0&&pool.eligible.every(s=>s.castingTime!=='Bonus Action'))
+})
+
+test('a blast needs an area, while a sound effect can be harmless',()=>{
+ const pool=shortlist(spells,'I’m a level 3 wizard. I want a big boom without fire')
+ assert.ok(pool.eligible.some(s=>s.id==='shatter'))
+ assert.ok(!pool.eligible.some(s=>['catapult','fireball'].includes(s.id)))
+ assert.ok(shortlist(spells,'I want a big boom').eligible.some(s=>s.id==='fireball'))
+ assert.ok(shortlist(spells,'I want a big boom but no damage').eligible.some(s=>s.id==='minor-illusion'))
+ assert.ok(shortlist(spells,'protect me against explosions').eligible.some(s=>s.id==='absorb-elements'))
 })

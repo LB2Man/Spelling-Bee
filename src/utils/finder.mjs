@@ -70,12 +70,24 @@ function criteria(q){
  const damage=q.match(/\b(fire|cold|lightning|thunder|necrotic|radiant|psychic|force|acid|poison|bludgeoning|slashing|piercing) damage\b/)?.[1]
  const requireDamage=damage&&!/\b(?:no|avoid|prevent|resist\w*|reduce|protect\w*|immune|without|absorb\w*|against|not)\b.{0,25}damage/.test(q)
  const harmless=/\b(?:no damage|harmless|without (?:doing |dealing )?(?:any )?damage|without hurting)\b/.test(q)
- const labels=[avoidTiming?'No '+avoidTiming:'',requireDamage?damage+' damage':'',harmless?'No damage':'',exact===0?'Cantrips':exact?'Spell level '+exact:'',school,ritual?'Ritual':'',timing,silence?'No verbal component':'',excludeFire?'No fire':''].filter(Boolean)
+ // An explosive hit needs area damage. A loud distraction or defense does not.
+ const blast=goals[1][0].test(q)&&!/\bboom(?:ing|erang)\b/.test(q)&&!goals[0][0].test(q)&&!harmless&&
+   !/\b(protect|survive|stop|avoid|resist|against|sound|noise|illusion|escape|cancel|prevent|counter|fake|silent|booming blade)\b/.test(q)
+ const labels=[blast?'Area blast':'',avoidTiming?'No '+avoidTiming:'',requireDamage?damage+' damage':'',harmless?'No damage':'',exact===0?'Cantrips':exact?'Spell level '+exact:'',school,ritual?'Ritual':'',timing,silence?'No verbal component':'',excludeFire?'No fire':''].filter(Boolean)
  return {labels,actor:q.replace(spellLevel,' '),accept:s=>
    (exact===undefined||s.level===exact)&&(!school||s.school.toLowerCase()===school)&&
    (!avoidTiming||s.castingTime.toLowerCase()!==avoidTiming)&&(!ritual||s.ritual)&&(!timing||s.castingTime===timing)&&(!silence||s.components?.verbal===false)&&
    (!requireDamage||String(s.damage?.type).toLowerCase().includes(damage)||new RegExp('(?:deal|take|suffer)s? [^.!?]{0,22}'+damage+' damage','i').test(s.summary||''))&&
-   (!harmless||!s.damage)&&(!excludeFire||!String(s.damage?.type).toLowerCase().includes('fire'))}
+   (!blast||isBlast(s))&&(!harmless||!s.damage)&&(!excludeFire||!String(s.damage?.type).toLowerCase().includes('fire'))}
+}
+
+function isBlast(s){
+ if(!s.damage)return false
+ const effect=(s.summary||s.description||'').toLowerCase()
+ const area=(s.areaOfEffect||'').toLowerCase()
+ if(!/sphere|cube|radius|emanation|cone|cylinder/.test(area+' '+effect))return false
+ return /explos|explod|detonat|erupt|blast|burst|shockwave/.test(effect)||
+   (/instant/i.test(s.duration)&&/fire|thunder/i.test(String(s.damage.type)))
 }
 
 // Keep the whole eligible pool for unusual ideas. Small pools can afford richer rules text.
