@@ -42,8 +42,8 @@ export function campaign(base, { hide = [], edit = {}, add = [] }) {
     .concat(add.map((s) => ({ ...homebrew, ...s })))
 }
 
-/** picks: spell IDs shown to the player. pool: IDs the recommender was allowed to choose from. */
-export function score(test, spells, { picks, pool, asked = false }) {
+/** picks: spell IDs shown to the player. pool: IDs that satisfy the rules. candidates: the short list the AI chose from. */
+export function score(test, spells, { picks, pool, candidates, asked = false }) {
   const byId = new Map(spells.map((s) => [s.id, s]))
   const known = picks.filter((id) => byId.has(id))
   const out = { id: test.id, group: test.group, kind: test.kind, picks, empty: !picks.length,
@@ -53,6 +53,7 @@ export function score(test, spells, { picks, pool, asked = false }) {
     out.top1 = test.good.includes(picks[0])
     out.top3 = picks.slice(0, 3).some((id) => test.good.includes(id))
     out.recall = test.good.filter((id) => pool.includes(id)).length / test.good.length
+    if (candidates) out.candidateHit = test.good.some((id) => candidates.includes(id))
   }
   if (test.kind === 'list') out.complete = test.good.every((id) => picks.includes(id))
   if (test.kind === 'ask') out.right = !picks.length && asked
@@ -70,6 +71,7 @@ export function summarize(rows) {
     top3: share(rec, (r) => r.top3),
     noAnswer: share(rec, (r) => r.empty),
     retrievalRecall: rec.length ? Math.round((rec.reduce((n, r) => n + r.recall, 0) / rec.length) * 1000) / 10 : null,
+    candidateHit: share(rec.filter((r) => 'candidateHit' in r), (r) => r.candidateHit),
     rulesKept: share(shown, (r) => !r.broke.length),
     inventedSpells: rows.reduce((n, r) => n + r.invented, 0),
     listsComplete: share(rows.filter((r) => r.kind === 'list'), (r) => r.complete),

@@ -8,11 +8,16 @@ const base = 'http://localhost:4176/'
   page.setDefaultTimeout(5000)
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
-  let reply
+  let reply, ideas = ['Enemies Abound', 'Crown of Madness', 'Fear']
+  const steps = []
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (url.hostname === 'firestore.googleapis.com') return route.fulfill({ json: { documents: [] }, headers: { 'Access-Control-Allow-Origin': '*' } })
-    if (url.pathname === '/api/beeatrice') return route.fulfill(reply(route.request().postDataJSON()))
+    if (url.pathname === '/api/beeatrice') {
+      const body = route.request().postDataJSON()
+      steps.push(body.step)
+      return route.fulfill(body.step === 'understand' && ideas ? { json: { kind: 'recommend', message: '', goal: 'x', characters: [], ideas, terms: [] } } : reply(body))
+    }
     if (url.origin !== new URL(base).origin) return route.abort()
     const file = path.resolve('dist', '.' + (url.pathname === '/' ? '/index.html' : url.pathname))
     return fs.existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 })
@@ -53,6 +58,8 @@ const base = 'http://localhost:4176/'
     assert.equal(await hebrew.locator('.beeReason').evaluate((e) => getComputedStyle(e).direction), 'rtl')
     await snap('chat-hebrew')
 
+    assert.deepEqual(steps.slice(0, 2), ['understand', 'pick'])
+    ideas = null
     for (const [status, json, text] of [[429, { code: 'daily_quota' }, /allowance is used up/], [503, { code: 'outage' }, /temporarily unavailable/], [503, { code: 'invalid_key' }, /site owner.*invalid_key/]]) {
       reply = () => ({ status, json })
       const turn = await ask('I want a big boom ' + json.code)

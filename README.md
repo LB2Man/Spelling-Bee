@@ -19,9 +19,9 @@ Describe the situation in your own words. Include your class, level and any rest
 
 Beeatrice can suggest **Alarm** and explain why it fits. Open a recommendation to check the full entry before adding it to a book.
 
-The site filters the active campaign catalog first. Gemini ranks up to three matches and explains how each could help. The browser checks the results against the eligible list. For multiclass characters and special class features, set the class and maximum spell level manually and check eligibility with your DM. Suggestions can miss exceptions.
+Gemini first turns your question into limits and ideas. The site applies the limits to the active campaign catalog and shortlists up to 30 spells. A second Gemini call picks up to three and explains them. The site then checks the answer: every pick must be on the shortlist, and an explanation with a number that isn’t in the spell’s rules, or a wrong claim about concentration, is replaced by the catalog summary. The line above the results shows the limits it used. Check special class features with your DM. Suggestions can miss exceptions.
 
-**Privacy and fallback.** AI search is on by default. Each search sends the question and eligible spell names, levels, concentration flags and short effects to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. The last eight searches are saved in this browser. Use **Clear history** to remove them.
+**Privacy and fallback.** AI search is on by default. Each search sends the question and your form settings to Google Gemini through a Netlify Function, then the question with the rules text of up to 30 shortlisted spells. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. The last eight searches are saved in this browser. Use **Clear history** to remove them.
 
 ## Run locally
 
@@ -37,9 +37,9 @@ Open the address printed in the terminal. Reload after a rebuild. Run `npm run b
 
 ## Reliability
 
-The function tries Gemini 3.1 Flash-Lite, then Gemini 3.5 Flash-Lite if the first model times out, is overloaded, is out of quota or returns an unusable answer. Free quotas are counted per model. A rejected API key stops at once, because the second model uses the same key. Every pick must name a spell from the submitted list. The reason text itself is not yet checked against the rules.
+A question takes two requests. The first step starts on Gemini 3.5 Flash-Lite and the second on Gemini 3.1 Flash-Lite. Each step switches to the other model if its first one times out, is overloaded, is out of quota or returns an unusable answer. Free quotas are counted per model, so splitting the steps keeps the daily number of questions close to what one call per question allowed. A rejected API key stops at once, because the second model uses the same key. The reason check covers numbers and concentration, not every rules claim.
 
-Function logs record the model, result code, duration and token counts. They never record questions or keys.
+Function logs record the step, model, result code, duration and token counts. They never record questions or keys.
 
 ## Measure Beeatrice
 
@@ -52,7 +52,7 @@ npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quo
 
 The live run needs `GEMINI_API_KEY` in your environment. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
 
-Starting point for on-device search on 24 December 2026: an acceptable spell in the top three for 46% of recommendation questions, and all rules kept in 79% of answers. See `tests/eval/results`. There is no full Gemini baseline yet.
+Starting point for on-device search on 24 December 2026: an acceptable spell in the top three for 46% of recommendation questions, and all rules kept in 79% of answers. See `tests/eval/results`. There is no Gemini baseline yet. `candidateHit` in a live run is the share of questions where the shortlist held an acceptable spell.
 
 ## Deploy with Netlify
 

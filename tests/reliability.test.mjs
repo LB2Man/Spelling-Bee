@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import handler, { attempts, classify } from '../netlify/functions/beeatrice.mjs'
+import handler, { classify, steps } from '../netlify/functions/beeatrice.mjs'
 import { askServer, explain, recommend } from '../src/utils/assistant.mjs'
 
 const options = [['Fear', 3, 1, 'XPHB|Illusion Frighten creatures in a cone.'], ['Fireball', 3, 0, 'XPHB|Evocation 8d6 Fire']]
-const ask = (question = 'scare them') =>
+const attempts = steps.pick.attempts
+const ask = (question = 'scare them', body = { step: 'pick', settings: '', goal: '', options }) =>
   handler(new Request('https://bee.test/api/beeatrice', {
     method: 'POST', headers: { origin: 'https://bee.test', 'content-type': 'application/json' },
-    body: JSON.stringify({ question, options }),
+    body: JSON.stringify({ question, ...body }),
   }))
 const answer = (reason, name = 'Fear') =>
   Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ message: '', picks: [{ index: 0, name, reason }] }) }] } }],
@@ -90,12 +91,29 @@ test('logs hold timing and tokens, never the question or the key', async (t) => 
 })
 test('malformed input is refused before any AI call', async (t) => {
   const seen = gemini(t)
-  for (const body of ['', 'null', '{"question":"hi"}', '{"question":" ","options":[["a",1,0,""]]}'])
+  for (const body of ['', 'null', '{"question":"hi"}', '{"step":"pick","question":" ","settings":"","goal":"","options":[["a",1,0,""]]}',
+    '{"step":"toString","question":"hi","settings":""}', '{"step":"understand","question":"hi"}', '{"step":"pick","question":"hi","settings":"","goal":"","options":[]}',
+    JSON.stringify({ step: 'pick', question: 'hi', settings: '', goal: '', options: Array(31).fill(['a', 1, 0, '']) })])
     assert.equal((await handler(new Request('https://bee.test/api/beeatrice', { method: 'POST', headers: { origin: 'https://bee.test', 'content-type': 'application/json' }, body }))).status, 400)
   assert.equal(seen.models.length, 0)
 })
-test('total waiting time fits inside the browser timeout', () => {
-  assert.ok(attempts.reduce((n, a) => n + a.timeout, 0) <= 22000)
+test('each step fits inside the browser timeout and starts on its own free quota', () => {
+  for (const step of Object.values(steps)) assert.ok(step.attempts.reduce((n, a) => n + a.timeout, 0) <= 22000)
+  assert.notEqual(steps.understand.attempts[0].model, steps.pick.attempts[0].model)
+})
+const understood = (intent) => Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(intent) }] } }] })
+const read = { step: 'understand', settings: 'Wizard' }
+test('the understand step sends no spells and returns the structured request', async (t) => {
+  const intent = { kind: 'recommend', message: '', goal: 'Frighten enemies.', characters: [], ideas: ['Fear'], terms: ['frightened'] }
+  const seen = gemini(t, understood(intent))
+  assert.deepEqual(await (await ask('scare them', read)).json(), intent)
+  assert.deepEqual(seen.models, [steps.understand.attempts[0].model])
+  assert.deepEqual(seen.bodies[0], { question: 'scare them', settings: 'Wizard', replyLanguage: 'the language of the question' })
+})
+test('an unusable understanding is retried on the other model', async (t) => {
+  const seen = gemini(t, understood({ kind: 'unclear', message: '', ideas: [] }), understood({ kind: 'unclear', message: 'What should it do?', ideas: [] }))
+  assert.equal((await (await ask('help', read)).json()).message, 'What should it do?')
+  assert.equal(seen.models.length, 2)
 })
 
 const spell = { id: 'fear', name: 'Fear', level: 3, school: 'Illusion', castingTime: 'Action', range: 'Self', duration: '1 minute',

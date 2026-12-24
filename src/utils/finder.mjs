@@ -1,4 +1,4 @@
-const classes=['Artificer','Bard','Cleric','Druid','Paladin','Ranger','Sorcerer','Warlock','Wizard']
+import {classes,slotLevel} from './intent.mjs'
 const hebrew=['ממציא','פייטן','כוהן','דרואיד','פלאדין','סייר','מכשף','וורלוק','אשף']
 const effects=[
  [/escape|blink|teleport|לברוח|שיגור/,'teleport'],
@@ -40,11 +40,11 @@ const clean=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'�
 const titles=Object.entries(sources).flatMap(([code,name])=>
  [name,...(code.length>=3&&code!=='WoW'?[code]:[])].map(t=>[clean(t),code]))
 titles.push(['world of warcraft','WoW'],['warcraft','WoW'],['tashas','TCE'],['xanathars','XGE'],['fizbans','FTD'],['strixhaven','SCC'])
-const groupsByBook={Eberron:['ERLW','EFA'],'Forgotten Realms':['FRHoF','SCAG','AitFR-AVT']}
+export const groupsByBook={Eberron:['ERLW','EFA'],'Forgotten Realms':['FRHoF','SCAG','AitFR-AVT']}
 for(const group of Object.keys(groupsByBook))titles.push([clean(group),group])
 titles.sort(([a],[b])=>b.length-a.length)
 
-function sourceQuery(question){
+export function sourceQuery(question){
  const text=' '+clean(question)+' '
  const match=titles.find(([name])=>text.includes(' '+name+' '))||
    (/\bWoW\b/.test(question)||/\b(?:from|in|the) wow\b|\bwow (?:book|spells)\b/.test(text)?['wow','WoW']:null)
@@ -81,6 +81,19 @@ function criteria(q){
    (!blast||isBlast(s))&&(!harmless||!s.damage)&&(!excludeFire||!String(s.damage?.type).toLowerCase().includes('fire'))}
 }
 
+/** Restrictions plain wording makes certain. They back up the AI, so they only cover clear refusals. */
+export function spokenLimits(question){
+ const q=question.toLowerCase().replaceAll('’',"'")
+ return {
+   noFocus:/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q),
+   noVerbal:/\b(?:can't|cannot|can not) speak\b/.test(q),
+   harmless:/\b(?:no damage|harmless|without (?:doing |dealing )?(?:any )?damage)\b/.test(q),
+   noFire:/\b(?:without(?: using)?|avoid|immune to) fire\b|בלי אש/.test(q),
+   avoidTimes:/\b(?:no|without|avoid|save my|used my)\s+(?:a |my )?bonus action/.test(q)?['Bonus Action']:
+     /\b(?:no|without|avoid|save my|used my)\s+(?:a |my )?reaction/.test(q)?['Reaction']:[]
+ }
+}
+
 function isBlast(s){
  if(!s.damage)return false
  const effect=(s.summary||s.description||'').toLowerCase()
@@ -91,7 +104,7 @@ function isBlast(s){
 }
 
 // Keep the whole eligible pool for unusual ideas. Small pools can afford richer rules text.
-function evidence(s,budget){
+export function evidence(s,budget){
  const facts=[s.source,...Object.keys(s.alsoIn||{}),s.school,s.castingTime,s.range,s.duration,s.ritual?'ritual':'',
    s.damage?.dice,s.damage?.type,s.areaOfEffect,s.modified?'DM override':''].filter(Boolean).join('|')
  const effect=s.modified?s.description||s.summary:s.summary||s.description
@@ -107,8 +120,7 @@ export function shortlist(spells,question,max=9,selected='',exclude=[],focus=fal
  const actor=raw.replace(title.toLowerCase(),'').split(/\b(?:against|enemy|our|my friend|their|the enemy|opposing)\b/)[0]
  const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'s?\\b','i').test(actor)||actor.includes(hebrew[i]))
  const level=Number(actor.match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||actor.match(/(\d+)(?:st|nd|rd|th)[ -]level/)?.[1])
- const half=['Ranger','Paladin','Artificer'].includes(caster)
- const cap=Math.min(max,level>=1&&level<=20&&caster?Math.min(caster==='Warlock'||half?5:9,Math.ceil(level/(half?4:2))):9)
+ const cap=Math.min(max,level>=1&&level<=20&&caster?slotLevel({class:caster,level}):9)
  const noFocus=focus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)
  const eligible=spells.filter(s=>accept(s)&&(!code||books.some(b=>s.source===b||Object.hasOwn(s.alsoIn||{},b)))&&s.level<=cap&&(!caster||s.classes.includes(caster))&&(!noFocus||!s.concentration)&&!exclude.includes(s.id))
  const direct=labels.length&&/^(?:list|which|show|what|how many|all|give me)\b/.test(q)&&
@@ -116,18 +128,17 @@ export function shortlist(spells,question,max=9,selected='',exclude=[],focus=fal
  const filters=[title,...labels].filter(Boolean).join(' · ')
  if(listing||direct||!eligible.length){
    eligible.sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name))
-   return {eligible,options:[],caster,cap,noFocus,filters,listing:title||'the catalog'}
+   return {eligible,options:[],caster,cap,noFocus,filters,listing:title||'the catalog',direct:!!(listing||direct)}
  }
  const budget=eligible.length>450?170:240
  const options=eligible.map(s=>[s.name.slice(0,100),s.level,Number(!!s.concentration),evidence(s,budget)])
- return {eligible,options,caster,cap,noFocus,filters,listing:undefined}
+ return {eligible,options,caster,cap,noFocus,filters,listing:undefined,direct:false}
 }
 export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=false){
  const q=question.toLowerCase()
  const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'s?\\b','i').test(q)||q.includes(hebrew[i]))||classes.find(c=>c===ai.caster)
  const level=Number(q.replace(spellLevel,' ').match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||ai.level)
- const half=['Ranger','Paladin','Artificer'].includes(caster)
- const cap=level>=1&&level<=20&&caster?Math.min(caster==='Warlock'||half?5:9,Math.ceil(level/(half?4:2))):9
+ const cap=level>=1&&level<=20&&caster?slotLevel({class:caster,level}):9
  const noFocus=focus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)||!!(ai.noFocus&&/focus|concentrat|ריכוז/.test(q))
  const combined=q+' '+(ai.terms||[]).join(' ').toLowerCase()
  const matches=goals.filter(([pattern])=>pattern.test(q))

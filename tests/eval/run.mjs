@@ -21,9 +21,10 @@ const limit = Number(option('limit') || (live ? 20 : selected.length))
 if (limit < selected.length) selected = Array.from({ length: limit }, (_, i) => selected[Math.floor((i * selected.length) / limit)])
 
 const site = 'https://benchmark.invalid'
-const stats = { calls: 0, ms: [], bytes: [], failures: {} }
+const stats = { calls: 0, picks: 0, unsupported: 0, ms: [], bytes: [], failures: {} }
 const send = async (path, init) => {
   stats.calls++
+  stats.bytes.push(Buffer.byteLength(init.body))
   const start = performance.now()
   const response = await handler(new Request(site + path, { ...init, headers: { ...init.headers, origin: site } }))
   stats.ms.push(Math.round(performance.now() - start))
@@ -35,29 +36,30 @@ for (const test of selected) {
   const spells = campaign(base, test)
   const started = Date.now()
   const result = await recommend({ spells, question: test.q, ask: live ? (body) => askServer(body, send) : undefined })
-  if (result.pool.options.length) stats.bytes.push(Buffer.byteLength(JSON.stringify({ question: test.q, options: result.pool.options })))
+  if (result.reasons) { stats.picks += result.reasons.length; stats.unsupported += result.unsupported }
   if (result.failure) stats.failures[result.failure] = (stats.failures[result.failure] || 0) + 1
   const row = score(test, spells, {
     picks: result.ids,
-    pool: result.pool.eligible.map((s) => s.id),
+    pool: result.eligible.map((s) => s.id),
+    candidates: result.candidates?.map((s) => s.id),
     asked: result.via === 'ai' && !result.ids.length && /[?？]/.test(result.message),
   })
   rows.push(row)
   if (process.argv.includes('--verbose')) console.log(row.id, JSON.stringify(test.q), '→', row.picks.slice(0, 3).join(', ') || '(nothing)', row.broke.join('; '))
-  if (live && result.pool.options.length) await new Promise((r) => setTimeout(r, Math.max(0, 6500 - (Date.now() - started))))
+  if (live && result.via !== 'catalog') await new Promise((r) => setTimeout(r, Math.max(0, 6500 - (Date.now() - started))))
 }
 const middle = (values, at) => [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * at))]
 const report = {
   mode: live ? 'live' : 'on-device',
   overall: summarize(rows),
-  payloadBytes: { median: middle(stats.bytes, 0.5), max: Math.max(...stats.bytes) },
-  ...(live && { calls: stats.calls, latencyMs: { median: middle(stats.ms, 0.5), p95: middle(stats.ms, 0.95) }, failures: stats.failures }),
+  ...(live && { payloadBytes: { median: middle(stats.bytes, 0.5), max: Math.max(...stats.bytes) },
+    reasons: { shown: stats.picks, replacedByCheck: stats.unsupported }, calls: stats.calls, latencyMs: { median: middle(stats.ms, 0.5), p95: middle(stats.ms, 0.95) }, failures: stats.failures }),
   groups: Object.fromEntries([...new Set(rows.map((r) => r.group))].map((g) => {
     const { cases, top1, top3, rulesKept } = summarize(rows.filter((r) => r.group === g))
     return [g, { cases, top1, top3, rulesKept }]
   })),
 }
-console.log(JSON.stringify(report.overall, null, 2), report.payloadBytes)
+console.log(JSON.stringify(report.overall, null, 2))
 console.table(report.groups)
-if (live) console.log(report.latencyMs, report.failures)
+if (live) console.log({ calls: report.calls, payloadBytes: report.payloadBytes, latencyMsPerCall: report.latencyMs, reasons: report.reasons, failures: report.failures })
 if (option('save')) writeFileSync('tests/eval/results/' + option('save') + '.json', JSON.stringify({ ...report, rows }, null, 1) + '\n')

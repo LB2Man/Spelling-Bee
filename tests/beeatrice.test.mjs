@@ -73,7 +73,7 @@ test('Gemini quota response contains no provider details',async t=>{
  process.env.GEMINI_API_KEY='test'
  t.after(()=>{if(old===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=old})
  t.mock.method(globalThis,'fetch',async()=>new Response('private',{status:429}))
- const r=await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({question:'fire',options:[['Fireball',3,0,'fire']]})}))
+ const r=await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({step:'pick',question:'fire',settings:'',goal:'',options:[['Fireball',3,0,'fire']]})}))
  assert.equal(r.status,429)
  assert.deepEqual(await r.json(),{code:'rate_limit'})
 })
