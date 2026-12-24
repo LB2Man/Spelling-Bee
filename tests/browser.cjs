@@ -71,9 +71,9 @@ const base = 'http://localhost:4176/'
     await click('Level 2')
     await click('Level 3')
     await click('More Filters')
-    await p.locator('dialog details').getByText('Action', { exact: true }).click()
+    await p.locator('dialog[open] details').getByText('Action', { exact: true }).click()
     await snap('filters')
-    await sel('dialog .gold').click()
+    await sel('dialog[open] .gold').click()
     await click('Copy filtered link')
     const link = await p.evaluate(() => navigator.clipboard.readText())
     assert.ok(link.includes('Wizard') && link.includes('Evocation') && link.includes('Abjuration'))
@@ -101,7 +101,7 @@ const base = 'http://localhost:4176/'
     await sel('#row-fireball .details').waitFor()
     assert.match(await sel('#row-fireball .details').innerText(), /8d6/)
     await click('Save Fireball')
-    await sel('dialog input').fill('First')
+    await sel('dialog[open] input').fill('First')
     await click('Create & save')
     await p.reload()
     await sel('.chosen').waitFor()
@@ -119,14 +119,14 @@ const base = 'http://localhost:4176/'
     const json = fs.readFileSync(await file.path(), 'utf8')
     assert.deepEqual(JSON.parse(json).book.prepared, ['shield'])
     await click('Duplicate spellbook')
-    await sel('dialog .gold').click()
+    await sel('dialog[open] .gold').click()
     await click('Rename spellbook')
-    await sel('dialog input').fill('Second')
+    await sel('dialog[open] input').fill('Second')
     await click('Rename')
     await click('Delete spellbook')
     await click('Cancel')
     await click('Delete spellbook')
-    await sel('dialog .danger').click()
+    await sel('dialog[open] .danger').click()
     await sel('input[type=file]').setInputFiles({
       name: 'book.json',
       mimeType: 'application/json',
@@ -138,7 +138,7 @@ const base = 'http://localhost:4176/'
       mimeType: 'application/json',
       buffer: Buffer.from(json.replace('fireball', 'no-such-id')),
     })
-    await sel('dialog [role=alert]').waitFor()
+    await sel('dialog[open] [role=alert]').waitFor()
     await click('Close')
     await click('Save Shield')
     await click('Remove spell')
