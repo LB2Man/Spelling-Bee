@@ -1,11 +1,12 @@
 import {useRef,useState} from 'react'
 import type {Spell,Book} from '../types'
-import {find,shortlist} from '../utils/finder.mjs'
+import {askServer,explain,recommend} from '../utils/assistant.mjs'
+import {level} from '../utils/library'
 import './beeatrice.css'
 import sources from '../data/sources.json' with {type:'json'}
 const bookNames:Record<string,string>=sources
 
-type Turn={question:string,ids:string[],note:string,he:boolean,reasons?:string[],message?:string}
+type Turn={question:string,ids:string[],note:string,he:boolean,reasons?:string[],message?:string,failure?:string}
 const key='bee:finder:v1'
 function history():Turn[]{
  try {const rows=JSON.parse(localStorage.getItem(key)||'[]')
@@ -30,41 +31,12 @@ export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,s
    if(!question||busy||failed)return
    wait(true)
    const exclude=skip&&book?book.spells:[]
-   const pool=shortlist(spells,question,max,caster,exclude,focus)
-   const filterNote=[pool.caster||'All classes','≤ '+pool.cap,pool.noFocus?'No concentration':'',pool.filters].filter(Boolean).join(' · ')
-   if(pool.listing){
-     const ids=pool.eligible.map((s:Spell)=>s.id)
-     const note='Catalog · '+filterNote
-     const message=ids.length?ids.length+' matching spell'+(ids.length===1?'':'s')+' in '+pool.listing:'No spells in '+pool.listing+' match your filters.'
-     save([{question,ids,note,he:false,message},...turns].slice(0,8))
-     edit('');wait(false)
-     requestAnimationFrame(()=>panel.current?.querySelector('article')?.scrollIntoView({block:'start'}))
-     return
-   }
-   let failure='Invalid AI response'
-   let ai:{ids:string[],reasons:string[],message:string}|undefined
-   if(useAI&&pool.options.length)try{
-     const r=await fetch('/api/beeatrice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,options:pool.options}),signal:AbortSignal.timeout(25000)})
-     if(r.ok){
-       const data=await r.json()
-       const picks:{index:number,reason:string}[]=data.picks
-       if(Array.isArray(picks)&&picks.length<=3&&typeof data.message==='string'&&(picks.length||data.message)&&
-         picks.every(p=>Number.isInteger(p.index)&&pool.eligible[p.index]&&typeof p.reason==='string')){
-         ai={ids:picks.map(p=>pool.eligible[p.index].id),reasons:picks.map(p=>p.reason),message:data.message}
-       }
-     }else{
-       const code=(await r.json().catch(()=>null))?.code
-       failure=code==='quota'?'Gemini usage limit reached':code==='unconfigured'?'Gemini key missing':
-         code==='denied'?'Gemini access denied':code==='provider'?'Gemini request failed':
-         r.status===429?'Too many requests':r.status===504?'Search timed out':r.status===502?'Invalid AI response':'Search unavailable'
-     }
-   }catch(error){failure=error instanceof DOMException&&error.name==='TimeoutError'?'Search timed out':error instanceof SyntaxError?'Invalid AI response':'Connection failed'}
-   const result=ai?undefined:find(pool.eligible,question,{},pool.cap,pool.caster,exclude,focus)
-   const he=/[א-ת]/.test(question)
-   const note=[result?.intent,ai?'Gemini':useAI&&pool.options.length?failure+' · Local':'Local',filterNote].filter(Boolean).join(' · ')
-   save([{question,ids:ai?.ids??result?.hits??[],note,he,reasons:ai?.reasons,message:ai?.message},...turns].slice(0,8))
+   const result=await recommend({spells,question,max,caster,exclude,focus,ask:useAI?askServer:undefined})
+   const via={ai:'Gemini',catalog:'Catalog',local:result.failure?'Local matches':'Local'}[result.via]
+   const note=[result.intent,via,...result.filters].filter(Boolean).join(' · ')
+   save([{question,ids:result.ids,note,he:/[א-ת]/.test(question),reasons:result.reasons,message:result.message,failure:result.failure},...turns].slice(0,8))
    edit('');wait(false)
-   requestAnimationFrame(()=>panel.current?.querySelector('article')?.scrollIntoView({block:'nearest'}))
+   requestAnimationFrame(()=>panel.current?.querySelector('article')?.scrollIntoView({block:'start'}))
  }
  return <>
  <button className="beeLaunch" onClick={()=>panel.current?.showModal()}>🐝 Ask Beeatrice</button>
@@ -81,13 +53,14 @@ export function Beeatrice({spells,book,star,failed}:{spells:Spell[],book?:Book,s
  <button type="button" disabled={busy} onClick={()=>{try{localStorage.setItem('bee:localOnly',useAI?'yes':'no')}catch{}allow(!useAI)}}>{useAI?'Switch to local only':'Switch to AI search'}</button>
  <button disabled={failed||busy||!q.trim()}>{failed?'Reload to check DM rules':busy?'Searching…':'Find spells →'}</button>
  </form>
- <section aria-live="polite">{turns.map(({question,ids,note,he,reasons,message},i)=>{
+ <section aria-live="polite">{turns.map(({question,ids,note,he,reasons,message,failure},i)=>{
  const rows=spells.filter(s=>ids.includes(s.id)).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))
  return <article key={i+question}><b dir="auto">{question}</b>
- <button type="button" style={{marginLeft:8,fontSize:12}} disabled={busy||!!q.trim()} onClick={()=>{edit(question.slice(0,599)+' ');panel.current?.querySelector('textarea')?.focus()}}>Refine search</button>
+ <button type="button" className="beeRefine" disabled={busy||!!q.trim()} onClick={()=>{edit(question.slice(0,599)+' ');panel.current?.querySelector('textarea')?.focus()}}>Refine search</button>
  <small>{note}</small>
+ {failure&&<p className="beeNotice" dir={he?'rtl':undefined}>{explain(failure,he)} {he?'בינתיים, אלה התאמות פשוטות יותר מהספרייה, בלי AI.':'These are simpler matches from the library, without AI.'}</p>}
  <p dir="auto">{message||(rows.length?(he?'ההתאמה הכי קרובה שמצאתי 🐝':'🐝 My closest match'):(he?'לא מצאתי התאמה. מה הלחש אמור לעשות?':'No close match. Can you describe what should happen to the target?'))}</p>
- {rows.map(s=><details key={s.id}><summary>{s.name} · {s.level||'Cantrip'} {s.modified?'· DM modified':''}<small dir="auto">{reasons?.[ids.indexOf(s.id)]||s.summary||s.description?.slice(0,160)}</small></summary>
+ {rows.map(s=><details key={s.id}><summary><strong>{s.name}</strong><small className="beeFacts">{level(s.level)} · {s.school}{s.modified?' · DM modified':''}</small><small className="beeReason" dir="auto">{reasons?.[ids.indexOf(s.id)]||s.summary||s.description?.slice(0,160)}</small></summary>
  <small>{s.school} · {bookNames[s.source]||s.source} · {s.castingTime} · {s.range} · {s.duration}{s.concentration?' · Concentration':''}</small>
  <p>{s.description||s.summary||'See source for details.'}</p>
  <button onClick={()=>{panel.current?.close();star(s)}}>Manage in spellbook</button></details>)}</article>

@@ -50,7 +50,7 @@ test('AI pool honors DM changes, book exclusions, class, level and concentration
 })
 test('interpretation can choose any eligible effect, never an invented spell',async()=>{
  const {options}=shortlist(spells,'Help me keep a secret')
- const result=await validatedReply({picks:[{index:0,name:'Made up',reason:'bad'},{index:1,name:'Silence',reason:'Sounds cannot travel through the area.'}]},options).json()
+ const result=validatedReply({picks:[{index:0,name:'Made up',reason:'bad'},{index:1,name:'Silence',reason:'Sounds cannot travel through the area.'}]},options)
  assert.equal(result.picks.length,1)
  assert.equal(options[result.picks[0].index][0],'Silence')
 })
@@ -75,7 +75,7 @@ test('Gemini quota response contains no provider details',async t=>{
  t.mock.method(globalThis,'fetch',async()=>new Response('private',{status:429}))
  const r=await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({question:'fire',options:[['Fireball',3,0,'fire']]})}))
  assert.equal(r.status,429)
- assert.deepEqual(await r.json(),{code:'quota'})
+ assert.deepEqual(await r.json(),{code:'rate_limit'})
 })
 
 test('hard requirements apply before AI ranking',()=>{

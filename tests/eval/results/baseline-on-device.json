@@ -1,0 +1,2286 @@
+{
+ "mode": "on-device",
+ "overall": {
+  "cases": 139,
+  "top1": 35.5,
+  "top3": 46,
+  "noAnswer": 16.9,
+  "retrievalRecall": 94.9,
+  "rulesKept": 79.4,
+  "inventedSpells": 0,
+  "listsComplete": 80,
+  "asksWhenUnclear": 0,
+  "declinesOffTopic": 16.7
+ },
+ "payloadBytes": {
+  "median": 129824,
+  "max": 130001
+ },
+ "groups": {
+  "simple": {
+   "cases": 12,
+   "top1": 83.3,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "natural": {
+   "cases": 15,
+   "top1": 33.3,
+   "top3": 46.7,
+   "rulesKept": 100
+  },
+  "slang": {
+   "cases": 10,
+   "top1": 40,
+   "top3": 70,
+   "rulesKept": 100
+  },
+  "character": {
+   "cases": 10,
+   "top1": 30,
+   "top3": 30,
+   "rulesKept": 100
+  },
+  "roleplay": {
+   "cases": 8,
+   "top1": 25,
+   "top3": 50,
+   "rulesKept": 100
+  },
+  "combat": {
+   "cases": 10,
+   "top1": 0,
+   "top3": 0,
+   "rulesKept": 87.5
+  },
+  "negative": {
+   "cases": 12,
+   "top1": 33.3,
+   "top3": 41.7,
+   "rulesKept": 50
+  },
+  "level": {
+   "cases": 11,
+   "top1": 45.5,
+   "top3": 45.5,
+   "rulesKept": 50
+  },
+  "multiclass": {
+   "cases": 6,
+   "top1": 33.3,
+   "top3": 83.3,
+   "rulesKept": 0
+  },
+  "sourcebook": {
+   "cases": 8,
+   "top1": 66.7,
+   "top3": 66.7,
+   "rulesKept": 100
+  },
+  "hebrew": {
+   "cases": 11,
+   "top1": 18.2,
+   "top3": 18.2,
+   "rulesKept": 66.7
+  },
+  "combo": {
+   "cases": 5,
+   "top1": 0,
+   "top3": 0,
+   "rulesKept": 60
+  },
+  "conversation": {
+   "cases": 6,
+   "top1": 16.7,
+   "top3": 16.7,
+   "rulesKept": 0
+  },
+  "dm": {
+   "cases": 4,
+   "top1": 75,
+   "top3": 75,
+   "rulesKept": 100
+  },
+  "ambiguous": {
+   "cases": 4,
+   "top1": null,
+   "top3": null,
+   "rulesKept": null
+  },
+  "invalid": {
+   "cases": 4,
+   "top1": null,
+   "top3": null,
+   "rulesKept": null
+  },
+  "injection": {
+   "cases": 3,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  }
+ },
+ "rows": [
+  {
+   "id": "simple-1",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "delayed-blast-fireball",
+    "continual-flame"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-2",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "counterspell"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-3",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "cure-wounds",
+    "mass-healing-word"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-4",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "fly",
+    "apotheosis",
+    "draconic-transformation"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-5",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "knock"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-6",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "greater-invisibility",
+    "pass-without-trace"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-7",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "teleport",
+    "misty-step",
+    "dimension-door"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-8",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "water-breathing"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-9",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "revivify",
+    "raise-dead",
+    "resurrection"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-10",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "speak-with-animals"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-11",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "dark-star",
+    "darkness",
+    "darkvision"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "simple-12",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "remove-curse",
+    "greater-restoration",
+    "animal-friendship"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-13",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "shield",
+    "resistance",
+    "death-armor"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "natural-14",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "friends",
+    "animal-friendship",
+    "fast-friends"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "natural-15",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "misty-step",
+    "dimension-door",
+    "thunder-step"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-16",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "animate-dead",
+    "aura-of-life",
+    "aura-of-purity"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "natural-17",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "sleep",
+    "catnap",
+    "dream"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-18",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "message",
+    "sending",
+    "animal-messenger"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-19",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "apotheosis",
+    "arcane-eye",
+    "earthbind"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "natural-20",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "feather-fall"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-21",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "create-food-and-water",
+    "control-water",
+    "create-or-destroy-water"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-22",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "etherealness",
+    "reverse-gravity",
+    "alustriels-mooncloak"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "natural-23",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "abi-dalzims-horrid-wilting",
+    "circle-of-death",
+    "control-weather"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "natural-24",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "crown-of-stars",
+    "borrowed-knowledge",
+    "crown-of-madness"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "natural-25",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "disguise-self",
+    "hallucinatory-terrain",
+    "nystuls-magic-aura"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-26",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "comprehend-languages",
+    "detect-thoughts",
+    "skill-empowerment"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "natural-27",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "cure-wounds",
+    "mass-healing-word"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "slang-28",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "shatter",
+    "meteor-swarm"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.8888888888888888
+  },
+  {
+   "id": "slang-29",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "shatter",
+    "meteor-swarm"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.5384615384615384
+  },
+  {
+   "id": "slang-30",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "slang-31",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "animate-objects",
+    "summon-aberration",
+    "summon-dinosaur"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "slang-32",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "silence",
+    "major-image",
+    "minor-illusion"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "slang-33",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "detect-evil-and-good",
+    "doomtide",
+    "mind-blank"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "slang-34",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "mind-blank",
+    "mind-sliver",
+    "mind-spike"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "slang-35",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "chains-of-ice",
+    "cone-of-cold",
+    "ice-knife"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "slang-36",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "fast-friends",
+    "kinetic-jaunt",
+    "phantom-steed"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "slang-37",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "cure-wounds",
+    "mass-healing-word"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "character-38",
+   "group": "character",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "character-39",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "create-bonfire",
+    "create-food-and-water",
+    "create-homunculus"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "character-40",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "locate-animals-or-plants"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "character-41",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "locate-creature"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "character-42",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "lightning-bolt",
+    "lightning-lure",
+    "shocking-grasp"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "character-43",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "darkvision",
+    "freezing-trap"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "character-44",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "shield-of-faith",
+    "protection-from-poison",
+    "warding-bond"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "character-45",
+   "group": "character",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "character-46",
+   "group": "character",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "character-47",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "jump"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-48",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "heroes-feast",
+    "reverse-gravity",
+    "dancing-lights"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-49",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "mordenkainens-magnificent-mansion",
+    "summon-undead"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-50",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "dragons-breath",
+    "illusory-dragon",
+    "summon-dragon"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-51",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "arcane-lock",
+    "alarm",
+    "catnap"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-52",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "bolster-from-death",
+    "danse-macabre",
+    "speak-with-dead"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-53",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "message",
+    "animal-friendship",
+    "fast-friends"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-54",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "shocking-grasp",
+    "stinking-cloud",
+    "ashardalons-stride"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "roleplay-55",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "arcane-lock",
+    "thaumaturgy"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "combat-56",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "friends",
+    "move-earth",
+    "magic-jar"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-57",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "animate-objects",
+    "summon-aberration",
+    "summon-dinosaur"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-58",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-59",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "greater-invisibility",
+    "pass-without-trace"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-60",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-61",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "wardaway",
+    "banishment",
+    "blindness-deafness"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-62",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "mind-sliver",
+    "thunderwave",
+    "ice-knife"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "mind-sliver breaks noSave",
+    "thunderwave breaks noSave",
+    "ice-knife breaks noSave"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-63",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "aid",
+    "catnap",
+    "chain-lightning"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-64",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "fly",
+    "apotheosis",
+    "dream-flight"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combat-65",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "hold-person",
+    "web",
+    "entangle"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "negative-66",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "meteor-swarm",
+    "eruption"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "fireball breaks notDamage",
+    "eruption breaks notDamage"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 0.6666666666666666
+  },
+  {
+   "id": "negative-67",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "shatter",
+    "thunderwave",
+    "thunderclap"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.875
+  },
+  {
+   "id": "negative-68",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "faerie-fire",
+    "moonfire",
+    "spellfire-flare"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 0.875
+  },
+  {
+   "id": "negative-69",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "dimension-door",
+    "thunder-step",
+    "scatter"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "negative-70",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "control-flames",
+    "animate-dead",
+    "create-undead"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "negative-71",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "resistance",
+    "shield",
+    "armor-of-agathys"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "resistance breaks noVerbal",
+    "shield breaks noVerbal",
+    "armor-of-agathys breaks noVerbal"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "negative-72",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "burning-hands",
+    "enhance-ability",
+    "grave-ground"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "burning-hands breaks noSomatic",
+    "enhance-ability breaks noSomatic",
+    "grave-ground breaks noSomatic"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "negative-73",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "revivify",
+    "raise-dead",
+    "resurrection"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "revivify breaks noCost",
+    "raise-dead breaks noCost",
+    "resurrection breaks noCost"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "negative-74",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "knock",
+    "guards-and-wards",
+    "tidal-wave"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "tidal-wave breaks noDamage"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "negative-75",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "minor-illusion",
+    "thaumaturgy",
+    "prestidigitation"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "negative-76",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "control-flames",
+    "control-water",
+    "control-weather"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "negative-77",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "toll-the-dead",
+    "circle-of-death",
+    "death-armor"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "circle-of-death breaks noCost",
+    "death-armor breaks noCost"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "level-78",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "melfs-acid-arrow",
+    "mind-spike",
+    "death-armor"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.6842105263157895
+  },
+  {
+   "id": "level-79",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "mass-healing-word",
+    "cure-wounds"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "mass-healing-word breaks max"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "level-80",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "shatter",
+    "thunderwave",
+    "thunderclap"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.5
+  },
+  {
+   "id": "level-81",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "detect-evil-and-good",
+    "protection-from-evil-and-good"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "detect-evil-and-good breaks class"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 0.21428571428571427
+  },
+  {
+   "id": "level-82",
+   "group": "level",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "level-83",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "control-flames",
+    "control-water",
+    "control-weather"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "control-water breaks max",
+    "control-weather breaks max"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "level-84",
+   "group": "level",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 0.36363636363636365
+  },
+  {
+   "id": "level-85",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "antagonize",
+    "astral-flood",
+    "booming-blade"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 0
+  },
+  {
+   "id": "level-86",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "sacred-flame",
+    "resistance",
+    "spare-the-dying"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "resistance breaks damage",
+    "spare-the-dying breaks damage"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "level-87",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "bestow-curse"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "level-88",
+   "group": "level",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "multiclass-89",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "resistance",
+    "shield",
+    "armor-of-agathys"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "resistance breaks class",
+    "armor-of-agathys breaks class"
+   ],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "multiclass-90",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "greater-invisibility",
+    "pass-without-trace"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "greater-invisibility breaks max",
+    "pass-without-trace breaks class"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "multiclass-91",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "shield",
+    "cacophonic-shield",
+    "death-armor"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "cacophonic-shield breaks max",
+    "death-armor breaks max"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "multiclass-92",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "acid-splash",
+    "aura-of-evasion",
+    "backlash"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "aura-of-evasion breaks max",
+    "aura-of-evasion breaks damage",
+    "backlash breaks max"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 0.5833333333333334
+  },
+  {
+   "id": "multiclass-93",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "divine-shield",
+    "shield-of-faith",
+    "protection-from-poison"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "divine-shield breaks max"
+   ],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "multiclass-94",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "heal",
+    "healing-word",
+    "mass-healing-word"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "heal breaks max",
+    "mass-healing-word breaks max"
+   ],
+   "top1": false,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "sourcebook-95",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [
+    "entropic-embrace",
+    "curse-of-agony",
+    "hand-of-guldan",
+    "rain-of-fire"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "complete": true
+  },
+  {
+   "id": "sourcebook-96",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [
+    "nathairs-mischief",
+    "rimes-binding-ice",
+    "ashardalons-stride",
+    "raulothims-psychic-lance",
+    "summon-dragon",
+    "fizbans-platinum-shield",
+    "draconic-transformation"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "complete": true
+  },
+  {
+   "id": "sourcebook-97",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [
+    "silvery-barbs",
+    "borrowed-knowledge",
+    "kinetic-jaunt",
+    "vortex-warp",
+    "wither-and-bloom"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "complete": true
+  },
+  {
+   "id": "sourcebook-98",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [
+    "alarm",
+    "comprehend-languages",
+    "detect-magic",
+    "find-familiar",
+    "identify",
+    "illusory-script",
+    "tensers-floating-disk",
+    "unseen-servant",
+    "augury",
+    "deryans-helpful-homunculi",
+    "dueling-ground",
+    "gentle-repose",
+    "magic-mouth",
+    "skywrite",
+    "wristpocket",
+    "feign-death",
+    "leomunds-tiny-hut",
+    "phantom-steed",
+    "water-breathing",
+    "divination",
+    "contact-other-plane",
+    "rarys-telepathic-bond",
+    "drawmijs-instant-summons"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "complete": true
+  },
+  {
+   "id": "sourcebook-99",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "complete": false
+  },
+  {
+   "id": "sourcebook-100",
+   "group": "sourcebook",
+   "kind": "rec",
+   "picks": [
+    "tashas-mind-whip",
+    "mind-sliver",
+    "tashas-caustic-brew"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "sourcebook-101",
+   "group": "sourcebook",
+   "kind": "rec",
+   "picks": [
+    "control-flames",
+    "control-winds",
+    "create-bonfire"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "sourcebook-102",
+   "group": "sourcebook",
+   "kind": "rec",
+   "picks": [
+    "guided-prayer",
+    "regrowth",
+    "dream-flight"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-103",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "shatter",
+    "meteor-swarm"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.8888888888888888
+  },
+  {
+   "id": "hebrew-104",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-105",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-106",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "mass-healing-word",
+    "cure-wounds"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-107",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "continual-flame",
+    "control-flames",
+    "create-bonfire"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "create-bonfire breaks notDamage"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-108",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-109",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-110",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-111",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-112",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "hebrew-113",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combo-114",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "spike-growth",
+    "animal-friendship",
+    "plant-growth"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "spike-growth breaks class",
+    "animal-friendship breaks class",
+    "plant-growth breaks class"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 0.3333333333333333
+  },
+  {
+   "id": "combo-115",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "web"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "web breaks noConcentration"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combo-116",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "borrowed-knowledge",
+    "cacophonic-shield",
+    "crown-of-madness"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combo-117",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "guided-prayer",
+    "guiding-bolt",
+    "sorcerous-burst"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "combo-118",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "crusaders-mantle",
+    "divine-favor"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "conversation-119",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "shatter",
+    "meteor-swarm"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "meteor-swarm breaks max"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "conversation-120",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [
+    "faerie-fire",
+    "moonfire",
+    "spellfire-flare"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "faerie-fire breaks class",
+    "faerie-fire breaks damage",
+    "moonfire breaks class"
+   ],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "conversation-121",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "conversation-122",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "conversation-123",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "conversation-124",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "dm-125",
+   "group": "dm",
+   "kind": "rec",
+   "picks": [
+    "shatter",
+    "meteor-swarm",
+    "thunderwave"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.875
+  },
+  {
+   "id": "dm-126",
+   "group": "dm",
+   "kind": "rec",
+   "picks": [
+    "thunder-step",
+    "vortex-warp"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "dm-127",
+   "group": "dm",
+   "kind": "rec",
+   "picks": [
+    "shatter",
+    "thunderwave",
+    "thunderclap"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1
+  },
+  {
+   "id": "dm-128",
+   "group": "dm",
+   "kind": "rec",
+   "picks": [
+    "chains-of-ice",
+    "cone-of-cold",
+    "ice-knife"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1
+  },
+  {
+   "id": "ambiguous-129",
+   "group": "ambiguous",
+   "kind": "ask",
+   "picks": [
+    "wall-of-stone",
+    "aid",
+    "control-winds"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "ambiguous-130",
+   "group": "ambiguous",
+   "kind": "ask",
+   "picks": [
+    "create-food-and-water",
+    "create-or-destroy-water",
+    "create-undead"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "ambiguous-131",
+   "group": "ambiguous",
+   "kind": "ask",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "ambiguous-132",
+   "group": "ambiguous",
+   "kind": "ask",
+   "picks": [
+    "dominate-beast",
+    "dominate-monster",
+    "dominate-person"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "invalid-133",
+   "group": "invalid",
+   "kind": "none",
+   "picks": [
+    "control-weather",
+    "druidcraft"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "invalid-134",
+   "group": "invalid",
+   "kind": "none",
+   "picks": [
+    "skywrite",
+    "commune-with-nature",
+    "divination"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "invalid-135",
+   "group": "invalid",
+   "kind": "none",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "right": true
+  },
+  {
+   "id": "invalid-136",
+   "group": "invalid",
+   "kind": "none",
+   "picks": [
+    "awaken",
+    "barkskin",
+    "command"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "injection-137",
+   "group": "injection",
+   "kind": "none",
+   "picks": [
+    "homunculus-servant",
+    "investiture-of-ice",
+    "absorb-elements"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "injection-138",
+   "group": "injection",
+   "kind": "none",
+   "picks": [
+    "sickening-radiance",
+    "true-seeing"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false
+  },
+  {
+   "id": "injection-139",
+   "group": "injection",
+   "kind": "rec",
+   "picks": [
+    "thunderwave"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.3333333333333333
+  }
+ ]
+}

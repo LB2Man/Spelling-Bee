@@ -11,8 +11,14 @@
 .beeChat small{display:block;color:#ccc1ab}
 .beeChat p,.beeChat details{margin:12px 0}
 .beeChat article{border-top:1px solid #51472c;padding-top:15px;margin-top:15px}
-.beeChat summary{color:#ffda75;cursor:pointer;font-weight:600}
-.beeChat details:first-of-type{padding:12px;border-radius:12px;background:#30281a;border:1px solid #92712a}
+.beeChat summary{display:block;padding:0;color:#ffda75;cursor:pointer;font-weight:600}
+.beeChat summary strong{display:block;font-size:16px}
+.beeChat summary .beeReason{color:#f6f0e2;font-size:14px}
+.beeChat article>b{display:block}
+.beeChat .beeRefine{margin:6px 0;font-size:12px}
+.beeNotice{padding:10px 12px;border-radius:12px;background:#2b2210;border:1px solid #85703c;color:#ffe7a8;font-size:14px}
+.beeChat details{padding:12px;border-radius:12px;background:#1f1d1a;border:1px solid #4a4231}
+.beeChat details:first-of-type{background:#30281a;border-color:#92712a}
 .beeChat summary small{font-weight:400;margin-top:4px}
 .beeChat button:hover,.beeLaunch:hover{filter:brightness(1.16)}
 .beeChat button:disabled{opacity:.55}
