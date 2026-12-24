@@ -3,7 +3,7 @@
 //   npm run eval:live -- --limit=20      Real Gemini calls. Needs GEMINI_API_KEY and uses the free daily quota.
 //   npm run eval:live -- --site=https://deploy-preview-3--example.netlify.app
 //                                        Ask a deployed preview instead. Its own key stays on Netlify.
-// A live run stops at the first quota error. Options: --group=hebrew  --mixed  --pace=ms  --save=name  --verbose
+// A live run stops at the first quota error. Options: --group=hebrew  --mixed  --fresh  --pace=ms  --save=name  --verbose
 import { readFileSync, writeFileSync } from 'node:fs'
 import cases from './cases.mjs'
 import { campaign, score, summarize } from './score.mjs'
@@ -29,11 +29,15 @@ if (target) {
 }
 let selected = cases.filter((c) => !option('group') || c.group === option('group'))
 // Every added question plus an even sample of the earlier ones. Follow-up questions are left out: the site sends no history.
-if (process.argv.includes('--mixed')) {
+const sampled = ['--mixed', '--fresh'].some((o) => process.argv.includes(o))
+if (sampled) {
   const earlier = cases.filter((c) => !c.added && c.group !== 'conversation')
-  selected = [...cases.filter((c) => c.added), ...Array.from({ length: 24 }, (_, i) => earlier[Math.floor((i * earlier.length) / 24)])]
+  const mixed = [...cases.filter((c) => c.added), ...Array.from({ length: 24 }, (_, i) => earlier[Math.floor((i * earlier.length) / 24)])]
+  // --fresh: 24 questions that are not in the mixed sample, to check for tuning towards it.
+  const unseen = earlier.filter((c) => !mixed.includes(c))
+  selected = process.argv.includes('--mixed') ? mixed : Array.from({ length: 24 }, (_, i) => unseen[Math.floor((i * unseen.length) / 24)])
 }
-const limit = Number(option('limit') || (live && !process.argv.includes('--mixed') ? 20 : selected.length))
+const limit = Number(option('limit') || (live && !sampled ? 20 : selected.length))
 // An even sample across all groups, so a small live run still covers Hebrew, combos and so on.
 if (limit < selected.length) selected = Array.from({ length: limit }, (_, i) => selected[Math.floor((i * selected.length) / limit)])
 
@@ -70,24 +74,24 @@ for (const test of selected) {
   const spells = campaign(base, test)
   const started = Date.now()
   const result = await recommend({ spells, question: test.q, ask: live ? (body) => askServer(body, send) : undefined })
+  const took = Date.now() - started
   const hit = stats.quota || (quota.includes(result.failure) && result.failure)
   if (hit) {
     stats.failures[hit] = 1
     console.error('Stopped at ' + test.id + ': ' + hit + '. This question is not scored.')
     break
   }
-  if (live && result.via !== 'catalog') stats.perQuestion.push(Date.now() - started)
+  if (live && result.via !== 'catalog') stats.perQuestion.push(took)
   if (result.via === 'ai' && result.reasons) { stats.picks += result.reasons.length; for (const p of result.problems || []) (stats.problems ||= []).push(p) }
   if (result.failure) stats.failures[result.failure] = (stats.failures[result.failure] || 0) + 1
   const row = score(test, spells, {
     picks: result.ids,
     pool: result.eligible.map((s) => s.id),
-    candidates: result.candidates?.map((s) => s.id),
     asked: result.via === 'ai' && !result.ids.length && /[?？]/.test(result.message),
   })
   if (live) {
     const shown = result.ids.map((id) => spells.find((s) => s.id === id))
-    Object.assign(row, { question: test.q, via: result.via, failure: result.failure, filters: result.filters, message: result.message, reasons: result.reasons,
+    Object.assign(row, { ms: result.via === 'catalog' ? 0 : took, question: test.q, via: result.via, failure: result.failure, filters: result.filters, message: result.message, reasons: result.reasons,
       problems: result.problems,
       flagged: result.via === 'ai' ? shown.map((s, i) => [s.id, unsupported(result.reasons?.[i] || '', s, test.q)]).filter(([, why]) => why).map(([id, why]) => id + ': ' + why) : [],
       wrongLanguage: wrongLanguage(result, test.q), needlessQuestion: test.kind === 'rec' && !result.ids.length })

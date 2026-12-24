@@ -16,7 +16,7 @@ test('the player’s own class and level are found, never an ally’s or enemy�
     ['wizard 5 looking for battlefield control', 'Wizard 5'], ['A paladin of level 6 sworn to protect the innocent', 'Paladin 6'], ['level 11 cleric of a sun goddess', 'Cleric 11'],
     ['best 3rd level spell for a level 5 cleric in melee', 'Cleric 5'], ['I need a cantrip that does damage at range as a cleric', 'Cleric'], ['I’m a wizard. I’m level 7 now', 'Wizard 7'],
     ['What can a level 5 wizard do about ghosts?', 'Wizard 5'], ['a 9th-level druid raised by wolves', 'Druid 9'], ['I’m not a wizard, just curious about flying', ''],
-    ['I am a demon hunter at heart', ''], ['level 6 death knight', 'Death Knight 6'], ['wizard 3 spells', 'Wizard'], ['I want to feel like a wizard in a stage show', ''], ['Wizard with 2 slots left', 'Wizard'], ['What are the Warlock spells from the Warcraft book?', 'Warlock'],
+    ['I am a demon hunter at heart', ''], ['level 6 death knight', 'Death Knight 6'], ['wizard 3 spells', 'Wizard'], ['My druid was raised by wolves, level 5', 'Druid 5'], ['my cleric needs help, level 3 spells please', 'Cleric'], ['הדרואיד שלי גדל עם זאבים, רמה 5', 'Druid 5'], ['I want to feel like a wizard in a stage show', ''], ['Wizard with 2 slots left', 'Wizard'], ['What are the Warlock spells from the Warcraft book?', 'Warlock'],
   ]) assert.equal(who(q), expected, q)
 })
 test('multiclass and subclass characters', () => {

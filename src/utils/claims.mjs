@@ -43,6 +43,18 @@ const freedoms=[
 const record=s=>[s.name,s.school,s.castingTime,s.range,s.duration,s.ritual?'ritual':'',s.concentration?'concentration':'',s.areaOfEffect,s.damage?.dice,[].concat(s.damage?.type||[]).join(' '),
  s.components?.cost||'',s.components?.description,[].concat(s.conditions||[]).join(' '),[].concat(s.savingThrow||[]).join(' '),s.trigger,s.summary,s.description,s.higherLevels].join(' \n ')
 
+/** The player may describe a state themselves ("I'm grappled"). Repeating it is fine; saying the spell causes it is not. */
+const states=/grappl|restrain|blind|charm|frighten|paraly[sz]|petrif|poisoned|stun|prone|unconscious|asleep/
+function repeats(said,at,word,question){
+ const state=word.match(states)?.[0]
+ if(!state||!question.toLowerCase().includes(state))return false
+ const causes=new RegExp('\\b(?:makes?|making|leav\\w+|render\\w*|caus\\w+|inflict\\w*|impos\\w+|becom\\w+|knock\\w*|can|will|to|which|that|spell|it|and)\\b(?: \\w+){0,3} $')
+ // "grappled enemy" and "the grapple" describe the situation. "It grapples the target" is a claim.
+ return /(?:ed|n|e|ing|prone|asleep|unconscious)$/.test(word+(said.slice(at+word.length).match(/^[a-z]*/)?.[0]||''))&&!causes.test(said.slice(0,at))
+}
+/** An explanation that starts by admitting the spell doesn't do the job. */
+export const excused=why=>/^(?:while|although|though|even though)\b[^,]{0,60}(?:\b(?:not|cannot)\b|n['’]t\b)|^(?:למרות ש|אמנם )[^,]{0,40}(?<![א-ת])(?:לא|אינו|אינה)(?![א-ת])/i.test(String(why||'').trim())
+
 /** First unsupported statement in an explanation, or '' when everything checks out. */
 export function unsupported(reason,s,question=''){
  const text=record(s).toLowerCase(),said=reason.toLowerCase()
@@ -53,7 +65,7 @@ export function unsupported(reason,s,question=''){
  if(!s.concentration&&/\b(?:requires|needs|uses|takes)(?: your)? concentration|(?<!לא |אינו )דורש(?:ת)? ריכוז/i.test(reason))return 'concentration'
  for(const [claim,support] of effects){
    for(const m of said.matchAll(new RegExp(claim.source,'g')))
-     if(!denied.test(said.slice(0,m.index))&&!support.test(text))return 'effect '+m[0]
+     if(!denied.test(said.slice(0,m.index))&&!support.test(text)&&!repeats(said,m.index,m[0],question))return 'effect '+m[0]
  }
  for(const m of said.matchAll(/\b([a-z]+)(?:,? (?:and|or) ([a-z]+))? damage\b/g))
    for(const type of [m[1],m[2]])if(type in types&&!denied.test(said.slice(0,m.index))&&!text.includes(type))return 'type '+type
@@ -89,6 +101,7 @@ export function catalogReason(s,language){
 export function groundedReason({why,quote},s,question,language){
  const text=typeof why==='string'?why.trim().slice(0,350):''
  const other=text&&writtenIn(text)
- const problem=!text?'empty':!quoted(quote,s)?'quote':other&&!language.startsWith('the ')&&other!==language?'language':unsupported(text,s,question)
+ // A sentence without an end was cut off, for example by a quotation mark inside a Hebrew abbreviation.
+ const problem=!text?'empty':!/[.!?…]['"’”)]*$/.test(text)?'cut off':!quoted(quote,s)?'quote':other&&!language.startsWith('the ')&&other!==language?'language':unsupported(text,s,question)
  return problem?{reason:catalogReason(s,language),problem}:{reason:text,problem:''}
 }

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { catalogReason, groundedReason, quoted, unsupported } from '../src/utils/claims.mjs'
+import { catalogReason, excused, groundedReason, quoted, unsupported } from '../src/utils/claims.mjs'
 import { recommend } from '../src/utils/assistant.mjs'
 import { find } from '../src/utils/finder.mjs'
 import { readRequest, writtenIn } from '../src/utils/request.mjs'
@@ -34,6 +34,26 @@ test('supported explanations pass', () => {
     ['minor-illusion', 'A sound distracts them without dealing any damage.'], ['healing-word', 'Restores hit points from a distance as a bonus action.'], ['cone-of-cold', 'Cold damage, not fire damage, so it works on the creature.'],
     ['misty-step', 'מאפשר לך להשתגר עד 30 רגל כפעולת בונוס, בלי ריכוז.'], ['lightning-bolt', 'A line of lightning that echoes the bolt that struck you as a child.'],
   ]) assert.equal(unsupported(text, byId(id), q), '', id + ': ' + text)
+})
+test('a state the player described may be repeated, but not claimed as an effect', () => {
+  const stuck = 'I’m grappled and can’t get away'
+  assert.equal(unsupported('Teleport 30 feet away, straight out of the grapple.', byId('misty-step'), stuck), '')
+  assert.equal(unsupported('Attacks against the grappled enemy gain advantage.', byId('faerie-fire'), 'Our fighter grapples enemies'), '')
+  assert.ok(unsupported('It grapples the target.', byId('misty-step'), stuck))
+  assert.ok(unsupported('It leaves the enemy grappled.', byId('misty-step'), stuck))
+  assert.ok(unsupported('Teleport straight out of the grapple.', byId('misty-step'), 'I want to leave'))
+})
+test('a sentence that was cut off is replaced', () => {
+  const quote = byId('shield').summary
+  assert.equal(groundedReason({ why: 'לחש זה מעניק לך תוספת משמעותית של +5 לדרג', quote }, byId('shield'), '', 'Hebrew').problem, 'cut off')
+  assert.equal(groundedReason({ why: 'לחש זה מעניק לך +5 ל-AC.', quote }, byId('shield'), '', 'Hebrew').problem, '')
+})
+test('picks the AI has to excuse are left out when a better one exists', async () => {
+  assert.ok(excused('While this spell does not remove curses, it is powerful.') && excused('למרות שזה לא יוצר אוויר ישירות, אפשר ליצור מים.'))
+  assert.ok(!excused('While it lasts, you can fly.') && !excused('It does not need concentration.'))
+  const rows = [['power-word-heal', 'While this spell does not remove curses, it is powerful.'], ['remove-curse', 'It ends all curses on your friend.']]
+  assert.deepEqual((await recommend({ spells, question: 'remove a curse from my friend', ask: ai(rows)[1] })).ids, ['remove-curse'])
+  assert.equal((await recommend({ spells, question: 'remove a curse from my friend', ask: ai(rows.slice(0, 1))[1] })).ids.length, 1)
 })
 test('evidence must be quoted from the spell’s own record', () => {
   assert.ok(quoted('Each creature in a 20-foot-radius Sphere', byId('fireball')))

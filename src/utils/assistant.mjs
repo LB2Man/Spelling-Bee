@@ -1,6 +1,6 @@
 import {find,namedSpell,shortlist} from './finder.mjs'
 import {acceptLimits,limitLabels,replyLanguage,satisfies} from './request.mjs'
-import {catalogReason,groundedReason} from './claims.mjs'
+import {catalogReason,excused,groundedReason} from './claims.mjs'
 
 /** Turn a failed response into one reason code. The function sends its own; Netlify's rate limiter sends no JSON. */
 export function failureCode(status,code){
@@ -68,7 +68,9 @@ export async function recommend({spells,question,max=9,caster='',exclude=[],focu
  const extra=acceptLimits(reply.limits,question,pool.limits)
  const allowed=extra.length?pool.eligible.filter(s=>satisfies(s,extra)):pool.eligible
  const filters=[...base.filters,...limitLabels(extra)]
- const picks=reply.picks.filter(p=>Number.isInteger(p?.index)&&pool.eligible[p.index]&&allowed.includes(pool.eligible[p.index])).slice(0,3)
+ const fitting=reply.picks.filter(p=>Number.isInteger(p?.index)&&pool.eligible[p.index]&&allowed.includes(pool.eligible[p.index]))
+ // Leave out filler the AI itself says doesn't do the job, unless there is nothing better.
+ const solid=fitting.filter(p=>!excused(p.why)),picks=(solid.length?solid:fitting).slice(0,3)
  if(!picks.length){
    if(reply.picks.length)return {...local('invalid_reply',allowed),filters}
    const message=typeof reply.message==='string'?reply.message.trim():''

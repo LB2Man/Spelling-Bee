@@ -107,7 +107,7 @@ export function readCharacters(question,spells=/** @type {any[]} */([])){
 function generalLevel(text){
  const rest=text.replace(/\b(?:above|below|under|over|up to|than|cast|spells?(?: of)?|slots?(?: of)?)\s+(?:a |an |my )?(?:level |lvl )?\d(?:st|nd|rd|th)?(?:[ -]level)?/g,' ')
    .replace(/\b(?:level|lvl)[ -]*\d(?= (?:spells?|slots?))|\b\d(?:st|nd|rd|th)[ -]level(?= (?:spells?|slots?))|לחש\S*[^,.]{0,6}(?:רמה|דרגה)\s*\d|עד (?:רמה|דרגה)\s*\d/g,' ')
- const m=rest.match(/\b(?:i am|i'm|im|at|as|now|character is)\s+(?:a |an )?(?:level|lvl|lv)\.?[ -]*(\d{1,2})\b|\blevell?ed(?: up)?(?: to)? (?:level )?(\d{1,2})\b|\b(?:i am|i'm|at) (\d{1,2})(?:st|nd|rd|th)[ -]level\b|^\s*(?:level|lvl)\.?[ -]*(\d{1,2})\b|(?:אני|אנחנו) ב?(?:רמה|דרגה)\s*(\d{1,2})/)
+ const m=rest.match(/\b(?:i am|i'm|im|at|as|now|character is)\s+(?:a |an )?(?:level|lvl|lv)\.?[ -]*(\d{1,2})\b|\blevell?ed(?: up)?(?: to)? (?:level )?(\d{1,2})\b|\b(?:i am|i'm|at) (\d{1,2})(?:st|nd|rd|th)[ -]level\b|^\s*(?:level|lvl)\.?[ -]*(\d{1,2})\b|[,;(–—-]\s*(?:now |currently )?(?:level|lvl|lv)\.?[ -]*(\d{1,2})\b(?!\s*(?:spells?|slots?|cantrips?))|(?:אני|אנחנו) ב?(?:רמה|דרגה)\s*(\d{1,2})|,\s*(?:רמה|דרגה)\s*(\d{1,2})/)
  return m?inRange(Number(m.slice(1).find(Boolean))):undefined
 }
 const shortName=name=>clean(name).replace(/^(?:circle|college|oath|path|way|warrior|school)s? of (?:the )?|^the /,'').replace(/ (?:domain|patron|sorcery)$/,'')

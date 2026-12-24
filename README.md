@@ -19,9 +19,9 @@ Describe the situation in your own words. Include your class, level and any rest
 
 Beeatrice can suggest **Alarm** and explain why it fits. Open a recommendation to check the full entry before adding it to a book.
 
-Gemini first turns your question into limits and ideas. The site applies the limits to the active campaign catalog and shortlists up to 30 spells. A second Gemini call picks up to three and explains them. The site then checks the answer: every pick must be on the shortlist, and an explanation with a number that isn’t in the spell’s rules, or a wrong claim about concentration, is replaced by the catalog summary. The line above the results shows the limits it used. Check special class features with your DM. Suggestions can miss exceptions.
+The site first reads your character, limits and language. It understands subclasses, multiclass characters, Pact Magic and Mystic Arcanum, in English and Hebrew. Only spells in the active campaign catalog that pass those limits are offered to Gemini, which picks up to three and explains them in one request. The site then checks each explanation against the spell’s own entry. It needs a quote from that entry, and numbers, damage types, conditions and effects the entry doesn’t support are rejected. A rejected explanation is replaced by the catalog’s words. The line above the results shows the limits it used. Questions that name one spell or ask for a list need no AI. Check special class features with your DM. Suggestions can miss exceptions.
 
-**Privacy and fallback.** AI search is on by default. Each search sends the question and your form settings to Google Gemini through a Netlify Function, then the question with the rules text of up to 30 shortlisted spells. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. The last eight searches are saved in this browser. Use **Clear history** to remove them.
+**Privacy and fallback.** AI search is on by default. A search sends the question, your form settings and the spells your character can use, with their rules text or summary, to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching with the same character limits, and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. The last eight searches are saved in this browser. Use **Clear history** to remove them.
 
 ## Run locally
 
@@ -37,13 +37,13 @@ Open the address printed in the terminal. Reload after a rebuild. Run `npm run b
 
 ## Reliability
 
-A question takes two requests. The first step starts on Gemini 3.5 Flash-Lite and the second on Gemini 3.1 Flash-Lite. Each step switches to the other model if its first one times out, is overloaded, is out of quota or returns an unusable answer. Free quotas are counted per model, so splitting the steps keeps the daily number of questions close to what one call per question allowed. A rejected API key stops at once, because the second model uses the same key. The reason check covers numbers and concentration, not every rules claim.
+A question takes one request to Gemini 3.1 Flash-Lite. Gemini 3.5 Flash-Lite takes over if the first model times out after five seconds, is overloaded, is out of quota, answers in the wrong language or returns an unusable answer. Free quotas are counted per model. A rejected API key stops at once, because the second model uses the same key. The explanation check covers wording it knows. It can miss a wrong claim that is phrased in an unusual way, and it sometimes replaces a correct one.
 
-Function logs record the step, model, result code, duration and token counts. They never record questions or keys.
+Function logs record the model, result code, duration and token counts. They never record questions or keys.
 
 ## Measure Beeatrice
 
-`tests/eval/cases.mjs` holds 139 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow.
+`tests/eval/cases.mjs` holds 175 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow.
 
 ```sh
 npm run eval                        # on-device search only, free and repeatable
