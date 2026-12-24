@@ -21,7 +21,7 @@ Beeatrice can suggest **Alarm** and explain why it fits. Open a recommendation t
 
 The site filters the active campaign catalog first. Gemini ranks up to three matches and explains how each could help. The browser checks the results against the eligible list. For multiclass characters and special class features, set the class and maximum spell level manually and check eligibility with your DM. Suggestions can miss exceptions.
 
-**Privacy and fallback.** AI search is on by default. Each search sends the question and eligible spell names, levels, concentration flags and short effects to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching and also runs if Gemini is unavailable. The last eight searches are saved in this browser. Use **Clear history** to remove them.
+**Privacy and fallback.** AI search is on by default. Each search sends the question and eligible spell names, levels, concentration flags and short effects to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. The last eight searches are saved in this browser. Use **Clear history** to remove them.
 
 ## Run locally
 
@@ -34,6 +34,25 @@ npm run dev
 ```
 
 Open the address printed in the terminal. Reload after a rebuild. Run `npm run build` for the production bundle or `npm run offline` for standalone HTML. The plain local server and standalone HTML support local search. Test the Gemini integration on a Netlify preview.
+
+## Reliability
+
+The function tries Gemini 3.1 Flash-Lite, then Gemini 3.5 Flash-Lite if the first model times out, is overloaded, is out of quota or returns an unusable answer. Free quotas are counted per model. A rejected API key stops at once, because the second model uses the same key. Every pick must name a spell from the submitted list. The reason text itself is not yet checked against the rules.
+
+Function logs record the model, result code, duration and token counts. They never record questions or keys.
+
+## Measure Beeatrice
+
+`tests/eval/cases.mjs` holds 139 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow.
+
+```sh
+npm run eval                        # on-device search only, free and repeatable
+npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quota
+```
+
+The live run needs `GEMINI_API_KEY` in your environment. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
+
+Starting point for on-device search on 24 December 2026: an acceptable spell in the top three for 46% of recommendation questions, and all rules kept in 79% of answers. See `tests/eval/results`. There is no full Gemini baseline yet.
 
 ## Deploy with Netlify
 
