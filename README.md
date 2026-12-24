@@ -19,7 +19,7 @@ Describe the situation in your own words. Include your class, level and any rest
 
 Beeatrice can suggest **Alarm** and explain why it fits. Open a recommendation to check the full entry before adding it to a book.
 
-The site first reads your character, limits and language. It understands subclasses, multiclass characters, Pact Magic and Mystic Arcanum, in English and Hebrew. Only spells in the active campaign catalog that pass those limits are offered to Gemini, which picks up to three and explains them in one request. The site then checks each explanation against the spell’s own entry. It needs a quote from that entry, and numbers, damage types, conditions and effects the entry doesn’t support are rejected. A rejected explanation is replaced by the catalog’s words. The line above the results shows the limits it used. Questions that name one spell or ask for a list need no AI. Check special class features with your DM. Suggestions can miss exceptions.
+The line above the results shows the limits Beeatrice used. Check special class features with your DM. Suggestions can miss exceptions. See [how it works](#how-beeatrice-works) and its [known limits](#known-limits).
 
 **Privacy and fallback.** AI search is on by default. A search sends the question, your form settings and the spells your character can use, with their rules text or summary, to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching with the same character limits, and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. The last eight searches are saved in this browser. Use **Clear history** to remove them.
 
@@ -35,11 +35,35 @@ npm run dev
 
 Open the address printed in the terminal. Reload after a rebuild. Run `npm run build` for the production bundle or `npm run offline` for standalone HTML. The plain local server and standalone HTML support local search. Test the Gemini integration on a Netlify preview.
 
-## Reliability
+## How Beeatrice works
 
-A question takes one request to Gemini 3.1 Flash-Lite. Gemini 3.5 Flash-Lite takes over if the first model times out after five seconds, is overloaded, is out of quota, answers in the wrong language or returns an unusable answer. Free quotas are counted per model. A rejected API key stops at once, because the second model uses the same key. The explanation check covers wording it knows. It can miss a wrong claim that is phrased in an unusual way, and it sometimes replaces a correct one.
+1. **Read the question.** Code finds your class, subclass, level and multiclass split, the limits you stated and the language to answer in. It handles Pact Magic and Mystic Arcanum, in English and Hebrew. (`src/utils/request.mjs`)
+2. **Filter the spells.** Code keeps only spells from the active campaign catalog, DM changes included, that your character can use and that pass every limit. (`src/utils/finder.mjs`)
+3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and the rest with one line each. Gemini picks up to three and quotes the entry behind each reason. (`netlify/functions/beeatrice.mjs`)
+4. **Check the answer.** Picks must come from the filtered list. Numbers, damage types, conditions and effects that the spell’s entry doesn’t support are rejected, and the catalog’s words are shown instead. A limit suggested by Gemini counts only if it quotes your question. (`src/utils/claims.mjs`)
 
-Function logs record the model, result code, duration and token counts. They never record questions or keys.
+Questions that name one spell or ask for a list skip Gemini.
+
+| Role | What runs | When |
+|---|---|---|
+| Primary | Gemini 3.1 Flash-Lite, 5 second limit | Every AI question |
+| Backup | Gemini 3.5 Flash-Lite, 11 second limit | The primary times out, is overloaded or out of quota, or gives an unusable or wrong-language answer |
+| Local fallback | On-device matching in the browser | Both models fail, or the player chose local only. Same character limits, simpler matching |
+
+A rejected API key goes straight to the local fallback, because both models use the same key. Function logs record the model, result code, duration and token counts, never questions or keys.
+
+### Known limits
+
+- The explanation check knows common wording. It can miss an unusually phrased false claim, and it sometimes replaces a correct sentence.
+- Local matching is much weaker at vague questions. It puts an acceptable spell in the top three for 51% of the full question set.
+- Some off-topic questions still get spells, such as a question about tomorrow’s weather.
+- A few answers take 7 to 11 seconds when Gemini stalls.
+- Each question stands alone. Beeatrice doesn’t remember earlier ones.
+- Unusual ways of writing a class or level can be missed. Check the limits shown above the results.
+
+### Staying free
+
+Google offers both models free of charge. Use a key from a Google project without billing, so nothing can be charged. Quotas are counted per model. When they run out, Google refuses requests and the local fallback takes over. The function allows six requests a minute per visitor. Netlify’s free plan pauses the site when its monthly credits run out. Each production deploy uses credits, while previews and rollbacks don’t.
 
 ## Measure Beeatrice
 
@@ -54,7 +78,7 @@ The live run needs `GEMINI_API_KEY` in your environment. To use a deployed previ
 
 Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. A few small wording and off-topic fixes came after these runs.
 
-| | One call, old rules | One call, new rules |
+| | Before the character rules and checks | Current version |
 |---|---|---|
 | Every limit kept | 86% | 100% |
 | Acceptable spell first | 89% | 91% |
@@ -62,13 +86,13 @@ Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fr
 | Input tokens | 2.28 million | 0.99 million |
 | Gemini requests | 92 | 90 |
 
-The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters. On-device search alone puts an acceptable spell in the top three for 51% of the full set. Reports are in `tests/eval/results`.
+The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters. Reports are in `tests/eval/results`.
 
 ## Deploy with Netlify
 
 Connect the repository to Netlify with `main` as the production branch. The build command is `npm run build`, the publish directory is `dist`, and the server function lives in `netlify/functions/beeatrice.mjs`. Uploading only `dist` omits the AI function.
 
-Set `GEMINI_API_KEY` as a secret in Netlify with Functions access. Never commit its value or expose it through a browser variable. Keep billing disabled for free-tier use and monitor both providers’ quotas. Test changes using a [pull request preview](docs/beeatrice.md). When automatic publishing is paused, publish the verified production build manually after merging.
+Set `GEMINI_API_KEY` as a secret in Netlify with Functions access. Never commit its value or expose it through a browser variable. Keep billing disabled for free-tier use and monitor both providers’ quotas. Test changes using a [pull request preview](docs/beeatrice.md). When automatic publishing is paused, publish the verified production build manually after merging. If a release goes wrong, follow the [rollback plan](docs/rollback.md).
 
 ## DM panel
 
