@@ -103,10 +103,10 @@ function rank(eligible,question,ai={}){
  return {intent:goal?.[1],hits:hits.sort((a,b)=>b.score-a.score).map(x=>x.s)}
 }
 
-export function find(spells,question,ai={},max=9,selected='',exclude=/** @type {string[]} */([]),focus=false){
+export function find(spells,question,ai={},max=9,selected='',exclude=/** @type {string[]} */([]),focus=false,count=3){
  const {eligible,caster,cap,limits}=readRequest(spells,question,{caster:selected,max,exclude,focus})
  const {intent,hits}=rank(eligible,question,ai)
- return {intent,caster,cap,noFocus:limits.some(l=>l.type==='noConcentration'),hits:hits.slice(0,3).map(s=>s.id)}
+ return {intent,caster,cap,noFocus:limits.some(l=>l.type==='noConcentration'),hits:hits.slice(0,count).map(s=>s.id)}
 }
 
 // Likely matches get their rules text. The rest keep a one-line effect, so unusual ideas stay possible.

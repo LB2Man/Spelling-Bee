@@ -30,6 +30,8 @@ type Props = {
   share: (params: URLSearchParams) => void
   prepared?: Set<string>
   prepare?: (id: string) => void
+  /** Why Beeatrice picked a spell, by spell ID. */
+  why?: Record<string, string>
 }
 function mark(t: string, q: string) {
   const i = q.trim() ? t.toLowerCase().indexOf(q.trim().toLowerCase()) : -1
@@ -135,6 +137,17 @@ function Details({ base, props }: { base: Spell; props: Props }) {
         ))}
       </dl>
       <div className="reading">
+        {/* What sets the spell off comes before what it does. */}
+        {s.trigger && (
+          <>
+            <h3>
+              {s.castingTime === 'Reaction'
+                ? 'Reaction trigger'
+                : 'Casting trigger'}
+            </h3>
+            <p className="trigger">{s.trigger}</p>
+          </>
+        )}
         <h3>
           {s.content === 'Summary' ? 'Description · Play guide' : 'Description'}
         </h3>
@@ -161,16 +174,6 @@ function Details({ base, props }: { base: Spell; props: Props }) {
           <div className="briefText">
             <Text value={s.summary || s.description} />
           </div>
-        )}
-        {s.trigger && (
-          <>
-            <h3>
-              {s.castingTime === 'Reaction'
-                ? 'Reaction trigger'
-                : 'Casting trigger'}
-            </h3>
-            <p>{s.trigger}</p>
-          </>
         )}
         {c.material && (
           <>
@@ -407,6 +410,11 @@ function SpellRow({ s, props }: { s: Spell; props: Props }) {
         )}
         <ChevronDown className="expandArrow" size={17} />
       </div>
+      {props.why?.[s.id] && (
+        <p className="beeWhy" dir="auto" onClick={() => expand(s.id)}>
+          {props.why[s.id]}
+        </p>
+      )}
       {(open || shown) && (
         <div
           aria-hidden={!open}

@@ -1,26 +1,34 @@
 .beeLaunch,.beeChat button,.beeChat select,.beeChat textarea{background:#252321;color:#fff4ce;border:1px solid #665536;border-radius:12px;padding:9px 12px;font:inherit}
 .beeLaunch,.beeChat form>button{background:#ffce43;color:#201907;font-weight:700;border-radius:24px}
 .beeLaunch{position:fixed;bottom:18px;left:16px;z-index:8;box-shadow:0 4px 18px #0007}
-.beeChat{margin:auto;background:#161513;color:#f6f0e2;padding:20px;border:1px solid #85703c;border-radius:22px;width:min(440px,95vw);max-height:89dvh;overflow:auto;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.beeChat{margin:auto;background:#161513;color:#f6f0e2;padding:26px;border:1px solid #85703c;border-radius:22px;width:min(660px,95vw);max-height:90dvh;overflow:auto;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .beeChat::backdrop{background:#090704aa;backdrop-filter:blur(3px)}
 .beeChat header,.beeChat form div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .beeChat strong{margin-right:auto;color:#ffd360;font-size:18px}
 .beeChat form{display:grid;gap:9px}
-.beeChat textarea{width:100%;min-height:82px;resize:vertical}
+.beeChat textarea{width:100%;min-height:110px;resize:vertical}
 .beeChat input{accent-color:#ffcd40}
 .beeChat small{display:block;color:#ccc1ab}
-.beeChat p,.beeChat details{margin:12px 0}
+.beeChat p{margin:12px 0}
 .beeChat article{border-top:1px solid #51472c;padding-top:15px;margin-top:15px}
-.beeChat summary{display:block;padding:0;color:#ffda75;cursor:pointer;font-weight:600}
-.beeChat summary strong{display:block;font-size:16px}
-.beeChat summary .beeReason{color:#f6f0e2;font-size:14px}
 .beeChat article>b{display:block}
-.beeChat .beeRefine{margin:6px 0;font-size:12px}
 .beeNotice{padding:10px 12px;border-radius:12px;background:#2b2210;border:1px solid #85703c;color:#ffe7a8;font-size:14px}
-.beeChat details{padding:12px;border-radius:12px;background:#1f1d1a;border:1px solid #4a4231}
-.beeChat details:first-of-type{background:#30281a;border-color:#92712a}
-.beeChat summary small{font-weight:400;margin-top:4px}
+.beeTurn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.beeChat .beeTurn button{font-size:14px}
+.beeChat .beeTurn button:first-child:not(.beeRefine){border-color:#b08a35;color:#ffda75}
+.beeResults{display:flex;gap:14px 24px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:0 0 18px;padding:16px 18px;border:1px solid #85703c;border-radius:16px;background:#221e14;scroll-margin-top:92px;overflow-wrap:anywhere}
+.beeResults:focus{outline:none}
+.beeResults>div:first-child{flex:1 1 320px;min-width:0}
+.beeResults strong{display:block;color:#ffda75;font-size:18px}
+.beeResults small{display:block;color:#ccc1ab;font-size:14px;margin-top:4px}
+.beeResults p{margin:10px 0 0}
+.beeResults .beeTurn{margin:0}
+.beeWhy{margin:0;padding:2px 20px 14px 64px;color:#e9dfc6;font-size:15px;line-height:1.5;cursor:pointer}
+.beeWhy[dir]:dir(rtl){padding:2px 64px 14px 20px}
+.cards .beeWhy,.cards .beeWhy[dir]:dir(rtl){padding:0 19px 17px}
+.activeTags .beeTag{border-color:#b08a35;color:#ffda75}
+.reading .trigger::first-letter{text-transform:uppercase}
 .beeChat button:hover,.beeLaunch:hover{filter:brightness(1.16)}
 .beeChat button:disabled{opacity:.55}
-@media(max-width:650px){.beeLaunch{font-size:12px;bottom:8px;left:8px}footer.wrap{padding-bottom:62px}}
+@media(max-width:650px){.beeChat{padding:18px}.beeResults{scroll-margin-top:125px;padding:14px}.beeLaunch{font-size:12px;bottom:8px;left:8px}footer.wrap{padding-bottom:62px}}
 .beeChat form>button[type=button]{background:none;color:#ffda75;border:0;padding:0;text-align:left;justify-self:start;font-size:13px}

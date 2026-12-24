@@ -17,7 +17,7 @@ Describe the situation in your own words. Include your class, level and any rest
 
 > I’m a level 5 Wizard. We’re sleeping in a dungeon. How can I tell if someone comes through the door?
 
-Beeatrice can suggest **Alarm** and explain why it fits. Open a recommendation to check the full entry before adding it to a book.
+Beeatrice can suggest **Alarm** and explain why it fits. Her answer opens in the spell table, best matches first, so you can open each full entry there. She sets the library filters that fit your question. When filters can’t express the answer, a **Beeatrice’s picks** tag marks her own list. Remove the tag to see everything that matches the filters. **Close results** brings back your earlier view.
 
 The line above the results shows the limits Beeatrice used. Check special class features with your DM. Suggestions can miss exceptions. See [how it works](#how-beeatrice-works) and its [known limits](#known-limits).
 
@@ -39,14 +39,14 @@ Open the address printed in the terminal. Reload after a rebuild. Run `npm run b
 
 1. **Read the question.** Code finds your class, subclass, level and multiclass split, the limits you stated and the language to answer in. It handles Pact Magic and Mystic Arcanum, in English and Hebrew. (`src/utils/request.mjs`)
 2. **Filter the spells.** Code keeps only spells from the active campaign catalog, DM changes included, that your character can use and that pass every limit. (`src/utils/finder.mjs`)
-3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and the rest with one line each. Gemini picks up to three and quotes the entry behind each reason. (`netlify/functions/beeatrice.mjs`)
+3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and the rest with one line each. Gemini picks up to three, quotes the entry behind each reason, and may name up to 12 further matches, which appear without a reason. (`netlify/functions/beeatrice.mjs`)
 4. **Check the answer.** Picks must come from the filtered list. Numbers, damage types, conditions and effects that the spell’s entry doesn’t support are rejected, and the catalog’s words are shown instead. A limit suggested by Gemini counts only if it quotes your question. (`src/utils/claims.mjs`)
 
 Questions that name one spell or ask for a list skip Gemini.
 
 | Role | What runs | When |
 |---|---|---|
-| Primary | Gemini 3.1 Flash-Lite, 5 second limit | Every AI question |
+| Primary | Gemini 3.1 Flash-Lite, 6 second limit | Every AI question |
 | Backup | Gemini 3.5 Flash-Lite, 11 second limit | The primary times out, is overloaded or out of quota, or gives an unusable or wrong-language answer |
 | Local fallback | On-device matching in the browser | Both models fail, or the player chose local only. Same character limits, simpler matching |
 
@@ -56,6 +56,7 @@ A rejected API key goes straight to the local fallback, because both models use 
 
 - The explanation check knows common wording. It can miss an unusually phrased false claim, and it sometimes replaces a correct sentence.
 - Local matching is much weaker at vague questions. It puts an acceptable spell in the top three for 51% of the full question set.
+- Matches beyond the first three have no reason. Code checks that your character can use them and that they pass your limits, but not how well they fit.
 - Some off-topic questions still get spells, such as a question about tomorrow’s weather.
 - A few answers take 7 to 11 seconds when Gemini stalls.
 - Each question stands alone. Beeatrice doesn’t remember earlier ones.

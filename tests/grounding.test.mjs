@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { catalogReason, excused, groundedReason, quoted, unsupported } from '../src/utils/claims.mjs'
 import { recommend } from '../src/utils/assistant.mjs'
 import { find } from '../src/utils/finder.mjs'
-import { readRequest, writtenIn } from '../src/utils/request.mjs'
+import { readRequest, tableFilters, writtenIn } from '../src/utils/request.mjs'
 const { spells } = JSON.parse(readFileSync('src/data/catalog.json'))
 const byId = (id) => spells.find((s) => s.id === id)
 
@@ -139,4 +139,20 @@ test('DM changes decide what is allowed and what an explanation may say', async 
   const [sent, ask] = ai([['thunderwave', 'A blast that pushes them 10 feet away.']])
   await recommend({ spells: changed, question: 'level 5 wizard who wants to push them away', ask })
   assert.ok(!sent[0].options.some((o) => ['Fireball', 'Shatter'].includes(o[0])))
+})
+test('further matches follow the same rules and carry no unchecked text', async () => {
+  const ask = async (body) => {
+    const at = (name) => body.options.findIndex((o) => o[0] === name)
+    return { kind: 'recommend', limits: [{ type: 'noDamage', quote: 'keep it nonlethal' }], picks: [{ index: at('Sleep'), why: 'They fall asleep.', quote: byId('sleep').summary }], more: [at('Hold Person'), at('Fireball'), at('Sleep'), 99999, 'x'] }
+  }
+  const result = await recommend({ spells, question: 'level 5 wizard, stop the guards, keep it nonlethal', ask })
+  assert.deepEqual(result.ids, ['sleep', 'hold-person'])
+  assert.deepEqual(result.reasons, ['They fall asleep.'])
+})
+test('requests become library filters', () => {
+  const table = (question) => tableFilters(readRequest(spells, question))
+  assert.deepEqual(table('level 5 wizard, escape without concentration'), { Class: ['Wizard'], Level: ['Cantrip', '1', '2', '3'], Concentration: ['No'] })
+  assert.deepEqual(table('What are the Warlock spells from the Warcraft book?'), { Class: ['Warlock'], Sourcebook: ['D&D: World of Warcraft'] })
+  assert.deepEqual(table('Sorcerer 5 / Warlock 2, control a crowd').Class, ['Sorcerer', 'Warlock'])
+  assert.deepEqual(table('something fun'), {})
 })
