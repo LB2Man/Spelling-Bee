@@ -52,7 +52,17 @@ npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quo
 
 The live run needs `GEMINI_API_KEY` in your environment. To use a deployed preview’s own key instead, add `--site=` and the preview address. The preview must be reachable without a login. A live run counts Gemini requests and tokens and stops at the first quota error, even one the backup model covered. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
 
-Starting point for on-device search on 24 December 2026: an acceptable spell in the top three for 46% of recommendation questions, and all rules kept in 79% of answers. See `tests/eval/results`. The first live comparison used 20 questions on 24 December 2026. One call per question put an acceptable spell first for 94% and in the top three for 100% of 18 recommendation questions. Two calls scored 89% and 94%, with about 80% fewer input tokens and twice the requests. One question moves these scores by 6 points, so the sample does not show a quality gain or a clear loss. `candidateHit` in a live run is the share of questions where the shortlist held an acceptable spell.
+Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. A few small wording and off-topic fixes came after these runs.
+
+| | One call, old rules | One call, new rules |
+|---|---|---|
+| Every limit kept | 86% | 100% |
+| Acceptable spell first | 89% | 91% |
+| Acceptable spell in the top three | 95% | 99% |
+| Input tokens | 2.28 million | 0.99 million |
+| Gemini requests | 92 | 90 |
+
+The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters. On-device search alone puts an acceptable spell in the top three for 51% of the full set. Reports are in `tests/eval/results`.
 
 ## Deploy with Netlify
 

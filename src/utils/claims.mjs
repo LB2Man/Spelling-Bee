@@ -9,7 +9,7 @@ const denied=/(?:\b(?:no|not|never|without|instead of|rather than|unlike|avoid(?
 
 /** Effects an explanation may claim, and the words in a spell's record that support each one. */
 const effects=[
- [/\bblind(?:ed|s|ing)?\b|מעוור|עיוור/,/blind/],[/\bcharm(?:ed|s|ing)?\b|מוקסמ|מקסימ/,/charm/],[/\bdeafen/,/deaf/],
+ [/\bblind(?:ed|s|ing)?\b|מעוור|עיוור/,/blind/],[/\bcharm(?:ed|s|ing)?\b|מוקסמ|מקסימ(?!ו|ל)/,/charm/],[/\bdeafen/,/deaf/],
  [/\bfrightened\b|\bfrightens?\b|מבוהל|מופחד/,/fright|fear|scare|panick|terrif|flee/],[/\bgrappl/,/grappl/],[/\bincapacitat/,/incapacitat|stunned|paralyz|unconscious|asleep/],
  [/\binvisib|בלתי נרא/,/invisib|unseen/],[/\bparaly[sz]|משתק|משותק/,/paralyz/],[/\bpetrif/,/petrif|stone/],[/\bpoisoned\b/,/poison/],[/\bprone\b/,/prone/],
  [/\brestrain(?:ed|s|ing)?\b|מרותק|מרתק/,/restrain|speed to zero|speed (?:is|becomes) 0|immobil|trap/],[/\bstun(?:ned|s|ning)?\b|מהמם|המום/,/stun/],[/\bunconscious\b|\basleep\b|מרדים/,/unconscious|sleep/],
@@ -37,6 +37,7 @@ const freedoms=[
  [/\b(?:without|no|not? (?:need|require)s?)\b[^.,;]{0,30}\b(?:costly|expensive|pricey)|(?:בלי|ללא)[^.,;]{0,16}(?:יקר)/i,s=>!s.components?.cost],
  [/\b(?:without|no) (?:a |any )?(?:saving throw|save)\b|(?:בלי|ללא) (?:גלגול )?הצלה/i,s=>!s.savingThrow?.length],
  [/\b(?:without|no) (?:a |any )?(?:verbal|speaking|talking)/i,s=>!s.components?.verbal],
+ [/\bwithout (?:\w+ ){0,3}(?:sounds?|noise|speak(?:ing)?)\b/i,s=>!s.components?.verbal],
  [/\b(?:without|no) (?:a |any )?somatic/i,s=>!s.components?.somatic],
  [/\b(?:without|no) (?:a |any )?(?:dealing |doing |causing )?(?:damage|harm)\b/i,s=>!s.damage]
 ]
@@ -47,7 +48,8 @@ const record=s=>[s.name,s.school,s.castingTime,s.range,s.duration,s.ritual?'ritu
 const states=/grappl|restrain|blind|charm|frighten|paraly[sz]|petrif|poisoned|stun|prone|unconscious|asleep/
 function repeats(said,at,word,question){
  const state=word.match(states)?.[0]
- if(!state||!question.toLowerCase().includes(state))return false
+ const asked=question.toLowerCase().replace(/hold (?:person|monster)/,'$& paralyzed')
+ if(!state||!asked.includes(state))return false
  const causes=new RegExp('\\b(?:makes?|making|leav\\w+|render\\w*|caus\\w+|inflict\\w*|impos\\w+|becom\\w+|knock\\w*|can|will|to|which|that|spell|it|and)\\b(?: \\w+){0,3} $')
  // "grappled enemy" and "the grapple" describe the situation. "It grapples the target" is a claim.
  return /(?:ed|n|e|ing|prone|asleep|unconscious)$/.test(word+(said.slice(at+word.length).match(/^[a-z]*/)?.[0]||''))&&!causes.test(said.slice(0,at))

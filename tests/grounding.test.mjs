@@ -23,7 +23,7 @@ test('invented numbers, types, conditions, costs and certainty are caught', () =
   for (const [id, text] of [
     ['shatter', 'Deals 8d6 thunder damage.'], ['shatter', 'Reaches 120 feet.'], ['shatter', 'Deals cold damage to everyone.'], ['shatter', 'It leaves them stunned.'], ['shatter', 'Cast it as a bonus action.'],
     ['shatter', 'It needs no saving throw.'], ['shatter', 'Requires concentration.'], ['invisibility', 'Works without concentration.'], ['invisibility', 'עובד בלי ריכוז.'], ['revivify', 'Needs no costly components.'],
-    ['mirror-image', 'Five duplicates divert attacks.'], ['suggestion', 'This is guaranteed to work.'], ['fireball', 'It never misses.'], ['fly', 'It also grants temporary hit points.'], ['shatter', 'גורם נזק אש לכולם.'],
+    ['mirror-image', 'Five duplicates divert attacks.'], ['suggestion', 'This is guaranteed to work.'], ['fireball', 'It never misses.'], ['misty-step', 'Reposition without making any sound.'], ['fly', 'It also grants temporary hit points.'], ['shatter', 'גורם נזק אש לכולם.'],
   ]) assert.ok(unsupported(text, byId(id)), id + ': ' + text)
 })
 test('supported explanations pass', () => {
@@ -32,13 +32,14 @@ test('supported explanations pass', () => {
     ['misty-step', 'Teleport up to 30 feet as a bonus action, without concentration.'], ['fear', 'Creatures drop what they hold and become frightened.'], ['thunderwave', 'It pushes creatures 10 feet away from you.'],
     ['hold-person', 'A paralyzed humanoid is wide open to critical hits.'], ['counterspell', 'As a reaction, you interrupt their magic.'], ['thunder-step', 'Teleports you up to 90 feet with one willing companion.'],
     ['minor-illusion', 'A sound distracts them without dealing any damage.'], ['healing-word', 'Restores hit points from a distance as a bonus action.'], ['cone-of-cold', 'Cold damage, not fire damage, so it works on the creature.'],
-    ['misty-step', 'מאפשר לך להשתגר עד 30 רגל כפעולת בונוס, בלי ריכוז.'], ['lightning-bolt', 'A line of lightning that echoes the bolt that struck you as a child.'],
+    ['aid', 'מעלה את נקודות הפגיעה המקסימליות של שלושה חברים.'], ['misty-step', 'מאפשר לך להשתגר עד 30 רגל כפעולת בונוס, בלי ריכוז.'], ['lightning-bolt', 'A line of lightning that echoes the bolt that struck you as a child.'],
   ]) assert.equal(unsupported(text, byId(id), q), '', id + ': ' + text)
 })
 test('a state the player described may be repeated, but not claimed as an effect', () => {
   const stuck = 'I’m grappled and can’t get away'
   assert.equal(unsupported('Teleport 30 feet away, straight out of the grapple.', byId('misty-step'), stuck), '')
   assert.equal(unsupported('Attacks against the grappled enemy gain advantage.', byId('faerie-fire'), 'Our fighter grapples enemies'), '')
+  assert.equal(unsupported('Every hit on the paralyzed target is a critical hit.', { ...byId('scorching-ray'), summary: 'critical' }, 'I hold them with Hold Person'), '')
   assert.ok(unsupported('It grapples the target.', byId('misty-step'), stuck))
   assert.ok(unsupported('It leaves the enemy grappled.', byId('misty-step'), stuck))
   assert.ok(unsupported('Teleport straight out of the grapple.', byId('misty-step'), 'I want to leave'))
