@@ -61,7 +61,9 @@ const statuses={rate_limit:429,daily_quota:429,timeout:504,invalid_reply:502,wro
 // A second model uses the same key and project, so it can't fix these.
 const permanent=new Set(['invalid_key','denied','region'])
 const isHebrew=text=>/[\u05d0-\u05ea]/.test(text)
-const fail=code=>Response.json({code},{status:statuses[code]||503,headers:{'Cache-Control':'no-store'}})
+// Model, result code and token counts per Gemini request, so the benchmark can count free quota use.
+const headers=used=>({'Cache-Control':'no-store','X-Beeatrice-Usage':JSON.stringify(used)})
+const fail=(code,used=[])=>Response.json({code},{status:statuses[code]||503,headers:headers(used)})
 
 /** Name the actual cause of a Gemini error. Only this code leaves the server, never Google's message. */
 export function classify(status,body=''){
@@ -112,19 +114,21 @@ export default async function handler(req) {
   const step=body&&Object.hasOwn(steps,body.step)&&steps[body.step]
   if(!step||!short(body.question,600)||!body.question.trim()||!short(body.settings,300)||
      body.step==='pick'&&(!short(body.goal,300)||!validOptions(body.options)))return reject(400)
+  const used=[]
   let code='outage',spare
   for(const attempt of step.attempts){
     const started=Date.now()
     const {reply,...result}=await askGemini(step,attempt,key,body)
     code=result.code
+    used.push({model:attempt.model,...result})
     // Operational facts only. Questions can hold personal details, so they are never logged.
     console.log(JSON.stringify({event:'beeatrice',step:body.step,model:attempt.model,ms:Date.now()-started,...(body.options&&{options:body.options.length}),...result}))
-    if(code==='ok')return Response.json(reply,{headers:{'Cache-Control':'no-store'}})
+    if(code==='ok')return Response.json(reply,{headers:headers(used)})
     spare||=reply
     if(permanent.has(code))break
   }
   // A sound answer in the wrong language still helps more than none.
-  return spare?Response.json(spare,{headers:{'Cache-Control':'no-store'}}):fail(code)
+  return spare?Response.json(spare,{headers:headers(used)}):fail(code,used)
 }
 
 /** Keep only picks that name a submitted spell. Returns null when nothing usable is left. */

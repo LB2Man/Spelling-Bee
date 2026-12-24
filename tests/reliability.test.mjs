@@ -81,6 +81,12 @@ test('a Hebrew question gets a Hebrew answer, or the best one available', async 
     assert.equal((await (await ask('להפחיד אותם')).json()).picks[0].reason, 'They flee.')
   })
 })
+test('replies list each Gemini request for quota counting, without provider text', async (t) => {
+  gemini(t, failure(429, { quotaId: 'PerDay' }), answer('They flee.'))
+  const usage = (await ask()).headers.get('x-beeatrice-usage')
+  assert.deepEqual(JSON.parse(usage).map((u) => [u.model, u.code, u.tokensIn]), [[attempts[0].model, 'daily_quota', undefined], [attempts[1].model, 'ok', 900]])
+  assert.ok(!/private|scare|secret/.test(usage))
+})
 test('logs hold timing and tokens, never the question or the key', async (t) => {
   const seen = gemini(t, answer('They flee.'))
   await ask('My name is Dana and I want to scare them')
