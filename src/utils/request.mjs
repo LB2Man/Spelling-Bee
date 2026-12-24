@@ -170,6 +170,28 @@ export const limitTypes=['maxSpellLevel','spellLevel','noConcentration','noDamag
 export const satisfies=(s,limits)=>limits.every(l=>kinds[l.type][0](s,l.value))
 export const limitLabels=limits=>[...new Set(limits.map(l=>kinds[l.type][1](l.value)).filter(Boolean))]
 
+/** The library's own filters for a request. Limits without a matching filter are left to the list of picks. */
+export function tableFilters({people,cap,limits}){
+ const out={},add=(key,...rows)=>{out[key]=[...new Set([...(out[key]||[]),...rows])]}
+ if(people.length)add('Class',...people.map(c=>c.list||c.class))
+ const exact=limits.find(l=>l.type==='spellLevel')?.value,name=n=>n?String(n):'Cantrip'
+ if(exact!==undefined)add('Level',name(exact))
+ else if(cap<9)add('Level',...Array.from({length:cap+1},(_,n)=>name(n)))
+ for(const {type,value} of limits){
+   if(type==='noConcentration')add('Concentration','No')
+   if(type==='castingTime')add('Casting time',value)
+   if(type==='avoidTime')add('Casting time',...['Action','Bonus Action','Reaction','Longer'].filter(t=>t!==value))
+   if(type==='school')add('School',value)
+   if(type==='dealsDamage')add('Damage type',value)
+   if(type==='ritual')add('Ritual','Yes')
+   if(type==='noVerbal')add('Verbal','Not required')
+   if(type==='noSomatic')add('Somatic','Not required')
+   if(type==='noCost')add('Material cost','Free')
+   if(type==='book')add('Sourcebook',...(groupsByBook[value]||[value]).map(b=>sources[b]||b))
+ }
+ return out
+}
+
 /** Limits the player states in words. Themes and goals never become limits. */
 export function readLimits(question){
  const q=plain(question),limits=[]

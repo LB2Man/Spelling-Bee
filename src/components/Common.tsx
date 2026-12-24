@@ -63,6 +63,11 @@ export function Guide({ close }: { close: () => void }) {
           Press <kbd>/</kbd> to search and Escape to clear. The book icon includes descriptions. Select
           multiple values to match any of them. Different filters narrow the list together.
         </p>
+        <h3>Asking Beeatrice</h3>
+        <p>
+          Describe what you want and the matches open in the table with fitting filters. A gold “Beeatrice’s picks” tag
+          means the list also holds her own choices. Remove it to see every spell that matches the filters.
+        </p>
         <h3>Reading the table</h3><p>Use More Filters on desktop to show all five indicator columns.</p>
         <p>
           <b>V</b> Verbal　<b>S</b> Somatic　<b>M</b> Material

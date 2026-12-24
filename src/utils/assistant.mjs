@@ -1,5 +1,5 @@
 import {find,namedSpell,shortlist} from './finder.mjs'
-import {acceptLimits,limitLabels,replyLanguage,satisfies} from './request.mjs'
+import {acceptLimits,limitLabels,replyLanguage,satisfies,tableFilters} from './request.mjs'
 import {catalogReason,excused,groundedReason} from './claims.mjs'
 
 /** Turn a failed response into one reason code. The function sends its own; Netlify's rate limiter sends no JSON. */
@@ -33,20 +33,22 @@ export async function askServer(body,send=fetch){
  }catch(error){return {failure:error?.name==='TimeoutError'?'timeout':'network'}}
 }
 
+// On-device answers are ranked by shared words, so a long list would mostly add noise.
+const LOCAL=10
 const count=n=>n+' matching spell'+(n===1?'':'s')
 const vocabulary=spells=>spells.map(s=>s.name+' '+(s.summary||'')).join(' ').toLowerCase()
 
 /**
  * Answer one question with at most one AI request. Code reads the character and the stated limits, and only
  * spells that pass them are offered. The AI chooses and explains. Code then checks every explanation against
- * the spell's own record. On-device answers use the same allowed spells. The site and the benchmark share this path.
+ * the spell's own record. `table` holds the library filters for the request, so results can open in the big table. On-device answers use the same allowed spells. The site and the benchmark share this path.
  * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,ask?:(body:any)=>Promise<any>}} request
- * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],eligible:any[],language:string,reasons?:string[],problems?:string[],message?:string,intent?:string,failure?:string}>}
+ * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,reasons?:string[],problems?:string[],message?:string,intent?:string,failure?:string}>}
  */
 export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,ask}){
  const pool=shortlist(spells,question,max,caster,exclude,focus)
  const language=replyLanguage(question,vocabulary(spells)),he=language==='Hebrew'
- const base={eligible:pool.eligible,filters:pool.filters,language}
+ const base={eligible:pool.eligible,filters:pool.filters,table:tableFilters(pool),language}
  const named=namedSpell(pool.eligible,question)
  if(named)return {...base,via:'catalog',ids:[named.id],reasons:[catalogReason(named,language)],message:''}
  if(pool.direct){
@@ -57,7 +59,7 @@ export async function recommend({spells,question,max=9,caster='',exclude=[],focu
    ?'אין בקטלוג לחש שעומד בכל המגבלות: '+pool.filters.join(' · ')+'. אפשר לוותר על אחת מהן?'
    :'No spell in this campaign fits every limit: '+pool.filters.join(' · ')+'. Can you relax one?'}
  const local=(failure,allowed=pool.eligible)=>{
-   const {hits,intent}=find(allowed,question,{},max,caster,exclude,focus)
+   const {hits,intent}=find(allowed,question,{},max,caster,exclude,focus,LOCAL)
    return {...base,via:/** @type {const} */('local'),ids:hits,reasons:hits.map(id=>catalogReason(allowed.find(s=>s.id===id),language)),intent,failure}
  }
  if(!ask)return local()
@@ -67,21 +69,23 @@ export async function recommend({spells,question,max=9,caster='',exclude=[],focu
  // The AI may notice a limit code missed, but only one it can quote from the question.
  const extra=acceptLimits(reply.limits,question,pool.limits)
  const allowed=extra.length?pool.eligible.filter(s=>satisfies(s,extra)):pool.eligible
- const filters=[...base.filters,...limitLabels(extra)]
+ const filters=[...base.filters,...limitLabels(extra)],table=tableFilters({...pool,limits:[...pool.limits,...extra]})
  const fitting=reply.picks.filter(p=>Number.isInteger(p?.index)&&pool.eligible[p.index]&&allowed.includes(pool.eligible[p.index]))
  // Leave out filler the AI itself says doesn't do the job, unless there is nothing better.
- const solid=fitting.filter(p=>!excused(p.why)),picks=(solid.length?solid:fitting).slice(0,3)
+ const solid=fitting.filter(p=>!excused(p.why)),picks=(solid.length?solid:fitting).slice(0,4)
  if(!picks.length){
-   if(reply.picks.length)return {...local('invalid_reply',allowed),filters}
+   if(reply.picks.length)return {...local('invalid_reply',allowed),filters,table}
    const message=typeof reply.message==='string'?reply.message.trim():''
    if(reply.kind==='unclear'&&pool.people.length){
      // Knowing the character is enough to suggest something, so never answer with only a question.
      const found=local(undefined,allowed)
-     if(found.ids.length)return {...found,filters,message}
+     if(found.ids.length)return {...found,filters,table,message}
    }
-   return message?{...base,filters,via:'ai',ids:[],message}:local('invalid_reply',allowed)
+   return message?{...base,filters,table,via:'ai',ids:[],message}:local('invalid_reply',allowed)
  }
  const chosen=picks.map(p=>pool.eligible[p.index])
+ // Further matches the AI only named. They have no explanation, so there is nothing to check but the limits.
+ const more=(Array.isArray(reply.more)?reply.more:[]).map(i=>Number.isInteger(i)?pool.eligible[i]:undefined).filter(s=>s&&allowed.includes(s)&&!chosen.includes(s))
  const checked=picks.map((p,i)=>groundedReason(p,chosen[i],question,language))
- return {...base,filters,via:'ai',ids:chosen.map(s=>s.id),reasons:checked.map(c=>c.reason),problems:checked.map(c=>c.problem).filter(Boolean),message:''}
+ return {...base,filters,table,via:'ai',ids:[...new Set([...chosen,...more].map(s=>s.id))],reasons:checked.map(c=>c.reason),problems:checked.map(c=>c.problem).filter(Boolean),message:''}
 }

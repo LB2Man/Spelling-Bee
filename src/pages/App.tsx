@@ -29,7 +29,7 @@ import {
 } from '../utils/library'
 import { get, put, readBooks, importBook, download } from '../services/books'
 import type { Catalog, Spell, Pref, Book, Mode } from '../types'
-import { Beeatrice } from '../components/Beeatrice'
+import { Beeatrice, BeeResults, MAX_PICKS, history as beeHistory, type Turn } from '../components/Beeatrice'
 
 type Popup =
   | { type: 'create' | 'choose'; spell?: Spell }
@@ -44,6 +44,24 @@ const local = location.protocol === 'file:'
 const params = new URLSearchParams(
   local ? location.hash.slice(1) : location.search,
 )
+/**
+ * An answer shown in the table. `only` limits the table to the listed spells, for answers that filters alone
+ * can't express. The filters set for the answer then never hide a listed spell, such as a subclass spell that is
+ * not on the class list. Filters the player changes apply as usual.
+ */
+type Answer = { turn: Turn; only: boolean; before: Pref }
+const same = (a?: string[], b?: string[]) => a?.length === b?.length && !!a?.every((v) => b!.includes(v))
+/** A reload or a shared link carries only the spell IDs. The question is added back from this browser's history. */
+function initAnswer(spells: Spell[]): Answer | null {
+  const ids = (params.get('picks') || '').split(',').filter((id) => spells.some((s) => s.id === id))
+  if (!ids.length || params.has('books')) return null
+  const turn = beeHistory().find((t) => t.ids.join() === ids.join())
+  return {
+    turn: turn || { question: '', ids, note: '', he: false, table: readPref(params).filters },
+    only: true,
+    before: empty,
+  }
+}
 function initBooks() {
   try {
     return { books: readBooks(), error: false }
@@ -98,6 +116,8 @@ export function App({
     delete p.filters.Prepared
     return p
   })
+  const [answer, setAnswer] = useState(() => initAnswer(spells))
+  const askBee = useRef<(question?: string) => void>(() => {})
   const [bookPref, changeBookPref] = useState<Pref>(empty)
   const [view, display] = useState<Mode>(() =>
     get('view') === 'cards'
@@ -130,6 +150,9 @@ export function App({
     const next = shelf
       ? new URLSearchParams({ books: '1' })
       : writePref(library)
+    if (!shelf && answer?.only && answer.turn.ids.length <= MAX_PICKS)
+      next.set('picks', answer.turn.ids.join(','))
+    else if (next.get('sort') === 'bee') next.delete('sort')
     if (!shelf && direct && library.q === direct.name && opened.has(direct.id))
       next.set('spell', direct.id)
     try {
@@ -145,7 +168,7 @@ export function App({
     }
     document.title =
       (shelf ? 'My Spellbooks' : 'Spell Library') + ' · Spelling Bee'
-  }, [library, shelf, opened, direct])
+  }, [library, shelf, opened, direct, answer])
   useEffect(() => {
     if (params.has('spell') && !direct)
       tell('This spell is unavailable in this campaign.')
@@ -186,6 +209,27 @@ export function App({
     }
     switchPage(next)
     window.scrollTo({ top: 0 })
+  }
+  function showAnswer(turn: Turn) {
+    // Keep only values the filters offer. Setting classes, for example, are left to the list of picks.
+    const filters = readPref(writePref({ ...empty, filters: turn.table || {} })).filters
+    const matching = search({ ...empty, filters }, saved)
+    const only = matching.length !== turn.ids.length || !matching.every((s) => turn.ids.includes(s.id))
+    try {
+      // Back returns to the view before the question.
+      history.pushState(null, '', location.href)
+    } catch {
+      /* The table still updates. */
+    }
+    setAnswer({ turn: { ...turn, table: filters }, only, before: answer?.before || library })
+    lib({ ...empty, filters, sort: only ? 'bee' : 'level' })
+    setOpen(new Set(turn.ids.length === 1 ? turn.ids : []))
+    switchPage(false)
+    requestAnimationFrame(() => {
+      const bar = document.getElementById('beeResults')
+      bar?.scrollIntoView({ block: 'start' })
+      bar?.focus({ preventScroll: true })
+    })
   }
   function pick(id: string) {
     choose(id)
@@ -232,9 +276,27 @@ export function App({
     [book],
   )
   const rows = useMemo(
-    () => search(p, saved, inBook, prepared),
-    [p, saved, inBook, prepared, search],
+    () => {
+      if (shelf || !answer?.only) return search(p, saved, inBook, prepared)
+      const { ids, table } = answer.turn
+      const filters = Object.fromEntries(
+        Object.entries(p.filters).filter(([k, v]) => !same(v, table?.[k])),
+      )
+      const found = search({ ...p, filters }, saved, new Set(ids))
+      if (p.sort !== 'bee') return found
+      found.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+      return p.reverse ? found.reverse() : found
+    },
+    [p, saved, inBook, prepared, search, shelf, answer],
   )
+  const why = useMemo(
+    () =>
+      answer &&
+      Object.fromEntries(
+        answer.turn.ids.slice(0, answer.turn.reasons?.length || 0).map((id, i) => [id, answer.turn.reasons![i]]),
+      ),
+    [answer],
+  ) || undefined
   const inactive =
     book?.spells.filter((id) => !spells.some((s) => s.id === id)) || []
   async function share(params: URLSearchParams) {
@@ -526,6 +588,7 @@ export function App({
               e.preventDefault()
               setOpen(new Set())
               lib(empty)
+              setAnswer(null)
               put('filters', '')
               navigate(false)
               window.scrollTo({ top: 0 })
@@ -680,7 +743,29 @@ export function App({
               </Empty>
             ) : (
               <>
+                {!shelf && answer && (
+                  <BeeResults
+                    turn={answer.turn}
+                    refine={() => askBee.current(answer.turn.question)}
+                    close={() => {
+                      set(answer.before)
+                      setAnswer(null)
+                      setOpen(new Set())
+                    }}
+                  />
+                )}
                 <Filters
+                  bee={
+                    !shelf && answer?.only
+                      ? {
+                          ids: answer.turn.ids,
+                          clear: () => {
+                            setAnswer(null)
+                            if (library.sort === 'bee') lib({ ...library, sort: 'name' })
+                          },
+                        }
+                      : undefined
+                  }
                   p={p}
                   set={set}
                   books={shelf}
@@ -703,6 +788,7 @@ export function App({
                       star,
                       share,
                       prepared,
+                      why: shelf ? undefined : why,
                     }}
                     prepare={(id) => {
                       if (book)
@@ -712,7 +798,7 @@ export function App({
                 ) : (
                   <Empty title="No spells in this hive">
                     <p>Try a different name or loosen your filters.</p>
-                    <button className="btn" onClick={() => set(empty)}>
+                    <button className="btn" onClick={() => { set(empty); if (!shelf) setAnswer(null) }}>
                       Clear search &amp; filters
                     </button>
                     {book && allSpells}
@@ -735,7 +821,7 @@ export function App({
           Sources &amp; credits
         </a>
       </footer>
-      <Beeatrice spells={spells} book={book} star={star} failed={!!failed}/>
+      <Beeatrice spells={spells} book={book} show={showAnswer} failed={!!failed} control={askBee} />
       {modal && dialog(modal)}
       {message && (
         <div className="toast" role="status">

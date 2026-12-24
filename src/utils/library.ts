@@ -276,7 +276,7 @@ export function readPref(params: URLSearchParams): Pref {
   return {
     q: (params.get('q') || '').slice(0, 120),
     desc: params.has('text'),
-    sort: Object.hasOwn(sorts, sort) ? sort : 'name',
+    sort: Object.hasOwn(sorts, sort) || (sort === 'bee' && params.has('picks')) ? sort : 'name',
     reverse: params.has('desc'),
     filters,
   }

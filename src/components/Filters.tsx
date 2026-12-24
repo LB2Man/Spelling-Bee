@@ -14,10 +14,11 @@ import {
   List,
   Link2,
 } from 'lucide-react'
-import { flags, options, sorts, writePref } from '../utils/library'
+import { flags, levels, options, sorts, writePref } from '../utils/library'
 import type { Pref, Mode } from '../types'
 import { School } from './Icons'
 import { Dialog } from './Common'
+import { MAX_PICKS } from './Beeatrice'
 
 export function Filters({
   p,
@@ -27,6 +28,7 @@ export function Filters({
   view,
   setView,
   share,
+  bee,
 }: {
   p: Pref
   set: (p: Pref) => void
@@ -35,6 +37,8 @@ export function Filters({
   view: Mode
   setView: (v: Mode) => void
   share: (params: URLSearchParams) => void
+  /** Beeatrice's list of spells, shown as one more removable filter. */
+  bee?: { ids: string[]; clear: () => void }
 }) {
   const [menu, show] = useState(''),
     [more, expand] = useState(false)
@@ -112,6 +116,20 @@ export function Filters({
   const url = writePref(p)
   url.delete('Prepared')
   if (!url.size) url.set('all', '1')
+  if (bee && bee.ids.length <= MAX_PICKS) url.set('picks', bee.ids.join(','))
+  // A run of levels, such as everything up to level 5, reads better as one tag.
+  const chosen = levels.filter((v) => f.Level?.includes(v))
+  const run = chosen.length > 2 && levels.indexOf(chosen.at(-1)!) - levels.indexOf(chosen[0]) === chosen.length - 1
+  const tags = run ? all.filter(([k]) => k !== 'Level') : all
+  const without = (k: string) => {
+    const next = { ...f }
+    delete next[k]
+    set({ ...p, filters: next })
+  }
+  const clearAll = () => {
+    bee?.clear()
+    set({ ...p, filters: {}, sort: p.sort === 'bee' ? 'name' : p.sort })
+  }
   const label = count.toLocaleString() + ' ' + (count === 1 ? 'spell' : 'spells')
   return (
     <>
@@ -187,7 +205,8 @@ export function Filters({
           More Filters{advanced ? ' (' + advanced + ')' : ''}
         </button>
       </section>
-      {!!(all.length || p.desc) && (
+      {!!(all.length || p.desc || bee) && (
+
         <div className="activeTags">
           {p.desc && (
             <button onClick={() => set({ ...p, desc: false })}>
@@ -195,14 +214,26 @@ export function Filters({
               <X size={14} />
             </button>
           )}
-          {all.map(([k, v]) => (
+          {bee && (
+            <button className="beeTag" title="Show every spell that matches the filters" onClick={bee.clear}>
+              🐝 Beeatrice’s picks
+              <X size={14} />
+            </button>
+          )}
+          {run && (
+            <button onClick={() => without('Level')}>
+              {chosen[0] === 'Cantrip' ? 'Cantrips' : 'Level ' + chosen[0]} to level {chosen.at(-1)}
+              <X size={14} />
+            </button>
+          )}
+          {tags.map(([k, v]) => (
             <button key={k + v} onClick={() => toggle(k, v)}>
               {tag(k, v)}
               <X size={14} />
             </button>
           ))}
-          {all.length > 0 && (
-            <button className="clear" onClick={() => set({ ...p, filters: {} })}>
+          {(all.length > 0 || bee) && (
+            <button className="clear" onClick={clearAll}>
               Clear all
             </button>
           )}
@@ -211,7 +242,7 @@ export function Filters({
       <div className="tools">
         <div className="count" aria-live="polite">
           <strong>{count.toLocaleString()}</strong> {count === 1 ? 'spell' : 'spells'}
-          {p.q || all.length ? ' found' : ''}
+          {p.q || all.length || bee ? ' found' : ''}
         </div>
         <div className="grow" />
         {!books && (
@@ -233,13 +264,14 @@ export function Filters({
           {p.reverse ? <ArrowDown size={17} /> : <ArrowUp size={17} />}
         </button>
         <label className="sort">
-          <span className="sortLabel">Sort by</span> {sorts[p.sort]}
+          <span className="sortLabel">Sort by</span> {sorts[p.sort] || 'Best match'}
           <ChevronDown size={15} />
           <select
             aria-label="Sort by"
             value={p.sort}
             onChange={(e) => set({ ...p, sort: e.target.value, reverse: false })}
           >
+            {bee && <option value="bee">Best match</option>}
             {Object.entries(sorts).map(([k, t]) => (
               <option key={k} value={k}>
                 {t}
@@ -296,7 +328,8 @@ export function Filters({
             <button
               className="link"
               onClick={() => {
-                set({ ...p, filters: {}, desc: false })
+                bee?.clear()
+                set({ ...p, filters: {}, desc: false, sort: p.sort === 'bee' ? 'name' : p.sort })
               }}
             >
               Clear all filters

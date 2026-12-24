@@ -163,7 +163,7 @@ body{font-size:17px}
 @media(min-width:761px){
   .library .hero .art{height:234px}
   .library .hero .art .bookArt{height:clamp(126px,calc(30vw - 102px),206px)}
-  .library .primaryFilters,.library .searchStrip{width:calc(100% - var(--art-width) - 12px);max-width:none}
+  .library .primaryFilters,.library .searchStrip,.library .beeResults{width:calc(100% - var(--art-width) - 12px);max-width:none}
 }
 @media(max-width:760px){
   .library{--art-width:36%}

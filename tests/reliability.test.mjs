@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import handler, { attempts, classify } from '../netlify/functions/beeatrice.mjs'
+import handler, { attempts, classify, validatedReply } from '../netlify/functions/beeatrice.mjs'
 import { askServer, explain, recommend } from '../src/utils/assistant.mjs'
 
 const options = [['Fear', 3, 1, 'XPHB|Illusion Frighten creatures in a cone.'], ['Fireball', 3, 0, 'XPHB|Evocation 8d6 Fire']]
@@ -141,4 +141,11 @@ test('explanations are readable in both languages and keep setup codes', () => {
   assert.match(explain('daily_quota'), /allowance/)
   assert.match(explain('daily_quota', true), /[א-ת]/)
   assert.match(explain('invalid_key'), /site owner.*invalid_key/)
+})
+
+test('further matches must name submitted spells and never repeat a pick', () => {
+  const rows = [['Fear', 3, 1, 'a'], ['Web', 2, 1, 'b'], ['Slow', 3, 1, 'c']]
+  const pick = { name: 'Fear', quote: 'a', why: 'b.' }
+  assert.deepEqual(validatedReply({ picks: [pick], more: ['web', 'Fear', 'Invented', 'Web', 7, 'Slow'] }, rows).more, [1, 2])
+  assert.deepEqual(validatedReply({ picks: [pick] }, rows).more, [])
 })
