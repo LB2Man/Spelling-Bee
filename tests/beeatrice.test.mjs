@@ -50,7 +50,7 @@ test('AI pool honors DM changes, book exclusions, class, level and concentration
 })
 test('interpretation can choose any eligible effect, never an invented spell',async()=>{
  const {options}=shortlist(spells,'Help me keep a secret')
- const result=validatedReply({picks:[{index:0,name:'Made up',reason:'bad'},{index:1,name:'Silence',reason:'Sounds cannot travel through the area.'}]},options)
+ const result=validatedReply({picks:[{name:'Made up',why:'bad'},{name:'Silence',quote:'no sound',why:'Sounds cannot travel through the area.'}]},options)
  assert.equal(result.picks.length,1)
  assert.equal(options[result.picks[0].index][0],'Silence')
 })
@@ -73,7 +73,7 @@ test('Gemini quota response contains no provider details',async t=>{
  process.env.GEMINI_API_KEY='test'
  t.after(()=>{if(old===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=old})
  t.mock.method(globalThis,'fetch',async()=>new Response('private',{status:429}))
- const r=await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({question:'fire',options:[['Fireball',3,0,'fire']]})}))
+ const r=await handler(new Request('https://example.org/api/beeatrice',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({question:'fire',character:'',rules:'',language:'English',options:[['Fireball',3,0,'fire']]})}))
  assert.equal(r.status,429)
  assert.deepEqual(await r.json(),{code:'rate_limit'})
 })
@@ -81,7 +81,8 @@ test('Gemini quota response contains no provider details',async t=>{
 test('hard requirements apply before AI ranking',()=>{
  for(const [question,id,check] of [
    ['level 5 wizard escape as a bonus action without concentration','misty-step',s=>s.level<=3&&s.classes.includes('Wizard')&&!s.concentration&&s.castingTime==='Bonus Action'],
-   ['I need a big boom without fire','shatter',s=>!String(s.damage?.type).includes('Fire')],
+   ['I need a big boom without fire','shatter',s=>![].concat(s.damage?.type).includes('Fire')||s.damage.type.length>1&&s.id!=='meteor-swarm'], // the caster may pick another type
+  
    ['I cannot speak, help me escape','counterspell',s=>s.components.verbal===false],
    ['level 3 spells for a wizard','fireball',s=>s.level===3&&s.classes.includes('Wizard')],
    ['list wizard ritual spells','find-familiar',s=>s.ritual&&s.classes.includes('Wizard')]

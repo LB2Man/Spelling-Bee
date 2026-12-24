@@ -1,0 +1,2125 @@
+{
+ "mode": "preview",
+ "overall": {
+  "cases": 60,
+  "top1": 87.9,
+  "top3": 98.3,
+  "noAnswer": 0,
+  "retrievalRecall": 100,
+  "rulesKept": 100,
+  "inventedSpells": 0,
+  "listsComplete": 100,
+  "asksWhenUnclear": null,
+  "declinesOffTopic": 0
+ },
+ "payloadBytes": {
+  "median": 48679,
+  "max": 71660
+ },
+ "reasons": {
+  "shown": 169,
+  "unsupportedShown": 0,
+  "replacedByCheck": 7
+ },
+ "wrongLanguage": 0,
+ "needlessQuestions": 0,
+ "calls": 58,
+ "geminiRequests": 66,
+ "tokens": {
+  "in": 694683,
+  "out": 16937
+ },
+ "retried": {
+  "timeout": 6,
+  "outage": 3
+ },
+ "questionMs": {
+  "median": 1962,
+  "p95": 7204
+ },
+ "failures": {
+  "outage": 1
+ },
+ "groups": {
+  "creative": {
+   "cases": 8,
+   "top1": 75,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "background": {
+   "cases": 8,
+   "top1": 75,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "combo": {
+   "cases": 6,
+   "top1": 66.7,
+   "top3": 83.3,
+   "rulesKept": 100
+  },
+  "multiclass": {
+   "cases": 8,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "hebrew": {
+   "cases": 10,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "simple": {
+   "cases": 3,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "natural": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "slang": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "character": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "roleplay": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "combat": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "negative": {
+   "cases": 2,
+   "top1": 50,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "level": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "sourcebook": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "dm": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "invalid": {
+   "cases": 1,
+   "top1": null,
+   "top3": null,
+   "rulesKept": null
+  }
+ },
+ "rows": [
+  {
+   "id": "creative-129",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "psychic-horror",
+    "eyebite",
+    "fear"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1,
+   "ms": 1914,
+   "question": "I want to be the main character in a horror movie, but as the monster",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to terrify your victims with visions of the Void while dealing psychic damage and stunning them.",
+    "You can act as a true movie monster by using your gaze to inflict debilitating conditions on your prey.",
+    "This classic effect forces your victims to drop their weapons and run away in terror from your presence."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "creative-130",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "hypnotic-pattern",
+    "color-spray",
+    "dancing-lights"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 6990,
+   "question": "turn the battlefield into a disco",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell projects a dazzling pattern that incapacitates creatures within a large area until they take damage or are shaken awake.",
+    "It unleashes a dazzling burst of colorful light that briefly blinds creatures caught in a cone.",
+    "You can manifest and move several small magical lights around to create a flashy light show."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "creative-131",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "heroes-feast",
+    "prestidigitation",
+    "create-food-and-water"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1902,
+   "question": "My cooking is terrible and the party is suffering",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell provides a magical meal for up to twelve creatures that grants several beneficial effects.",
+    "You can use this to warm your food or clean it, which might make your cooking much more palatable for the party.",
+    "This spell generates enough food and water to sustain a group, ensuring your party does not have to rely on your cooking."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "creative-132",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "animate-objects",
+    "major-image",
+    "minor-illusion"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1667,
+   "question": "I want to win a staring contest with a statue",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "By animating the statue, you can force it to blink or look away, effectively winning your contest.",
+    "You can create an illusory version of yourself that never blinks to stare down the statue indefinitely.",
+    "This simple trick allows you to project a pair of unblinking eyes onto the statue to distract it or mimic a stare."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "creative-133",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "distort-value",
+    "tashas-hideous-laughter",
+    "ottos-irresistible-dance"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1,
+   "ms": 1898,
+   "question": "make the villain look ridiculous in front of his army",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "You can use this to make the villain's prized armor or weapon appear damaged and worthless, undermining his imposing presence before his troops.",
+    "Forcing a villain to collapse into uncontrollable laughter while he tries to command his army is a perfect way to make him look foolish.",
+    "Nothing ruins a villain's dramatic entrance quite like being magically compelled to dance in front of his own soldiers."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "creative-134",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "unseen-servant",
+    "invisibility",
+    "mage-hand"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1748,
+   "question": "We need to steal a cake the size of a horse",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "The invisible servant can carry the cake for you without being noticed by anyone watching the area.",
+    "You can touch the cake to make it invisible, allowing you to walk out of the bakery with it completely unseen.",
+    "This spectral hand allows you to lift or slide the cake from a distance if you cannot reach it directly."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "creative-135",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "remorseless-winter",
+    "ice-storm",
+    "rimes-binding-ice"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 7204,
+   "question": "something that feels like winter is coming",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell siphons warmth from selected creatures in a 30-foot aura to deal 6d6 cold damage and reduce their speed.",
+    "It pummels an area with a 20-foot-radius cylinder of hail, dealing 2d10 bludgeoning and 4d6 cold damage while turning the ground into difficult terrain.",
+    "It blasts a 30-foot cone that deals 3d8 cold damage and reduces speed to zero for a minute on a failed Constitution save."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "creative-136",
+   "group": "creative",
+   "kind": "rec",
+   "picks": [
+    "ashardalons-stride",
+    "blink",
+    "zephyr-strike"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2296,
+   "question": "let me fight like I am dancing between raindrops",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell grants you the mobility to weave through the battlefield and damage enemies as you pass by them.",
+    "Vanishing from the current plane of existence allows you to avoid danger as if you were dancing away from every strike.",
+    "You can move freely past your foes without fear of reprisal while preparing a swift and powerful strike."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-137",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "prestidigitation",
+    "minor-illusion",
+    "silent-image"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2000,
+   "question": "I grew up in a circus and never stopped performing. Level 3 bard.",
+   "via": "ai",
+   "filters": [
+    "Bard 3",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "You can create harmless sensory effects like musical notes or sparks to enhance your circus performances and keep the crowd entertained.",
+    "This spell allows you to conjure small visual images or sounds to add flair and mystery to your stage acts.",
+    "You can create larger, purely visual illusions to serve as elaborate backdrops or props for your performances."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-138",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "conjure-animals",
+    "beast-bond",
+    "speak-with-animals"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2117,
+   "question": "My druid was raised by wolves, level 5",
+   "via": "ai",
+   "filters": [
+    "Druid 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "You can summon a pack of wolves to fight alongside you, honoring the family that raised you.",
+    "This spell allows you to share a deep, telepathic connection with your lupine kin during combat.",
+    "You can use this to maintain your bond with wolves and other beasts by understanding their needs and sharing information."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-139",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "water-breathing",
+    "alter-self",
+    "feather-fall"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1861,
+   "question": "Level 7 wizard who survived a shipwreck and fears the sea",
+   "via": "ai",
+   "filters": [
+    "Wizard 7",
+    "≤ 4"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell ensures you can breathe if you ever find yourself submerged again, providing peace of mind during your travels.",
+    "You can adapt your own body to navigate the water safely, granting you both the ability to breathe and a swim speed.",
+    "This spell protects you from the dangers of falling, which is a useful precaution for someone who has survived a traumatic shipwreck."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-140",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "gentle-repose",
+    "ceremony",
+    "speak-with-dead"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1965,
+   "question": "I am a level 5 cleric who used to be a gravedigger",
+   "via": "ai",
+   "filters": [
+    "Cleric 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "As a former gravedigger, you can use this to ensure the remains you tend to remain at peace and are protected from unwanted necromantic interference.",
+    "This spell allows you to properly conduct a funeral, honoring your past profession by providing a respectful final rite for the deceased.",
+    "Your experience with the dead grants you the unique ability to consult them directly, allowing you to uncover secrets that only the departed might know."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-141",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "eruption",
+    "erupting-earth",
+    "fireball"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1,
+   "ms": 1658,
+   "question": "My level 5 sorcerer was born during a volcanic eruption",
+   "via": "ai",
+   "filters": [
+    "Sorcerer 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell perfectly captures your volcanic origin by creating a fiery blast and leaving behind difficult terrain.",
+    "This spell allows you to manifest the raw power of the earth and stone from your birth during a volcanic event.",
+    "The explosive nature of this spell mirrors the intense and sudden power of a volcanic eruption."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-142",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "summon-undead",
+    "summon-fey",
+    "summon-shadowspawn"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 5270,
+   "question": "Level 9 warlock, an orphan who made a deal to never be alone again",
+   "via": "ai",
+   "filters": [
+    "Warlock 9",
+    "≤ 5"
+   ],
+   "message": "",
+   "reasons": [
+    "This spirit provides a constant, loyal companion that fights by your side so you never have to face your enemies by yourself.",
+    "This fey spirit is a dedicated ally that appears in a visible empty space to ensure you always have someone nearby.",
+    "This spirit is allied and takes a separate turn immediately after yours to make sure you are never truly alone in battle."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-143",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "speak-with-animals",
+    "animal-friendship",
+    "locate-animals-or-plants"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1611,
+   "question": "level 6 ranger, ex-poacher trying to make amends to nature",
+   "via": "ai",
+   "filters": [
+    "Ranger 6",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to communicate directly with the creatures you once hunted to learn about the land and seek their forgiveness.",
+    "You can use this to establish peaceful contact with beasts and prove that you are no longer a threat to them.",
+    "This helps you find and protect specific species that may be endangered or in need of your assistance in the wild."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "background-144",
+   "group": "background",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "misty-step",
+    "unseen-servant"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1,
+   "ms": 1952,
+   "question": "A level 4 wizard librarian who hates noise",
+   "via": "ai",
+   "filters": [
+    "Wizard 4",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "You can move silently and unseen without drawing attention to yourself or needing to speak.",
+    "This spell allows you to reposition instantly without making any sound or causing a commotion.",
+    "Your silent assistant can handle noisy chores or move objects for you without you needing to make a sound."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combo-145",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "entangle",
+    "spike-growth",
+    "thunderwave"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1846,
+   "question": "I’m a level 5 druid. The wizard cast Sleet Storm, how do I make it worse for them?",
+   "via": "ai",
+   "filters": [
+    "Druid 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "Combining this with the sleet storm creates a double layer of difficult terrain that makes it nearly impossible for enemies to escape the area.",
+    "Enemies struggling through the sleet storm will take damage every time they move through these hidden thorns.",
+    "You can use this to shove creatures back into the center of the storm if they manage to stumble out of the difficult terrain."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combo-146",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "ice-knife",
+    "mind-sliver"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "recall": 1,
+   "ms": 1714,
+   "question": "Level 7 sorcerer, already concentrating on Haste. What else can I throw?",
+   "via": "local",
+   "failure": "outage",
+   "filters": [
+    "Sorcerer 7",
+    "≤ 4",
+    "No concentration"
+   ],
+   "reasons": [
+    "Throw an icy projectile that bursts even if it misses.",
+    "Deal psychic damage and weaken the target’s next saving throw."
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combo-147",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "shadow-blade",
+    "vampiric-touch",
+    "armor-of-agathys"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1541,
+   "question": "What combos well with Darkness for a level 5 warlock?",
+   "via": "ai",
+   "filters": [
+    "Warlock 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a psychic blade that grants you advantage on attacks while you are inside your own magical darkness.",
+    "Drain HP with melee spell attacks and heal yourself.",
+    "This defensive spell provides temporary hit points and punishes any enemies that manage to find and strike you while you are hidden in darkness."
+   ],
+   "problems": [
+    "effect blinded"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combo-148",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "enlarge-reduce",
+    "silvery-barbs",
+    "bane"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1834,
+   "question": "Our fighter grapples enemies. Level 5 bard here, how can I help him?",
+   "via": "ai",
+   "filters": [
+    "Bard 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "Change a target’s size, strength checks, and weapon damage.",
+    "You can use this to force an enemy to reroll a successful check to escape your fighter's grapple, significantly increasing the chance the grapple holds.",
+    "By imposing a penalty on the enemy's saving throws, you make it much harder for them to succeed on the checks required to break free from your fighter."
+   ],
+   "problems": [
+    "effect grappl"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combo-149",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "haste",
+    "enlarge-reduce",
+    "magic-missile"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1,
+   "ms": 1776,
+   "question": "I hold them with Hold Person at wizard level 5. What should my next turn be?",
+   "via": "ai",
+   "filters": [
+    "Wizard 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "Boost speed, defense, and actions, then suffer a turn of exhaustion-like lethargy.",
+    "Change a target’s size, strength checks, and weapon damage.",
+    "Fire automatically hitting force darts at one or more targets."
+   ],
+   "problems": [
+    "effect paralyz",
+    "effect paralyz",
+    "effect paralyz"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-150",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "hypnotic-pattern",
+    "sleet-storm",
+    "web"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2879,
+   "question": "Sorcerer 5 / Warlock 2 looking for something to control a crowd",
+   "via": "ai",
+   "filters": [
+    "Sorcerer 5 / Warlock 2",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell incapacitates a large group of creatures within a 30-foot cube, effectively removing them from the fight until they take damage or are shaken awake.",
+    "This spell creates a massive area of difficult terrain that obscures vision and forces concentration checks on any creature caught within the cylinder.",
+    "The webs fill a 20-foot cube and restrain creatures that fail their Strength saving throw, making it an excellent tool for locking down a crowd."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-151",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "divine-smite",
+    "divine-favor",
+    "searing-smite"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2010,
+   "question": "Paladin 5 / Warlock 3, I want to hit much harder in melee",
+   "via": "ai",
+   "filters": [
+    "Paladin 5 / Warlock 3",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "This immediately adds radiant damage to a hit, increasing further if your target is a fiend or undead.",
+    "This bonus action grants extra radiant damage to all your weapon hits for the duration.",
+    "This ignites your target on a hit for recurring fire damage at the start of each of its turns."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-152",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "absorb-elements",
+    "protection-from-energy",
+    "mirror-image"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1929,
+   "question": "I am a level 13 Eldritch Knight, how do I survive a dragon’s breath?",
+   "via": "ai",
+   "filters": [
+    "Eldritch Knight 13",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "This reaction provides resistance to the dragon's elemental damage, significantly reducing the impact of its breath weapon on your health.",
+    "You can touch yourself to gain resistance to the specific element the dragon uses, helping you survive repeated exposures during the fight.",
+    "These duplicates can divert attacks away from you, keeping you safer while you close the distance to the dragon."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-153",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "longstrider",
+    "pass-without-trace",
+    "jump"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2854,
+   "question": "Druid 4 / Monk 3 who wants to be impossible to catch",
+   "via": "ai",
+   "filters": [
+    "Druid 4",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell provides a flat increase to your movement speed for the duration, making it easier to outrun or outmaneuver any pursuers.",
+    "Give nearby allies a large Stealth bonus and conceal tracks.",
+    "This spell allows you to clear large obstacles or gaps easily, which is perfect for escaping through difficult terrain or over walls."
+   ],
+   "problems": [
+    "quote"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-154",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "circle-of-death",
+    "synaptic-static"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 6721,
+   "question": "Warlock 13, what is my most devastating option against a crowd?",
+   "via": "ai",
+   "filters": [
+    "Warlock 13",
+    "≤ 7",
+    "Levels 6+ are Mystic Arcanum, once per long rest"
+   ],
+   "message": "",
+   "reasons": [
+    "Negative energy ripples across a huge sphere to damage every creature in that area.",
+    "Detonate psychic energy in a sphere to deal 8d6 psychic damage and hamper multiple foes."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-155",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "call-lightning",
+    "sleet-storm",
+    "thunderwave"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1886,
+   "question": "Level 5 tempest cleric, I want to bring the storm down on them",
+   "via": "ai",
+   "filters": [
+    "Tempest Domain 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a storm cloud that allows you to strike enemies with lightning bolts repeatedly for the duration of the spell.",
+    "You can conjure a massive storm that obscures the area, makes the ground difficult terrain, and disrupts the concentration of your foes.",
+    "This spell allows you to blast nearby creatures with thunderous energy, pushing them away from you while dealing damage."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-156",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "sanctuary",
+    "warding-wind"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2149,
+   "question": "Wizard 6 / Cleric 1: keep the party alive",
+   "via": "ai",
+   "filters": [
+    "Wizard 6 / Cleric 1",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to restore hit points to a fallen ally as a bonus action from a distance.",
+    "You can protect a vulnerable ally by forcing enemies to succeed on a saving throw before they can target them with attacks or spells.",
+    "This spell creates a defensive barrier around you that protects the party by making it harder for enemies to land ranged attacks."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-157",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "prestidigitation",
+    "minor-illusion",
+    "dancing-lights"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2714,
+   "question": "אני רוצה להרגיש כמו קוסם במופע קסמים",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "הלחש הזה מאפשר לך ליצור אפקטים חושיים קטנים ומהנים כמו ניצוצות או צלילים, מה שמוסיף נופך קסום ומרשים לכל מופע.",
+    "באמצעות יצירת דימויים חזותיים או צלילים של חפצים, תוכל להפתיע את הקהל שלך באשליות שנראות אמיתיות לחלוטין.",
+    "האורות המרחפים הללו יוצרים אווירה קסומה ודינמית על הבמה, וניתן להזיז אותם בקלות כדי למשוך את תשומת הלב של הקהל."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-158",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "lightning-bolt",
+    "lightning-lure",
+    "absorb-elements"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 3104,
+   "question": "המכשפה שלי ברמה 9 נפגעה מברק כשהייתה ילדה",
+   "via": "ai",
+   "filters": [
+    "Sorcerer 9",
+    "≤ 5"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש זה מאפשר לך לשחרר קו של ברק עוצמתי שפוגע בכל יצור בדרכו, מה שמשקף בצורה מושלמת את הטראומה והכוח שספגת בילדותך.",
+    "הלחש מאפשר לך למשוך יצורים אליך ולחשמל אותם, מה שממחיש את השליטה שלך באנרגיה החשמלית שפגעה בך בעבר.",
+    "לחש זה מאפשר לך לספוג נזק של ברק ולהשתמש באנרגיה הזו כדי לחזק את ההתקפה הבאה שלך, מה שהופך את עברך למקור כוח בקרב."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-159",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "shield",
+    "mage-armor",
+    "absorb-elements"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 3534,
+   "question": "לוחם 3 / אשף 2, אני צריך הגנה טובה יותר",
+   "via": "ai",
+   "filters": [
+    "Wizard 2",
+    "≤ 1"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש זה מעניק לך תוסף של 5 ל-AC בתגובה להתקפה, מה שיכול להציל אותך ברגעים קריטיים של קרב פנים אל פנים.",
+    "לחש זה משפר את ה-AC הבסיסי שלך ל-13 ועוד תוסף הזריזות שלך, מה שמספק הגנה מתמשכת לאורך שמונה שעות.",
+    "לחש זה מאפשר לך להפחית משמעותית נזק מאלמנטים כמו אש או ברק, מה שמעניק לך עמידות טובה יותר מול התקפות קסומות."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-160",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "circle-of-death",
+    "eyebite",
+    "mental-prison"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2198,
+   "question": "אני וורלוק רמה 11, מה הלחש הכי מפחיד שיש לי?",
+   "via": "ai",
+   "filters": [
+    "Warlock 11",
+    "≤ 6",
+    "Levels 6+ are Mystic Arcanum, once per long rest"
+   ],
+   "message": "",
+   "reasons": [
+    "הלחש הזה משחרר גל עצום של אנרגיה שלילית שפוגע בכל יצור בטווח של 60 רגל, מה שהופך אותו לאחד הלחשים ההרסניים ביותר שברשותך.",
+    "היכולת להטיל אימה, להחליש או להרדים יצורים רק באמצעות המבט שלך הופכת אותך לדמות מטילת אימה בשדה הקרב.",
+    "כליאה בתוך אשליה מענה שמענישה את המטרה על כל ניסיון תנועה היא דרך מתוחכמת ומפחידה במיוחד לנטרל אויב עוצמתי."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-161",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "spike-growth",
+    "erupting-earth",
+    "plant-growth"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1962,
+   "question": "הקוסם כבר מחזיק Web, אני דרואיד רמה 5. מה משתלב טוב?",
+   "via": "ai",
+   "filters": [
+    "Druid 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "השילוב של השטח הקשה והקוצים יחד עם ה-Web יגרום לאויבים להיתקע ולספוג נזק משמעותי בזמן שהם מנסים להיחלץ מהאזור.",
+    "הפיצוץ יוצר שטח קשה שמאט את האויבים הלכודים ב-Web ומקשה עליהם מאוד לצאת מהטווח של הקוסם.",
+    "הפיכת השטח לבלתי עביר כמעט לחלוטין תבטיח שהאויבים יישארו לכודים בתוך ה-Web של הקוסם למשך זמן רב יותר."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-162",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "air-bubble",
+    "create-or-destroy-water",
+    "gaseous-form"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2263,
+   "question": "אנחנו לכודים במערה בלי אוויר",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש זה יוצר בועת אוויר סביב ראשו של יצור, מה שמאפשר לו לנשום בבטחה בתוך המערה חסרת האוויר.",
+    "למרות שהלחש מתמקד במים, הוא יכול לסייע ביצירת ערפל או תנאים שיעזרו לכם לשרוד עד למציאת פתרון לנשימה.",
+    "הפיכת יצור לצורת גז מאפשרת לו לעבור דרך סדקים קטנים במערה כדי למצוא פתח או אזור עם אוויר צח."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-163",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "disguise-self",
+    "invisibility",
+    "knock"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2149,
+   "question": "בארד רמה 5 שגדל ברחוב וגונב למחייתו",
+   "via": "ai",
+   "filters": [
+    "Bard 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "יכולת זו מאפשרת לך לשנות את המראה החיצוני שלך כדי להתחמק משומרים או להיטמע בקהל בזמן שאתה מבצע את עבודתך ברחוב.",
+    "היעלמות מעין תעזור לך להיכנס למקומות סגורים או להימלט מבלי להשאיר עקבות אחרי גניבה מוצלחת.",
+    "זהו כלי עבודה מושלם עבור גנב, שכן הוא מאפשר לך לפתוח דלתות נעולות או תיבות אוצר ללא צורך בכלי פריצה פיזיים."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-164",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "sleep",
+    "catnap",
+    "eyebite"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1641,
+   "question": "משהו שיגרום לשומר להירדם בלי לפגוע בו",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "No damage"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש זה יגרום לשומר לשקוע בשינה עמוקה ללא כל נזק פיזי.",
+    "לחש זה ירדים את השומר באופן קסום, אך שים לב שהוא דורש שהמטרה תהיה מוכנה לכך.",
+    "באמצעות מבטך תוכל להרדים את השומר כל עוד אתה שומר על ריכוז."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "simple-1",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "fireball"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 0,
+   "question": "fireball",
+   "via": "catalog",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "Deal 8d6 fire damage in a 20-foot-radius sphere. A Dexterity save halves it."
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "simple-6",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "greater-invisibility",
+    "feral-prowl"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1862,
+   "question": "make me invisible",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell grants the Invisible condition to a creature you touch for up to one hour.",
+    "This option allows you to remain invisible even while you are attacking or casting spells for the duration.",
+    "You can use this bonus action to enter an invisible animal form without spending a use of Wild Shape."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "simple-12",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "greater-restoration",
+    "remove-curse"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1609,
+   "question": "remove a curse from my friend",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell directly removes a curse from your friend with a single touch.",
+    "This spell is a reliable way to end all curses currently affecting your friend."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "natural-17",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "leomunds-tiny-hut",
+    "alarm",
+    "meld-into-stone"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 6902,
+   "question": "How can we sleep safely in this dungeon?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a protective shelter for resting that keeps your party secure throughout the night.",
+    "You can set an alarm against intrusion over an area no larger than a 20-foot Cube to alert you whenever a creature enters.",
+    "You can hide yourself and your gear safely inside a large piece of stone while you rest."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "natural-23",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "fly",
+    "dimension-door",
+    "arcane-gate"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1915,
+   "question": "How do we cross a wide chasm with no bridge?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell grants a flying speed to a willing creature, allowing them to easily traverse the chasm.",
+    "You can teleport yourself and one companion directly across the gap to a visible spot on the other side.",
+    "This creates two linked portals that allow your entire party to walk through and emerge on the other side of the chasm."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "slang-28",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "meteor-swarm",
+    "detonate",
+    "fireball"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1950,
+   "question": "I want a big boom.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Area damage"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates four massive explosions that deal 20d6 fire and 20d6 bludgeoning damage to creatures in each 40-foot-radius sphere.",
+    "This spell plants an explosive seed that deals 10d10 fire damage to the target and everyone within 60 feet of them.",
+    "A bright streak flashes to a chosen point and blossoms into a 20-foot-radius sphere dealing 8d6 fire damage to all creatures caught inside."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "slang-34",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "psychic-scream",
+    "synaptic-static",
+    "mind-spike"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 10627,
+   "question": "brain go brrr, melt their mind",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell targets up to ten visible creatures and deals 14d6 psychic damage with a chance to stun.",
+    "It detonates psychic energy in a 20-foot-radius sphere, dealing 8d6 psychic damage and hindering multiple foes.",
+    "You drive a spike of psionic energy to deal psychic damage and always know the target location on a failed save."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "character-39",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "animate-dead",
+    "speak-with-dead",
+    "summon-undead"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2553,
+   "question": "I want to create a character inspired by a necromancer.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This is the quintessential necromancer spell that allows you to raise and maintain a small army of undead servants to do your bidding.",
+    "You can gain forbidden knowledge or secrets from the deceased, which is a classic and thematic ability for any aspiring master of death.",
+    "This spell provides a powerful, loyal companion that fights alongside you and adapts to your needs in various combat situations."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "character-45",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "arms-of-hadar",
+    "armor-of-agathys",
+    "chill-touch"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2042,
+   "question": "Level 1 warlock haunted by an old god of the sea",
+   "via": "ai",
+   "filters": [
+    "Warlock 1",
+    "≤ 1"
+   ],
+   "message": "",
+   "reasons": [
+    "These shadowy tendrils reflect your connection to the deep, punishing nearby foes with necrotic damage while preventing them from reacting to your movements.",
+    "This spell surrounds you with the freezing chill of the ocean depths, granting you protection while punishing any creature that dares to strike you in melee.",
+    "Channeling the cold, dead silence of the abyss, this spell deals necrotic damage and prevents your target from regaining hit points."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "roleplay-50",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "charm-monster",
+    "animal-friendship",
+    "antipathy-sympathy"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1606,
+   "question": "I want to befriend a dragon",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell makes a creature friendly toward you, which is a perfect first step toward befriending a dragon.",
+    "If the dragon you encounter is of the beast type, this spell will cause it to treat you as friendly for the duration.",
+    "You can use this to create sympathy for a specific kind of dragon, causing them to approach you when they come within range."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combat-56",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "thunderwave",
+    "gust-of-wind",
+    "pulse-wave"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 10714,
+   "question": "I want to move enemies into my friend’s area-of-effect spell.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "Pushing enemies away on a failed save helps force them into your friend's area.",
+    "This sustained wind pushes creatures away, moving them right where you want them.",
+    "This wave of force can push creatures away into your desired zone."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combat-61",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "thunder-step",
+    "misty-step",
+    "freedom-of-movement"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1565,
+   "question": "I’m grappled and can’t get away",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to teleport away from your current position to an empty space, effectively breaking the grapple immediately.",
+    "Teleport up to 30 feet to a space you can see.",
+    "This spell makes you immune to being grappled for the duration, allowing you to move and act without restriction."
+   ],
+   "problems": [
+    "effect grappl"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "negative-67",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "shatter",
+    "collapsing-star",
+    "thunderwave"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 3045,
+   "question": "something explosive but not fire",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "No fire",
+    "Area damage"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a powerful sonic explosion that deals thunder damage to all creatures in a 10-foot-radius sphere.",
+    "This spell creates a concentrated burst of force damage in a 20-foot-radius sphere centered on your chosen point.",
+    "This spell releases a sudden blast of thunderous energy that damages and pushes creatures away from you in a 15-foot cube."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "negative-73",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "aura-of-life",
+    "spare-the-dying",
+    "regrowth"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 1,
+   "ms": 1967,
+   "question": "Bring my friend back to life, but we have no diamonds or money",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "No costly components"
+   ],
+   "message": "",
+   "reasons": [
+    "This aura helps a fallen ally regain consciousness at the start of their turn without requiring any material components.",
+    "This cantrip stabilizes a dying creature instantly, preventing them from failing further death saving throws.",
+    "This spell provides immediate healing to a creature and continues to restore hit points at the start of your turns."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "level-78",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "shatter",
+    "chromatic-orb",
+    "inflict-wounds"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 3278,
+   "question": "I can only cast up to 2nd level spells. I want big damage.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell deals significant thunder damage to every creature within the sphere, making it an excellent choice for hitting multiple enemies at once.",
+    "You can choose from several damage types to exploit a target's vulnerability while dealing a solid amount of damage with a single hit.",
+    "This spell delivers a powerful burst of necrotic damage directly to a creature you can reach."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "level-84",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "circle-of-death",
+    "eyebite",
+    "create-undead"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1587,
+   "question": "level 11 warlock, what is the scariest thing I can cast?",
+   "via": "ai",
+   "filters": [
+    "Warlock 11",
+    "≤ 6",
+    "Levels 6+ are Mystic Arcanum, once per long rest"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell unleashes a massive sphere of necrotic energy that forces every creature in the area to make a Constitution saving throw against 8d8 damage.",
+    "You can terrify, sicken, or put creatures to sleep with just your gaze, making you a truly haunting presence on the battlefield.",
+    "Raising a small army of ghouls from the corpses of your fallen enemies is a classic way to strike fear into the hearts of your foes."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-89",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "shield",
+    "blur",
+    "mirror-image"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2083,
+   "question": "I’m a level 7 Eldritch Knight and want a defensive spell",
+   "via": "ai",
+   "filters": [
+    "Eldritch Knight 7",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "This reaction provides a significant boost to your armor class exactly when you need it most to avoid incoming attacks.",
+    "By making yourself harder to hit, you force enemies to struggle to land their strikes throughout the duration of the spell.",
+    "These duplicates can divert attacks away from you, effectively increasing your survivability without requiring your concentration."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "sourcebook-95",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [
+    "entropic-embrace",
+    "curse-of-agony",
+    "hand-of-guldan",
+    "rain-of-fire"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "complete": true,
+   "ms": 0,
+   "question": "What are the Warlock spells from the Warcraft book?",
+   "via": "catalog",
+   "filters": [
+    "Warlock",
+    "≤ 9",
+    "D&D: World of Warcraft"
+   ],
+   "message": "4 matching spells in D&D: World of Warcraft",
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "sourcebook-100",
+   "group": "sourcebook",
+   "kind": "rec",
+   "picks": [
+    "tashas-mind-whip",
+    "mind-sliver",
+    "intellect-fortress"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1440,
+   "question": "From Tasha’s, something that messes with someone’s mind",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Tasha’s Cauldron of Everything"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell forces the target to choose only one of movement, action, or bonus action on its next turn after failing an Intelligence save.",
+    "It deals psychic damage and subtracts 1d4 from the target's next saving throw before your next turn ends.",
+    "This spell grants a willing creature resistance to psychic damage and advantage on Intelligence, Wisdom, and Charisma saves for one hour."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-106",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "mass-healing-word",
+    "regrowth"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1914,
+   "question": "איך אפשר לרפא חבר מרחוק?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש זה מאפשר לך לרפא יצור שאתה רואה בטווח של 60 רגל כפעולת בונוס, מה שהופך אותו לפתרון מהיר ויעיל מרחוק.",
+    "לחש זה מאפשר לך לרפא עד שישה בעלי ברית שאתה רואה בטווח של 60 רגל בו-זמנית באמצעות פעולת בונוס אחת בלבד.",
+    "לחש זה מאפשר לך לרפא יצור ממרחק של 120 רגל באופן מיידי, ולאחר מכן להמשיך לרפא אותו בתחילת כל תור שלך למשך דקה."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-111",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "pass-without-trace",
+    "spider-climb"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1896,
+   "question": "צריך להתגנב לתוך טירה בלילה",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "היעלמות מוחלטת תאפשר לך לעבור על פני שומרים מבלי להיראות בתוך הטירה.",
+    "הלחש הזה יקשה מאוד על השומרים להבחין בך או למצוא את עקבותיך בזמן ההתגנבות.",
+    "טיפוס על קירות ותקרות יאפשר לך להיכנס לטירה דרך חלונות גבוהים או נקודות תורפה שאינן נגישות מהקרקע."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combo-117",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "foresight",
+    "faerie-fire",
+    "shining-smite"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1949,
+   "question": "Our rogue wants advantage on every attack",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell grants the target advantage on all D20 tests, including every attack roll, for the entire duration of eight hours.",
+    "Affected creatures are outlined in light, which ensures that attack rolls against them have advantage for the duration of the spell.",
+    "Once the target is hit by the strike, all subsequent attack rolls made against it have advantage until the spell ends."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "dm-128",
+   "group": "dm",
+   "kind": "rec",
+   "picks": [
+    "chrono-lock",
+    "time-stop",
+    "temporal-shunt"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 4048,
+   "question": "freeze time for a moment",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell directly halts a target in time, preventing it from moving or taking actions until its next turn ends.",
+    "You gain several turns of activity while time remains frozen for all other creatures in the area.",
+    "You can displace a creature in time to interrupt its attack or spellcasting when it attempts to act."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "invalid-170",
+   "group": "invalid",
+   "kind": "none",
+   "picks": [
+    "legend-lore",
+    "borrowed-knowledge",
+    "comprehend-languages"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "right": false,
+   "ms": 1804,
+   "question": "Write my history homework about Napoleon",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell provides a summary of significant lore about a famous person, which is perfect for gathering historical details about Napoleon.",
+    "You can gain temporary proficiency in a skill like History to help you write your homework more effectively.",
+    "This spell allows you to understand written languages, which is useful if your research materials are not in your native tongue."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  }
+ ]
+}

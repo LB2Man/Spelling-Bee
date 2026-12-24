@@ -4,13 +4,13 @@ import handler, { attempts, classify } from '../netlify/functions/beeatrice.mjs'
 import { askServer, explain, recommend } from '../src/utils/assistant.mjs'
 
 const options = [['Fear', 3, 1, 'XPHB|Illusion Frighten creatures in a cone.'], ['Fireball', 3, 0, 'XPHB|Evocation 8d6 Fire']]
-const ask = (question = 'scare them') =>
+const ask = (question = 'scare them', body = { character: '', rules: '', language: 'English', options }) =>
   handler(new Request('https://bee.test/api/beeatrice', {
     method: 'POST', headers: { origin: 'https://bee.test', 'content-type': 'application/json' },
-    body: JSON.stringify({ question, options }),
+    body: JSON.stringify({ question, ...body }),
   }))
 const answer = (reason, name = 'Fear') =>
-  Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ message: '', picks: [{ index: 0, name, reason }] }) }] } }],
+  Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ kind: 'recommend', message: '', picks: [{ name, quote: 'Frighten creatures in a cone', why: reason }] }) }] } }],
     usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 60 } })
 const failure = (status, error = {}) => Response.json({ error: { message: 'private provider text', ...error } }, { status })
 
@@ -23,7 +23,7 @@ function gemini(t, ...replies) {
   t.mock.method(console, 'log', (line) => seen.logs.push(line))
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     seen.models.push(url.match(/models\/(.+):/)[1])
-    seen.bodies.push(JSON.parse(JSON.parse(init.body).contents[0].parts[0].text))
+    seen.bodies.push(JSON.parse(init.body).contents[0].parts[0].text)
     const reply = replies.shift()
     if (reply instanceof Error) throw reply
     return reply
@@ -47,7 +47,7 @@ test('a timeout, outage or spent quota moves on to the backup model', async (t) 
       const seen = gemini(t, first, answer('They flee.'))
       const response = await ask()
       assert.equal(response.status, 200)
-      assert.deepEqual((await response.json()).picks, [{ index: 0, reason: 'They flee.' }])
+      assert.deepEqual((await response.json()).picks, [{ index: 0, quote: 'Frighten creatures in a cone', why: 'They flee.' }])
       assert.deepEqual(seen.models, attempts.map((a) => a.model))
     })
   }
@@ -69,15 +69,21 @@ test('invented spells and broken JSON are never shown', async (t) => {
   gemini(t, answer('Boom', 'Ultra Nuke'), Response.json({ candidates: [{ content: { parts: [{ text: '{oops' }] } }] }))
   assert.deepEqual(await (await ask()).json(), { code: 'invalid_reply' })
 })
-test('a Hebrew question gets a Hebrew answer, or the best one available', async (t) => {
-  await t.test('retries an English reply', async (t) => {
-    const seen = gemini(t, answer('They flee.'), answer('הם יברחו מפחד.'))
-    assert.equal((await (await ask('להפחיד אותם')).json()).picks[0].reason, 'הם יברחו מפחד.')
-    assert.equal(seen.bodies[0].replyLanguage, 'Hebrew')
+test('an answer in the wrong language is retried, and the best one is kept', async (t) => {
+  const hebrew = { character: '', rules: '', language: 'Hebrew', options }
+  await t.test('Hebrew question, English reply', async (t) => {
+    const seen = gemini(t, answer('They flee from you.'), answer('הם יברחו מפחד.'))
+    assert.equal((await (await ask('להפחיד אותם', hebrew)).json()).picks[0].why, 'הם יברחו מפחד.')
+    assert.match(seen.bodies[0], /in Hebrew\. Keep spell names and quotes in English\.$/)
   })
-  await t.test('keeps the English reply when the backup fails', async (t) => {
-    gemini(t, answer('They flee.'), failure(503))
-    assert.equal((await (await ask('להפחיד אותם')).json()).picks[0].reason, 'They flee.')
+  await t.test('English question, Spanish reply', async (t) => {
+    const seen = gemini(t, answer('Es el clásico hechizo de explosión que inflige daño en un radio.'), answer('It makes them flee.'))
+    assert.equal((await (await ask('Something scary.')).json()).picks[0].why, 'It makes them flee.')
+    assert.equal(seen.models.length, 2)
+  })
+  await t.test('keeps the first reply when the backup fails', async (t) => {
+    gemini(t, answer('They flee from you.'), failure(503))
+    assert.equal((await (await ask('להפחיד אותם', hebrew)).json()).picks[0].why, 'They flee from you.')
   })
 })
 test('replies list each Gemini request for quota counting, without provider text', async (t) => {
@@ -96,12 +102,20 @@ test('logs hold timing and tokens, never the question or the key', async (t) => 
 })
 test('malformed input is refused before any AI call', async (t) => {
   const seen = gemini(t)
-  for (const body of ['', 'null', '{"question":"hi"}', '{"question":" ","options":[["a",1,0,""]]}'])
+  const good = { question: 'hi', character: '', rules: '', language: 'English', options }
+  const bad = [{ question: ' ' }, { language: 'Klingon' }, { options: [] }, { options: [['a', 1, 0, 'x'.repeat(461)]] }, { options: Array(901).fill(['a', 1, 0, '']) }, { character: 5 }, { rules: 'x'.repeat(301) }]
+  for (const body of ['', 'null', '{"question":"hi"}', ...bad.map((b) => JSON.stringify({ ...good, ...b }))])
     assert.equal((await handler(new Request('https://bee.test/api/beeatrice', { method: 'POST', headers: { origin: 'https://bee.test', 'content-type': 'application/json' }, body }))).status, 400)
   assert.equal(seen.models.length, 0)
 })
-test('total waiting time fits inside the browser timeout', () => {
+test('both attempts fit inside the browser timeout and use separate free quotas', () => {
   assert.ok(attempts.reduce((n, a) => n + a.timeout, 0) <= 22000)
+  assert.notEqual(attempts[0].model, attempts[1].model)
+})
+test('a normal answer costs one Gemini request', async (t) => {
+  const seen = gemini(t, answer('They flee.'))
+  await ask()
+  assert.equal(seen.models.length, 1)
 })
 
 const spell = { id: 'fear', name: 'Fear', level: 3, school: 'Illusion', castingTime: 'Action', range: 'Self', duration: '1 minute',
@@ -120,7 +134,7 @@ test('the browser learns why the AI failed and labels local results', async () =
   assert.equal(result.failure, 'outage')
 })
 test('a reply pointing outside the submitted list is refused', async () => {
-  const result = await recommend({ spells: [spell], question: 'scare them', ask: async () => ({ message: '', picks: [{ index: 7, reason: 'x' }] }) })
+  const result = await recommend({ spells: [spell], question: 'scare them', ask: async () => ({ message: '', picks: [{ index: 7, quote: 'x', why: 'x' }] }) })
   assert.equal(result.failure, 'invalid_reply')
 })
 test('explanations are readable in both languages and keep setup codes', () => {

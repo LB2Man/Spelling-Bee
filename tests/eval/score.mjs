@@ -5,6 +5,8 @@ const onlyType = (s, type) => list(s.damage?.type).length > 0 && list(s.damage.t
 const rules = {
   class: (s, v) => s.classes.includes(v),
   classes: (s, v) => v.some((c) => s.classes.includes(c)),
+  // Multiclass: each class has its own list and ceiling.
+  anyOf: (s, v) => v.some((c) => s.classes.includes(c.class) && s.level <= c.max),
   max: (s, v) => s.level <= v,
   exact: (s, v) => s.level === v,
   source: (s, v) => s.source === v || Object.hasOwn(s.alsoIn || {}, v),
@@ -42,7 +44,7 @@ export function campaign(base, { hide = [], edit = {}, add = [] }) {
     .concat(add.map((s) => ({ ...homebrew, ...s })))
 }
 
-/** picks: spell IDs shown to the player. pool: IDs the recommender was allowed to choose from. */
+/** picks: spell IDs shown to the player. pool: IDs that satisfy the rules. */
 export function score(test, spells, { picks, pool, asked = false }) {
   const byId = new Map(spells.map((s) => [s.id, s]))
   const known = picks.filter((id) => byId.has(id))

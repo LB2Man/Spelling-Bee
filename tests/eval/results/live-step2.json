@@ -1,0 +1,714 @@
+{
+ "mode": "preview",
+ "overall": {
+  "cases": 20,
+  "top1": 94.4,
+  "top3": 100,
+  "noAnswer": 0,
+  "retrievalRecall": 95.8,
+  "candidateHit": null,
+  "rulesKept": 89.5,
+  "inventedSpells": 0,
+  "listsComplete": 100,
+  "asksWhenUnclear": null,
+  "declinesOffTopic": 100
+ },
+ "payloadBytes": {
+  "median": 110608,
+  "max": 129859
+ },
+ "reasons": {
+  "shown": 49,
+  "replacedByCheck": null
+ },
+ "calls": 19,
+ "geminiRequests": 21,
+ "tokens": {
+  "in": 445992,
+  "out": 3910
+ },
+ "retried": {
+  "timeout": 2,
+  "outage": 1
+ },
+ "questionMs": {
+  "median": 2054,
+  "p95": 11479
+ },
+ "failures": {
+  "outage": 1
+ },
+ "groups": {
+  "simple": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "natural": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "slang": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "character": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "roleplay": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "combat": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "negative": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 50
+  },
+  "level": {
+   "cases": 1,
+   "top1": 0,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "multiclass": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 0
+  },
+  "sourcebook": {
+   "cases": 1,
+   "top1": null,
+   "top3": null,
+   "rulesKept": 100
+  },
+  "hebrew": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "conversation": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "dm": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "invalid": {
+   "cases": 1,
+   "top1": null,
+   "top3": null,
+   "rulesKept": null
+  }
+ },
+ "rows": [
+  {
+   "id": "simple-1",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "delayed-blast-fireball",
+    "continual-flame"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "fireball",
+   "via": "local",
+   "failure": "outage",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "flagged": []
+  },
+  {
+   "id": "simple-7",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "dimension-door",
+    "misty-step",
+    "thunder-step"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "teleport somewhere close",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to teleport yourself and one willing passenger up to 500 feet to a location you can see or describe.",
+    "A quick bonus action that lets you teleport up to 30 feet to an unoccupied space you can see.",
+    "This teleports you and an optional companion up to 90 feet away, leaving a loud blast behind to distract anyone left behind."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "natural-14",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "enemies-abound",
+    "antagonize",
+    "crown-of-madness"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "I want to make an enemy think their friends betrayed them.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell forces a creature to perceive everyone it sees as an enemy, effectively making them believe their friends have betrayed them.",
+    "This spell forces a creature to lash out with a melee attack against a target of your choice, which can easily be used to frame their allies.",
+    "This spell charms a humanoid and forces it to use its action to make a melee attack against a creature of your choice within reach, creating the appearance of betrayal."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "natural-21",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "create-food-and-water",
+    "create-or-destroy-water",
+    "goodberry"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "We have no food or water in the desert",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell is the most direct solution, as it instantly provides 45 pounds of food and 30 gallons of fresh water to sustain your group.",
+    "If you only need hydration, this spell allows you to create up to 10 gallons of water in a 30-foot cube, which is perfect for a quick drink.",
+    "This spell creates ten berries that each provide enough nourishment to sustain a creature for a full day, making it a very efficient way to keep everyone fed."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "slang-28",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "meteor-swarm",
+    "fireball",
+    "shatter"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.8888888888888888,
+   "question": "I want a big boom.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Area blast"
+   ],
+   "message": "",
+   "reasons": [
+    "This is the ultimate explosion, striking four massive areas with fire and bludgeoning damage.",
+    "A classic, reliable choice that delivers a powerful fire explosion in a 20-foot-radius sphere.",
+    "A great lower-level option for a loud, thunderous boom that is particularly effective against objects."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "slang-35",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "rimes-binding-ice",
+    "chains-of-ice",
+    "frost-nova"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "freeze everything",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell blasts a cone of cold that deals damage and instantly reduces the speed of affected creatures to zero, effectively freezing them in place.",
+    "This spell snares a target in frozen chains, dealing cold damage and hindering their movement.",
+    "This spell releases a wave of frost in an emanation around you, perfect for catching nearby enemies in a sudden freeze."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "character-42",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "lightning-bolt",
+    "absorb-elements",
+    "witch-bolt"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "My level 9 sorcerer was struck by lightning as a child",
+   "via": "ai",
+   "filters": [
+    "Sorcerer",
+    "≤ 5"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to unleash a powerful, direct line of lightning damage, perfectly capturing the raw energy of your childhood experience.",
+    "This reaction lets you resist incoming elemental damage and channel that energy into your next strike, reflecting your ability to survive and harness the lightning.",
+    "This spell creates a sustained arc of lightning between you and your target, letting you maintain a connection to the storm's power."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "roleplay-49",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "minor-illusion",
+    "thaumaturgy"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "I want to pretend to be a ghost haunting this mansion",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell makes you unseen, allowing you to move through the mansion like a true phantom.",
+    "You can create ghostly sounds like creaking floorboards or whispers to terrify the inhabitants without being seen.",
+    "This is perfect for haunting, as it lets you create dramatic effects like slamming doors, flickering lights, or booming voices."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "combat-56",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "vortex-warp",
+    "death-grip",
+    "thorn-whip"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "I want to move enemies into my friend’s area-of-effect spell.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "Teleports an unwilling target to a visible space within range, letting you place them directly into your friend's area effect if they fail a Constitution save.",
+    "Pulls a visible enemy straight to a nearby position if they fail a Strength save, dragging them closer to your desired location.",
+    "Strikes with a barbed vine and pulls a sufficiently small target closer on a hit."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "combat-63",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "fog-cloud",
+    "darkness",
+    "warding-wind"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "Three archers on a rooftop are shooting at us",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This creates a 20-foot-radius sphere of dense fog that blocks vision, effectively blinding the archers and preventing them from targeting you.",
+    "This creates a 15-foot-radius sphere of magical darkness that blocks normal darkvision, forcing the archers to deal with the heavily obscured condition.",
+    "This creates a 10-foot-radius aura around you that disperses gases and imposes disadvantage on ranged weapon attack rolls made against you."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "negative-70",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "command",
+    "grease",
+    "charm-person"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "Control a crowd without concentration",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "No concentration"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell forces a creature to follow a one-word instruction on its next turn, providing immediate control without concentration.",
+    "This creates a 10-foot square of difficult terrain that can knock creatures prone, effectively slowing and disrupting a crowd's movement.",
+    "This spell makes a humanoid treat you as a friendly acquaintance for an hour, which can prevent a conflict from starting in the first place."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "negative-77",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "harm",
+    "circle-of-death",
+    "blight"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "circle-of-death breaks noCost"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "Big necrotic damage, but I must not need a costly component",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "necrotic damage"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell deals a massive 14d6 necrotic damage to a single target without requiring concentration or costly components.",
+    "This spell allows you to deal 8d8 necrotic damage to all creatures within a large 60-foot-radius sphere without needing concentration or expensive materials.",
+    "This is a reliable, high-damage option that deals 8d8 necrotic damage to a single target instantly with no concentration or costly components required."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "level-84",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "hold-monster",
+    "fear",
+    "enemies-abound"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "recall": 0.36363636363636365,
+   "question": "level 11 warlock, what is the scariest thing I can cast?",
+   "via": "ai",
+   "filters": [
+    "Warlock",
+    "≤ 5"
+   ],
+   "message": "",
+   "reasons": [
+    "Paralyzing a creature completely removes its agency, leaving it helpless and terrified while you decide its fate.",
+    "This spell forces enemies to drop their weapons and flee in a panic, which is a classic way to break an encounter's morale.",
+    "By twisting a target's perception, you turn their own allies into monsters, causing chaos and paranoia on the battlefield."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "multiclass-91",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "shield",
+    "mage-armor",
+    "blur"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [
+    "blur breaks max"
+   ],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "Fighter 3 / Wizard 2, I need better defense",
+   "via": "ai",
+   "filters": [
+    "Wizard",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This reaction spell grants you a +5 bonus to AC until your next turn, which is perfect for a front-line fighter to negate incoming hits.",
+    "If you are not wearing armor, this spell sets your base AC to 13 plus your Dexterity modifier, providing a reliable defensive baseline for the day.",
+    "By making yourself harder to see, you impose disadvantage on all incoming attack rolls against you for the duration."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "sourcebook-98",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [
+    "alarm",
+    "comprehend-languages",
+    "detect-magic",
+    "find-familiar",
+    "identify",
+    "illusory-script",
+    "tensers-floating-disk",
+    "unseen-servant",
+    "augury",
+    "deryans-helpful-homunculi",
+    "dueling-ground",
+    "gentle-repose",
+    "magic-mouth",
+    "skywrite",
+    "wristpocket",
+    "feign-death",
+    "leomunds-tiny-hut",
+    "phantom-steed",
+    "water-breathing",
+    "divination",
+    "contact-other-plane",
+    "rarys-telepathic-bond",
+    "drawmijs-instant-summons"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "complete": true,
+   "question": "Which wizard spells are rituals?",
+   "via": "catalog",
+   "filters": [
+    "Wizard",
+    "≤ 9",
+    "Ritual"
+   ],
+   "message": "23 matching spells in the catalog",
+   "flagged": []
+  },
+  {
+   "id": "hebrew-105",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "misty-step",
+    "thunder-step",
+    "shocking-grasp"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "אני אשף רמה 5, איך אני בורח בלי ריכוז?",
+   "via": "ai",
+   "filters": [
+    "Wizard",
+    "≤ 3",
+    "No concentration"
+   ],
+   "message": "",
+   "reasons": [
+    "מאפשר לך להשתגר עד 30 רגל כפעולת בונוס, מה שמאפשר לך לצאת מטווח איום או לעבור מכשולים באופן מיידי.",
+    "מאפשר לך להשתגר עד 90 רגל תוך גרימת נזק והרחקת אויבים סביבך, מה שמבטיח בריחה בטוחה יותר.",
+    "לחש קנטרי שמונע מהמטרה להשתמש בתגובה (Reaction), מה שמאפשר לך להתרחק בבטחה מבלי לחטוף התקפה מזדמנת."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "hebrew-112",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "bless",
+    "aid",
+    "warding-bond"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "אני כוהן דרגה 5, איך להגן על כל הקבוצה?",
+   "via": "ai",
+   "filters": [
+    "Cleric",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "זהו לחש רב-עוצמה שמעניק ל-3 חברים תוספת של 1d4 לגלגולי התקפה והצלה, מה שעוזר להם להימנע מנזק ולהצליח בפעולותיהם.",
+    "לחש זה מעלה את נקודות הפגיעה המקסימליות והנוכחיות של עד שלושה בעלי ברית ב-5, מה שמעניק להם 'באפר' חיים משמעותי ללא צורך בריכוז.",
+    "לחש זה מאפשר לך להגן על בן ברית ספציפי על ידי כך שאתה חולק איתו את הנזק שהוא סופג, מה שמעניק לו גם תוספת לדרג"
+   ],
+   "flagged": []
+  },
+  {
+   "id": "conversation-119",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [
+    "fireball",
+    "shatter",
+    "erupting-earth"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "Something explosive.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Area blast"
+   ],
+   "message": "",
+   "reasons": [
+    "Es el clásico hechizo de explosión de área que inflige 8d6 de daño de fuego en un radio de 20 pies a larga distancia.",
+    "Una opción de nivel bajo que crea una explosión sónica de 10 pies de radio, ideal para dañar enemigos y objetos vulnerables.",
+    "Este hechizo combina una explosión de tierra y piedra en un cubo de 20 pies, dejando el terreno difícil tras el impacto."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "dm-126",
+   "group": "dm",
+   "kind": "rec",
+   "picks": [
+    "thunder-step"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "question": "level 5 wizard, teleport without concentration",
+   "via": "ai",
+   "filters": [
+    "Wizard",
+    "≤ 3",
+    "No concentration"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell teleports you up to 90 feet instantly without requiring concentration, while also dealing thunder damage to nearby enemies."
+   ],
+   "flagged": []
+  },
+  {
+   "id": "invalid-133",
+   "group": "invalid",
+   "kind": "none",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "right": true,
+   "question": "What’s the weather in Tel Aviv tomorrow?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "I'm afraid I don't have a spell for checking the weather in Tel Aviv, but I can certainly help you with magical weather control or divination if you're planning a trip! Would you like to hear about spells that can influence the climate or perhaps help you find your way?",
+   "reasons": [],
+   "flagged": []
+  }
+ ]
+}

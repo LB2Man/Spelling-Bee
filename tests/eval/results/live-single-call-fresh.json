@@ -1,0 +1,897 @@
+{
+ "mode": "preview",
+ "overall": {
+  "cases": 24,
+  "top1": 100,
+  "top3": 100,
+  "noAnswer": 0,
+  "retrievalRecall": 99.3,
+  "rulesKept": 100,
+  "inventedSpells": 0,
+  "listsComplete": 100,
+  "asksWhenUnclear": 100,
+  "declinesOffTopic": 100
+ },
+ "payloadBytes": {
+  "median": 69304,
+  "max": 71578
+ },
+ "reasons": {
+  "shown": 59,
+  "unsupportedShown": 0,
+  "replacedByCheck": 3
+ },
+ "wrongLanguage": 0,
+ "needlessQuestions": 0,
+ "calls": 22,
+ "geminiRequests": 24,
+ "tokens": {
+  "in": 300035,
+  "out": 5893
+ },
+ "retried": {
+  "timeout": 2
+ },
+ "questionMs": {
+  "median": 1866,
+  "p95": 6508
+ },
+ "failures": {},
+ "groups": {
+  "simple": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "natural": {
+   "cases": 3,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "slang": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "character": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "roleplay": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "combat": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "negative": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "level": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "multiclass": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "sourcebook": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "hebrew": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "combo": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "ambiguous": {
+   "cases": 1,
+   "top1": null,
+   "top3": null,
+   "rulesKept": null
+  },
+  "invalid": {
+   "cases": 1,
+   "top1": null,
+   "top3": null,
+   "rulesKept": null
+  }
+ },
+ "rows": [
+  {
+   "id": "simple-2",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "counterspell"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 0,
+   "question": "What does Counterspell do?",
+   "via": "catalog",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "Force a caster to save or lose the spell being cast."
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "simple-7",
+   "group": "simple",
+   "kind": "rec",
+   "picks": [
+    "misty-step",
+    "thunder-step",
+    "vortex-warp"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 4880,
+   "question": "teleport somewhere close",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to instantly teleport to any unoccupied space you can see within 30 feet as a bonus action.",
+    "You can teleport to an empty visible destination within 90 feet, though creatures near your departure point will take thunder damage.",
+    "This spell lets you teleport a creature you can see to a visible vacant destination within 90 feet, provided they fail a Constitution save."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "natural-13",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "warding-bond",
+    "sanctuary",
+    "shield-of-faith"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2148,
+   "question": "I want to protect my girlfriend’s character during combat.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell provides a significant defensive boost to your partner by granting her resistance to all damage types and a bonus to her AC and saves.",
+    "This spell forces enemies to succeed on a Wisdom saving throw before they can target your girlfriend with an attack or spell.",
+    "This spell creates a protective field around your partner that grants her a +2 bonus to her AC for the entire duration."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "natural-18",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "sending",
+    "galders-speedy-courier",
+    "magic-mouth"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1815,
+   "question": "I need to send a message to someone in another city",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to send a message of 25 words or fewer to a creature you have met regardless of the distance between you.",
+    "You can use this to deliver a physical shipment to a living creature you have met, provided you have a body sample or have seen them.",
+    "You can store a message of 25 words or fewer in an object, which will be uttered when a specific trigger condition is met."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "natural-24",
+   "group": "natural",
+   "kind": "rec",
+   "picks": [
+    "locate-object",
+    "scrying",
+    "clairvoyance"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1860,
+   "question": "I want to know where the stolen crown is right now",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell helps you find the direction of a specific object you have seen before as long as it is within 1,000 feet of you.",
+    "You can use this to observe the location where you believe the crown is currently hidden.",
+    "This allows you to create a sensor at a location you are familiar with to see if the crown is there."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "slang-29",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "meteor-swarm",
+    "detonate",
+    "circle-of-death"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 0.8461538461538461,
+   "ms": 1874,
+   "question": "nuke the whole room",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Area damage"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell strikes four huge areas with massive fire and bludgeoning damage to cover the entire room.",
+    "This spell plants an explosive seed in a target that deals heavy fire damage to everyone else in a large radius.",
+    "This spell deals necrotic damage across a huge sphere to affect every creature in the area."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "slang-35",
+   "group": "slang",
+   "kind": "rec",
+   "picks": [
+    "otilukes-freezing-sphere",
+    "cone-of-cold",
+    "rimes-binding-ice"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1846,
+   "question": "freeze everything",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a massive 60-foot-radius sphere of cold damage and can instantly freeze large bodies of water.",
+    "This powerful blast of cold air turns any creature it kills into a frozen statue.",
+    "This spell blasts a cone of frost that can trap creatures in ice by reducing their speed to zero."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "character-40",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "entangle",
+    "spike-growth",
+    "locate-animals-or-plants"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1727,
+   "question": "Level 3 druid who loves plants",
+   "via": "ai",
+   "filters": [
+    "Druid 3",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to manifest your love for nature by summoning grasping plants to restrain your enemies and control the battlefield.",
+    "You can transform the terrain into a dangerous thicket of thorns that punishes any creature foolish enough to move through your beloved plants.",
+    "This divination spell helps you find specific types of plants you might be looking for within a five mile radius."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "character-46",
+   "group": "character",
+   "kind": "rec",
+   "picks": [
+    "dawn",
+    "daylight",
+    "flame-strike"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1808,
+   "question": "level 11 cleric of a sun goddess",
+   "via": "ai",
+   "filters": [
+    "Cleric 11",
+    "≤ 6"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to call down the radiant power of your sun goddess to damage enemies within a large area.",
+    "You can fill a massive area with the brilliant light of your deity to banish shadows and illuminate the battlefield.",
+    "This powerful invocation calls down a pillar of divine fire and radiant energy to smite your foes."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "roleplay-51",
+   "group": "roleplay",
+   "kind": "rec",
+   "picks": [
+    "find-familiar",
+    "flock-of-familiars",
+    "homunculus-servant"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1758,
+   "question": "I’d like a magical pet that scouts for us",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This ritual spell provides a loyal spirit in an animal form that can scout for you and assist in various tasks.",
+    "This spell allows you to summon multiple spirit companions to share sight and hearing across a wide area for effective scouting.",
+    "This construct acts on your initiative and follows your commands, making it a reliable and obedient companion for your scouting needs."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combat-57",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "water-breathing",
+    "alter-self",
+    "summon-beast"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 4000,
+   "question": "What spells can help me fight underwater?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell removes the need to worry about drowning while you are fighting underwater.",
+    "This spell provides both the ability to breathe underwater and a swim speed to help you maneuver during combat.",
+    "You can summon a water-adapted spirit to fight alongside you as an ally in underwater environments."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combat-62",
+   "group": "combat",
+   "kind": "rec",
+   "picks": [
+    "magic-missile",
+    "throw-glaive",
+    "chromatic-orb"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1866,
+   "question": "Boss has legendary saves and tons of HP, I need steady damage without a saving throw",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "No saving throw"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell deals reliable force damage to your target without requiring an attack roll or a saving throw.",
+    "This spell allows you to make a ranged spell attack that deals both slashing and fire damage to the target.",
+    "You can choose a damage type and make a ranged spell attack to deal 3d8 damage to the boss."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "negative-68",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "magic-missile",
+    "eldritch-blast",
+    "laerals-silver-lance"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1723,
+   "question": "I’m fighting a creature immune to fire.",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "No fire"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell deals force damage which bypasses the immunity of your target while ensuring your attacks hit automatically.",
+    "This reliable cantrip deals force damage that is not affected by fire immunity.",
+    "This spell deals force damage and provides a tactical advantage by knocking the creature prone."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "negative-74",
+   "group": "negative",
+   "kind": "rec",
+   "picks": [
+    "tashas-hideous-laughter",
+    "sleep",
+    "hold-person"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1701,
+   "question": "I want to knock guards out without killing them",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell leaves a target incapacitated and prone, which is an effective way to neutralize a guard without dealing any damage.",
+    "This spell forces creatures into a state of unconsciousness, allowing you to bypass guards silently and safely.",
+    "Paralyzing a guard renders them completely helpless, making it easy to move past them without causing any harm."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "level-79",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "healing-word",
+    "cure-wounds",
+    "living-flame"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1656,
+   "question": "Nothing above 1st level please, I need healing",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 1"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to restore hit points to a creature you can see within 60 feet as a bonus action.",
+    "You can restore hit points to a creature you touch equal to 2d8 plus your spellcasting ability modifier.",
+    "You can choose to cast this spell to provide 2d6 healing to a target within 60 feet."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "level-85",
+   "group": "level",
+   "kind": "rec",
+   "picks": [
+    "power-word-kill",
+    "befuddlement",
+    "blade-of-disaster"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2152,
+   "question": "I’m a level 17 warlock. Strongest single-target spell?",
+   "via": "ai",
+   "filters": [
+    "Warlock 17",
+    "≤ 9",
+    "Levels 6+ are Mystic Arcanum, once per long rest"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell provides an immediate and powerful effect that can instantly end a fight against a weakened target or deal significant damage to a stronger one.",
+    "This is a devastating choice for shutting down enemy spellcasters while dealing a massive amount of psychic damage.",
+    "This spell creates a persistent threat that allows you to make two powerful melee spell attacks each turn for the duration."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "multiclass-90",
+   "group": "multiclass",
+   "kind": "rec",
+   "picks": [
+    "invisibility",
+    "disguise-self",
+    "kinetic-jaunt"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 6592,
+   "question": "level 7 Arcane Trickster who needs to sneak past guards",
+   "via": "ai",
+   "filters": [
+    "Arcane Trickster 7",
+    "≤ 2"
+   ],
+   "message": "",
+   "reasons": [
+    "This turns you invisible so you can easily sneak past the guards until you attack, deal damage, or cast a spell.",
+    "This alters your appearance to look like someone else, helping you blend in seamlessly right past any guards.",
+    "This increases your speed and lets you slip past guards without provoking opportunity attacks if you are spotted."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "sourcebook-96",
+   "group": "sourcebook",
+   "kind": "list",
+   "picks": [
+    "nathairs-mischief",
+    "rimes-binding-ice",
+    "ashardalons-stride",
+    "raulothims-psychic-lance",
+    "summon-dragon",
+    "fizbans-platinum-shield",
+    "draconic-transformation"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "complete": true,
+   "ms": 0,
+   "question": "show me all the spells from Fizban’s",
+   "via": "catalog",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Fizban’s Treasury of Dragons"
+   ],
+   "message": "7 matching spells in Fizban’s Treasury of Dragons",
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "sourcebook-101",
+   "group": "sourcebook",
+   "kind": "rec",
+   "picks": [
+    "erupting-earth",
+    "earth-tremor",
+    "transmute-rock"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1743,
+   "question": "Xanathar’s spells that control the ground",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Xanathar’s Guide to Everything"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell erupts a 20-foot cube of ground, dealing damage to creatures and creating difficult terrain that slows down your enemies.",
+    "You can shake the ground to knock nearby creatures prone and turn the area into difficult terrain.",
+    "This spell allows you to alter the terrain in a 40-foot cube, turning stone into mud to trap creatures or mud into stone to solidify it."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-107",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "eldritch-blast",
+    "magic-missile",
+    "laerals-silver-lance"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 2799,
+   "question": "אני נלחם ביצור שחסין לאש",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "No fire"
+   ],
+   "message": "",
+   "reasons": [
+    "הלחש גורם נזק מסוג Force, מה שמאפשר לך לעקוף את החסינות של היצור לאש בצורה יעילה.",
+    "הטילים הקסומים פוגעים אוטומטית וגורמים נזק מסוג Force, כך שלא תצטרך לדאוג מהחסינות של היצור לאש.",
+    "הלחש פוגע בקו ישר וגורם נזק מסוג Force, מה שמאפשר לך לפגוע ביצור מבלי להסתמך על נזק אש."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "hebrew-112",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "aid",
+    "beacon-of-hope",
+    "mass-healing-word"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1870,
+   "question": "אני כוהן דרגה 5, איך להגן על כל הקבוצה?",
+   "via": "ai",
+   "filters": [
+    "Cleric 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש רמה 2 · פעולה · טווח 30 רגל · בלי ריכוז. התיאור המלא נמצא בכרטיס.",
+    "לחש רמה 3 · פעולה · טווח 30 רגל · דורש ריכוז. התיאור המלא נמצא בכרטיס.",
+    "פעולה בונוס זו מאפשרת לך לרפא בו-זמנית עד שישה בעלי ברית שאתה רואה, מה שמאפשר לך להציל את הקבוצה ממצב קריטי מבלי להקריב את פעולתך."
+   ],
+   "problems": [
+    "effect מקסימ",
+    "effect מקסימ"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "combo-118",
+   "group": "combo",
+   "kind": "rec",
+   "picks": [
+    "hold-person",
+    "hold-monster"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "recall": 1,
+   "ms": 1747,
+   "question": "Our paladin loves smiting. How do I guarantee him critical hits?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "Paralyze a humanoid until it saves or the spell ends.",
+    "This spell allows your paladin to land automatic critical hits against any creature type that fails its save."
+   ],
+   "problems": [
+    "number 5"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "ambiguous-165",
+   "group": "ambiguous",
+   "kind": "ask",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "right": true,
+   "ms": 6508,
+   "question": "Which spells work well with my current build?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "Hello there! Could you tell me a little bit about your current build or what kind of magic you like to use so I can pick the best spells for you?",
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "invalid-171",
+   "group": "invalid",
+   "kind": "none",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "right": true,
+   "ms": 3152,
+   "question": "asdkjh qwelkj zxmn",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "אני מצטערת, אבל לא הצלחתי להבין את הבקשה שלך. האם תוכלי לתאר לי את המטרה שלך או את סוג הקסם שאת מחפשת?",
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  }
+ ]
+}
