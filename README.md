@@ -50,7 +50,7 @@ npm run eval                        # on-device search only, free and repeatable
 npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quota
 ```
 
-The live run needs `GEMINI_API_KEY` in your environment. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
+The live run needs `GEMINI_API_KEY` in your environment. To use a deployed preview’s own key instead, add `--site=` and the preview address. The preview must be reachable without a login. A live run stops at the first quota error. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
 
 Starting point for on-device search on 24 December 2026: an acceptable spell in the top three for 46% of recommendation questions, and all rules kept in 79% of answers. See `tests/eval/results`. There is no Gemini baseline yet. `candidateHit` in a live run is the share of questions where the shortlist held an acceptable spell.
 
