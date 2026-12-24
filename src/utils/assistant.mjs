@@ -1,6 +1,6 @@
-import {find,shortlist} from './finder.mjs'
-import {cleanIntent} from './intent.mjs'
-import {candidateOptions,checkedReason,plan} from './candidates.mjs'
+import {find,namedSpell,shortlist} from './finder.mjs'
+import {acceptLimits,limitLabels,replyLanguage,satisfies} from './request.mjs'
+import {catalogReason,groundedReason} from './claims.mjs'
 
 /** Turn a failed response into one reason code. The function sends its own; Netlify's rate limiter sends no JSON. */
 export function failureCode(status,code){
@@ -23,7 +23,7 @@ export function explain(code,he=false){
  return known?known[he?1:0]:reasons.setup[he?1:0].replace(/\.$/,' ('+code+').')
 }
 
-/** Send one step to the Netlify function. Resolves to its reply or {failure}; it never throws. */
+/** Ask the Netlify function. Resolves to its reply or {failure}; it never throws. */
 export async function askServer(body,send=fetch){
  try{
    const response=await send('/api/beeatrice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)})
@@ -33,46 +33,53 @@ export async function askServer(body,send=fetch){
  }catch(error){return {failure:error?.name==='TimeoutError'?'timeout':'network'}}
 }
 
-const isHebrew=text=>/[א-ת]/.test(text)
 const count=n=>n+' matching spell'+(n===1?'':'s')
+const vocabulary=spells=>spells.map(s=>s.name+' '+(s.summary||'')).join(' ').toLowerCase()
 
 /**
- * Answer one question. The AI first turns the question into structured limits and ideas. Code applies the limits
- * to the active catalog and ranks about 30 candidates. A second AI call picks from those and explains, and code
- * checks its answer. Catalog lists and failures stay on the device. The site and the benchmark share this path.
+ * Answer one question with at most one AI request. Code reads the character and the stated limits, and only
+ * spells that pass them are offered. The AI chooses and explains. Code then checks every explanation against
+ * the spell's own record. On-device answers use the same allowed spells. The site and the benchmark share this path.
  * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,ask?:(body:any)=>Promise<any>}} request
- * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],eligible:any[],candidates?:any[],reasons?:string[],unsupported?:number,message?:string,intent?:string,failure?:string}>}
+ * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],eligible:any[],language:string,reasons?:string[],problems?:string[],message?:string,intent?:string,failure?:string}>}
  */
 export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,ask}){
- const pool=shortlist(spells,question,max,caster,/** @type {any} */(exclude),focus)
- const base={eligible:pool.eligible,filters:[pool.caster||'All classes','≤ '+pool.cap,pool.noFocus?'No concentration':'',pool.filters].filter(Boolean)}
- if(pool.listing&&(pool.direct||!ask)){
+ const pool=shortlist(spells,question,max,caster,exclude,focus)
+ const language=replyLanguage(question,vocabulary(spells)),he=language==='Hebrew'
+ const base={eligible:pool.eligible,filters:pool.filters,language}
+ const named=namedSpell(pool.eligible,question)
+ if(named)return {...base,via:'catalog',ids:[named.id],reasons:[catalogReason(named,language)],message:''}
+ if(pool.direct){
    const ids=pool.eligible.map(s=>s.id)
    return {...base,via:'catalog',ids,message:ids.length?count(ids.length)+' in '+pool.listing:'No spells in '+pool.listing+' match your filters.'}
  }
- const local=(failure,from=pool,ai={})=>{
-   const {hits,intent}=find(from.eligible,question,ai,from.cap,from.caster||'',/** @type {any} */(exclude),focus)
-   return {...base,via:/** @type {const} */('local'),ids:hits,intent,failure}
+ if(!pool.eligible.length)return {...base,via:'catalog',ids:[],message:he
+   ?'אין בקטלוג לחש שעומד בכל המגבלות: '+pool.filters.join(' · ')+'. אפשר לוותר על אחת מהן?'
+   :'No spell in this campaign fits every limit: '+pool.filters.join(' · ')+'. Can you relax one?'}
+ const local=(failure,allowed=pool.eligible)=>{
+   const {hits,intent}=find(allowed,question,{},max,caster,exclude,focus)
+   return {...base,via:/** @type {const} */('local'),ids:hits,reasons:hits.map(id=>catalogReason(allowed.find(s=>s.id===id),language)),intent,failure}
  }
  if(!ask)return local()
 
- const settings=[caster,max<9?'up to spell level '+max:'',focus?'no concentration':''].filter(Boolean).join(', ')
- const understood=await ask({step:'understand',question,settings})
- const intent=understood?.failure?null:cleanIntent(understood)
- if(!intent)return local(understood?.failure||'invalid_reply')
- if(intent.kind!=='recommend'&&intent.message)return {...base,via:'ai',ids:[],message:intent.message}
-
- const planned=plan(spells,question,intent,{caster,max,exclude,focus})
- const {eligible,candidates,filters}=planned
- const found={eligible,candidates,filters}
- if(!candidates.length)return {...found,via:'catalog',ids:[],message:isHebrew(question)
-   ?'אין בקטלוג לחש שעומד בכל המגבלות: '+filters.join(' · ')+'. אפשר לוותר על אחת מהן?'
-   :'No spell in this campaign fits every limit: '+filters.join(' · ')+'. Can you relax one?'}
- const reply=await ask({step:'pick',question,settings:filters.join(' · ').slice(0,300),goal:intent.goal,options:candidateOptions(candidates)})
- const {picks,message}=reply||{}
- if(!Array.isArray(picks)||picks.length>3||typeof message!=='string'||!(picks.length||message)||
-   !picks.every(p=>Number.isInteger(p?.index)&&candidates[p.index]&&typeof p.reason==='string'))
-   return {...local(reply?.failure||'invalid_reply',planned,{names:intent.ideas,terms:intent.terms}),...found}
- const reasons=picks.map(p=>checkedReason(p.reason,candidates[p.index],question))
- return {...found,via:'ai',ids:picks.map(p=>candidates[p.index].id),reasons,unsupported:reasons.filter(r=>!r).length,message}
+ const reply=await ask({question,character:pool.who,rules:pool.filters.join(' · ').slice(0,300),language,options:pool.options})
+ if(reply?.failure||!Array.isArray(reply?.picks))return local(reply?.failure||'invalid_reply')
+ // The AI may notice a limit code missed, but only one it can quote from the question.
+ const extra=acceptLimits(reply.limits,question,pool.limits)
+ const allowed=extra.length?pool.eligible.filter(s=>satisfies(s,extra)):pool.eligible
+ const filters=[...base.filters,...limitLabels(extra)]
+ const picks=reply.picks.filter(p=>Number.isInteger(p?.index)&&pool.eligible[p.index]&&allowed.includes(pool.eligible[p.index])).slice(0,3)
+ if(!picks.length){
+   if(reply.picks.length)return {...local('invalid_reply',allowed),filters}
+   const message=typeof reply.message==='string'?reply.message.trim():''
+   if(reply.kind==='unclear'&&pool.people.length){
+     // Knowing the character is enough to suggest something, so never answer with only a question.
+     const found=local(undefined,allowed)
+     if(found.ids.length)return {...found,filters,message}
+   }
+   return message?{...base,filters,via:'ai',ids:[],message}:local('invalid_reply',allowed)
+ }
+ const chosen=picks.map(p=>pool.eligible[p.index])
+ const checked=picks.map((p,i)=>groundedReason(p,chosen[i],question,language))
+ return {...base,filters,via:'ai',ids:chosen.map(s=>s.id),reasons:checked.map(c=>c.reason),problems:checked.map(c=>c.problem).filter(Boolean),message:''}
 }

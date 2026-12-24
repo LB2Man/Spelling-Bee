@@ -1,5 +1,4 @@
-import {classes,slotLevel} from './intent.mjs'
-const hebrew=['ממציא','פייטן','כוהן','דרואיד','פלאדין','סייר','מכשף','וורלוק','אשף']
+import {classes,clean,limitLabels,readRequest,sourceQuery} from './request.mjs'
 const effects=[
  [/escape|blink|teleport|לברוח|שיגור/,'teleport'],
  [/shadow|darkness|צללים|חושך/,'darkness invisible shadow'],
@@ -10,7 +9,19 @@ const effects=[
  [/hide\b|stealth|invisib|להיעלם/,'invisible stealth'],
  [/protect|defen|הגנה/,'shield armor resistance'],
  [/scare|fear|פחד/,'frightened'],
- [/disguise|look like|להתחפש/,'disguise appearance']
+ [/disguise|look like|להתחפש/,'disguise appearance'],
+ // Themes and backgrounds
+ [/lightning|storm|tempest|ברק|סערה/,'lightning storm thunder'],
+ [/volcan|lava|magma|הר געש/,'fire erupt molten'],
+ [/wol(?:f|ves)|beasts?\b|animals?\b|poach|hunter|זאב|חיות/,'beast animal'],
+ [/\bsea\b|ocean|ship|sailor|underwater|drown|\bים\b|ספינה|מתחת למים/,'water wave breathe'],
+ [/grave|corpse|undead|necromanc|\bdead\b|קבר|מתים/,'undead dead corpse necrotic'],
+ [/plants?\b|garden|forest|vines?|צמחים|יער/,'plant vine thorn'],
+ [/circus|perform|party|show|magician|מופע|מסיבה/,'illusion lights harmless laughter'],
+ [/winter|snow|blizzard|חורף|שלג/,'cold ice snow frost'],
+ [/library|librarian|scholar|quiet|ספרן/,'silence language read'],
+ [/alone|lonely|companion|pet\b|helpers?\b|חבר דמיוני/,'summon spirit companion servant'],
+ [/thief|steal|sneak|burglar|גנב|להתגנב/,'invisible unlock silent disguise']
 ]
 // Everyday requests, with tie-breakers for common spells. Modified spells
 // must qualify on their current mechanics, never their legacy names.
@@ -34,112 +45,25 @@ const goals=[
  [/unlock|open .{0,14}lock|locked door/,'Open a lock',/unlock|locked/,'knock'],
  [/understand .{0,15}(?:language|writing)|translate/,'Understand languages',/understand.{0,20}language/,'comprehend-languages tongues']
 ]
-import sources from '../data/sources.json' with {type:'json'}
 
-const clean=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
-const titles=Object.entries(sources).flatMap(([code,name])=>
- [name,...(code.length>=3&&code!=='WoW'?[code]:[])].map(t=>[clean(t),code]))
-titles.push(['world of warcraft','WoW'],['warcraft','WoW'],['tashas','TCE'],['xanathars','XGE'],['fizbans','FTD'],['strixhaven','SCC'])
-export const groupsByBook={Eberron:['ERLW','EFA'],'Forgotten Realms':['FRHoF','SCAG','AitFR-AVT']}
-for(const group of Object.keys(groupsByBook))titles.push([clean(group),group])
-titles.sort(([a],[b])=>b.length-a.length)
-
-export function sourceQuery(question){
- const text=' '+clean(question)+' '
- const match=titles.find(([name])=>text.includes(' '+name+' '))||
-   (/\bWoW\b/.test(question)||/\b(?:from|in|the) wow\b|\bwow (?:book|spells)\b/.test(text)?['wow','WoW']:null)
- if(!match||/\b(?:tashas|fizbans) (?!book\b|spells?\b|cauldron of everything|treasury of dragons)\w/.test(text)&&!text.includes(' from '))return {}
- const [title,code]=match
- const rest=removeFilters(text.replace(' '+title+' ',' ')).replace(/\b(?:what|which|are|is|there|the|all|a|an|list|show|give|me|how|many|can|i|find|get|learn|cast|new|available|spells?|from|in|for|to|of|as|my|book|sourcebook|please|does|have|has|add|added|introduced|released|showing|every|were|did|came|out|expansion|with|by|us|without|no|concentration|level|lvl|\d+)\b/g,' ')
- return {code,listing:!rest.replace(new RegExp('\\b('+classes.join('|')+')s?\\b','gi'),' ').trim()}
+const classWords=new RegExp('\\b('+classes.join('|')+')s?\\b','gi')
+const removeFilters=q=>q.replace(/\b(abjuration|conjuration|divination|enchantment|evocation|illusion|necromancy|transmutation)\b/i,' ').replace(/\b(?:bonus action|reaction|rituals?|cantrips?|non concentration)\b/g,' ')
+/** A plain "list the spells in this book" question. */
+function wantsBook(rest){
+ return rest!==undefined&&!removeFilters(rest).replace(/\b(?:what|which|are|is|there|the|all|a|an|list|show|give|me|how|many|can|i|find|get|learn|cast|new|available|spells?|from|in|for|to|of|as|my|book|sourcebook|please|does|have|has|add|added|introduced|released|showing|every|were|did|came|out|expansion|with|by|us|without|no|concentration|level|lvl|\d+)\b/g,' ')
+   .replace(classWords,' ').trim()
 }
 
-const schoolPattern=/\b(abjuration|conjuration|divination|enchantment|evocation|illusion|necromancy|transmutation)\b/i
-const spellLevel=/\b(?:spell[- ]level\s*(\d)|(?:level|lvl)[ -]*(\d)(?= spells?\b)|(\d)(?:st|nd|rd|th)[ -]level(?= spells?\b))\b/i
-const removeFilters=q=>q.replace(schoolPattern,' ').replace(/\b(?:bonus action|reaction|rituals?|cantrips?|non concentration)\b/g,' ')
-function criteria(q){
- const match=q.match(spellLevel)
- const exact=/\bcantrips?\b/.test(q)?0:match?Number(match[1]||match[2]||match[3]):undefined
- const schoolName=q.match(schoolPattern)?.[1]
- const school=/\b(?:school|only)\b/.test(q)||/\b(?:abjuration|conjuration|divination|enchantment|evocation|illusion|necromancy|transmutation) (?:spells?|cantrips?|rituals?)\b/.test(q)||schoolName===q?schoolName:undefined
- const ritual=/\brituals?\b/.test(q)&&!/(?:no|without|non)[ -]ritual/.test(q)
- const avoidTiming=q.match(/\b(?:no|without|avoid|save my|used my)\s+(?:a |my )?(bonus action|reaction)/)?.[1]
- const timing=avoidTiming?'':/\bbonus action\b/.test(q)?'Bonus Action':/\breaction\b/.test(q)?'Reaction':''
- const silence=/\b(?:no|without|avoid) (?:a |any )?(?:verbal|speaking|talking|words)|\b(?:can't|cannot) speak\b/.test(q)
- const excludeFire=/\b(?:no|without|not|avoid|immune to|resistant to) fire\b/.test(q)
- const damage=q.match(/\b(fire|cold|lightning|thunder|necrotic|radiant|psychic|force|acid|poison|bludgeoning|slashing|piercing) damage\b/)?.[1]
- const requireDamage=damage&&!/\b(?:no|avoid|prevent|resist\w*|reduce|protect\w*|immune|without|absorb\w*|against|not)\b.{0,25}damage/.test(q)
- const harmless=/\b(?:no damage|harmless|without (?:doing |dealing )?(?:any )?damage|without hurting)\b/.test(q)
- // An explosive hit needs area damage. A loud distraction or defense does not.
- const blast=goals[1][0].test(q)&&!/\bboom(?:ing|erang)\b/.test(q)&&!goals[0][0].test(q)&&!harmless&&
-   !/\b(protect|survive|stop|avoid|resist|against|sound|noise|illusion|escape|cancel|prevent|counter|fake|silent|booming blade)\b/.test(q)
- const labels=[blast?'Area blast':'',avoidTiming?'No '+avoidTiming:'',requireDamage?damage+' damage':'',harmless?'No damage':'',exact===0?'Cantrips':exact?'Spell level '+exact:'',school,ritual?'Ritual':'',timing,silence?'No verbal component':'',excludeFire?'No fire':''].filter(Boolean)
- return {labels,actor:q.replace(spellLevel,' '),accept:s=>
-   (exact===undefined||s.level===exact)&&(!school||s.school.toLowerCase()===school)&&
-   (!avoidTiming||s.castingTime.toLowerCase()!==avoidTiming)&&(!ritual||s.ritual)&&(!timing||s.castingTime===timing)&&(!silence||s.components?.verbal===false)&&
-   (!requireDamage||String(s.damage?.type).toLowerCase().includes(damage)||new RegExp('(?:deal|take|suffer)s? [^.!?]{0,22}'+damage+' damage','i').test(s.summary||''))&&
-   (!blast||isBlast(s))&&(!harmless||!s.damage)&&(!excludeFire||!String(s.damage?.type).toLowerCase().includes('fire'))}
+/** The spell a question simply names, as in "What does Counterspell do?". */
+export function namedSpell(spells,question){
+ if(/[א-ת]/.test(question.replace(/מה|עושה|זה|הלחש|לחש|הקסם|תסבירי?|לי|על|איך|עובד/g,'')))return undefined
+ const name=clean(question).replace(/^(?:(?:what|whats|how|tell me|show me|show|explain|describe|find|open|look up)\b ?)?(?:(?:does|is|about|do)\b ?)?(?:the (?:spell )?)?/,'').replace(/ (?:do|does|work|spell|mean)$/,'').replace(/^spell /,'')
+ return name?spells.find(s=>[s.name,...(s.aliases||[])].some(n=>clean(n)===name)):undefined
 }
 
-/** Restrictions plain wording makes certain. They back up the AI, so they only cover clear refusals. */
-export function spokenLimits(question){
- const q=question.toLowerCase().replaceAll('’',"'")
- return {
-   noFocus:/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q),
-   noVerbal:/\b(?:can't|cannot|can not) speak\b/.test(q),
-   harmless:/\b(?:no damage|harmless|without (?:doing |dealing )?(?:any )?damage)\b/.test(q),
-   noFire:/\b(?:without(?: using)?|avoid|immune to) fire\b|בלי אש/.test(q),
-   avoidTimes:/\b(?:no|without|avoid|save my|used my)\s+(?:a |my )?bonus action/.test(q)?['Bonus Action']:
-     /\b(?:no|without|avoid|save my|used my)\s+(?:a |my )?reaction/.test(q)?['Reaction']:[]
- }
-}
-
-function isBlast(s){
- if(!s.damage)return false
- const effect=(s.summary||s.description||'').toLowerCase()
- const area=(s.areaOfEffect||'').toLowerCase()
- if(!/sphere|cube|radius|emanation|cone|cylinder/.test(area+' '+effect))return false
- return /explos|explod|detonat|erupt|blast|burst|shockwave/.test(effect)||
-   (/instant/i.test(s.duration)&&/fire|thunder/i.test(String(s.damage.type)))
-}
-
-// Keep the whole eligible pool for unusual ideas. Small pools can afford richer rules text.
-export function evidence(s,budget){
- const facts=[s.source,...Object.keys(s.alsoIn||{}),s.school,s.castingTime,s.range,s.duration,s.ritual?'ritual':'',
-   s.damage?.dice,s.damage?.type,s.areaOfEffect,s.modified?'DM override':''].filter(Boolean).join('|')
- const effect=s.modified?s.description||s.summary:s.summary||s.description
- return (facts+' '+(effect||'')+(effect!==s.description&&s.description?' '+s.description:'')).slice(0,budget)
-}
-
-export function shortlist(spells,question,max=9,selected='',exclude=[],focus=false){
- const {code,listing}=sourceQuery(question)
+/** Best on-device matches first. Every spell passed in is already allowed; this only orders them. */
+function rank(eligible,question,ai={}){
  const q=question.toLowerCase()
- const {labels,actor:raw,accept}=criteria(q)
- const title=code?sources[code]||code:''
- const books=groupsByBook[code]||[code]
- const actor=raw.replace(title.toLowerCase(),'').split(/\b(?:against|enemy|our|my friend|their|the enemy|opposing)\b/)[0]
- const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'s?\\b','i').test(actor)||actor.includes(hebrew[i]))
- const level=Number(actor.match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||actor.match(/(\d+)(?:st|nd|rd|th)[ -]level/)?.[1])
- const cap=Math.min(max,level>=1&&level<=20&&caster?slotLevel({class:caster,level}):9)
- const noFocus=focus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)
- const eligible=spells.filter(s=>accept(s)&&(!code||books.some(b=>s.source===b||Object.hasOwn(s.alsoIn||{},b)))&&s.level<=cap&&(!caster||s.classes.includes(caster))&&(!noFocus||!s.concentration)&&!exclude.includes(s.id))
- const direct=labels.length&&/^(?:list|which|show|what|how many|all|give me)\b/.test(q)&&
-   !removeFilters(clean(q)).replace(new RegExp('\\b('+classes.join('|')+')s?\\b','gi'),' ').replace(/\b(list|which|show|what|how|many|all|give|me|are|the|spells?|level|lvl|without|no|concentration|for|can|i|cast|as|a|an|of|\d+)\b/g,' ').trim()
- const filters=[title,...labels].filter(Boolean).join(' · ')
- if(listing||direct||!eligible.length){
-   eligible.sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name))
-   return {eligible,options:[],caster,cap,noFocus,filters,listing:title||'the catalog',direct:!!(listing||direct)}
- }
- const budget=eligible.length>450?170:240
- const options=eligible.map(s=>[s.name.slice(0,100),s.level,Number(!!s.concentration),evidence(s,budget)])
- return {eligible,options,caster,cap,noFocus,filters,listing:undefined,direct:false}
-}
-export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=false){
- const q=question.toLowerCase()
- const caster=selected||classes.find((c,i)=>new RegExp('\\b'+c+'s?\\b','i').test(q)||q.includes(hebrew[i]))||classes.find(c=>c===ai.caster)
- const level=Number(q.replace(spellLevel,' ').match(/(?:level|lvl|דרגה|רמה)\s*(\d+)/)?.[1]||ai.level)
- const cap=level>=1&&level<=20&&caster?slotLevel({class:caster,level}):9
- const noFocus=focus||/(without|no|non|avoid|בלי|ללא)[ -]*(?:requiring )?(concentration|ריכוז)/.test(q)||!!(ai.noFocus&&/focus|concentrat|ריכוז/.test(q))
  const combined=q+' '+(ai.terms||[]).join(' ').toLowerCase()
  const matches=goals.filter(([pattern])=>pattern.test(q))
  const goal=matches.find(g=>g[1]==='Move instantly'&&matches[0]===goals[5])||matches[0]||goals.find(([pattern])=>pattern.test(combined))
@@ -149,9 +73,7 @@ export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=fa
  const groups=effects.filter(([re])=>re.test(q)).map(([,words])=>words.split(' '))
  const words=[...new Set([...(ai.terms||[]).map(t=>t.toLowerCase()),...(q.match(/[a-z]{4,}/g)||[]).filter(x=>!('time controls shadow without escape cast would need looking please want something spell spells wizard character level help with that like have without concentration need make this enemy enemies from what would should find please'.split(' ').includes(x)||classes.some(c=>c.toLowerCase()===x)) )])]
  const hits=[]
- const {accept}=criteria(q)
- for(const s of spells){
-   if(!accept(s)||s.level>Math.min(max,cap)||caster&&!s.classes.includes(caster)||noFocus&&s.concentration||exclude.includes(s.id))continue
+ for(const s of eligible){
    const name=s.name.toLowerCase()
    const body=[s.summary,s.description,s.damage?.type,s.conditions].join(' ').toLowerCase()
    const summary=(s.summary||'').toLowerCase()
@@ -178,5 +100,45 @@ export function find(spells,question,ai={},max=9,selected='',exclude=[],focus=fa
    const score=(exact?500:0)+bonus+groups.reduce((n,g)=>n+Math.max(...g.map(weight))*3,0)+words.reduce((n,t)=>n+weight(t),0)
    if((exact||goal||groups.length||suggested>=0||score>=4)&&score) hits.push({s,score})
  }
- return {intent:goal?.[1],caster,cap:Math.min(max,cap),noFocus,hits:hits.sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.s.id)}
+ return {intent:goal?.[1],hits:hits.sort((a,b)=>b.score-a.score).map(x=>x.s)}
 }
+
+export function find(spells,question,ai={},max=9,selected='',exclude=/** @type {string[]} */([]),focus=false){
+ const {eligible,caster,cap,limits}=readRequest(spells,question,{caster:selected,max,exclude,focus})
+ const {intent,hits}=rank(eligible,question,ai)
+ return {intent,caster,cap,noFocus:limits.some(l=>l.type==='noConcentration'),hits:hits.slice(0,3).map(s=>s.id)}
+}
+
+// Likely matches get their rules text. The rest keep a one-line effect, so unusual ideas stay possible.
+const DETAILED=40
+function evidence(s,detailed,brief){
+ const effect=s.modified?s.description||s.summary:s.summary||s.description||''
+ if(!detailed)return (effect+(brief>90&&s.description&&s.description!==effect?' '+s.description:'')).replace(/\s+/g,' ').slice(0,brief)
+ const facts=[s.source,...Object.keys(s.alsoIn||{}),s.school,s.castingTime,s.range,s.duration,s.ritual?'ritual':'',
+   s.damage?.dice,s.damage?.type,s.areaOfEffect,s.modified?'DM override':''].filter(Boolean).join('|')
+ return (facts+' '+effect+(effect!==s.description&&s.description?' '+s.description:'')).replace(/\s+/g,' ').slice(0,460)
+}
+
+/** Everything code knows about a question: allowed spells, applied limits and the table for the AI. */
+export function shortlist(spells,question,max=9,selected='',exclude=/** @type {string[]} */([]),focus=false){
+ const request=readRequest(spells,question,{caster:selected,max,exclude,focus})
+ const {limits,labels}=request
+ let {eligible}=request
+ const {code,rest}=sourceQuery(question)
+ const stated=limits.filter(l=>l.type!=='book')
+ const q=question.toLowerCase()
+ const direct=wantsBook(rest)||stated.length>0&&/^(?:list|which|show|what|how many|all|give me)\b/.test(q)&&
+   !removeFilters(clean(q)).replace(classWords,' ').replace(/\b(list|which|show|what|how|many|all|give|me|are|the|spells?|level|lvl|without|no|concentration|for|can|i|cast|as|a|an|of|\d+)\b/g,' ').trim()||
+   stated.length>0&&!removeFilters(clean(q)).replace(classWords,' ').replace(/\b(spells?|level|lvl|the|\d+)\b/g,' ').trim()&&!/[א-ת]/.test(q)
+ const base={...request,noFocus:limits.some(l=>l.type==='noConcentration'),filters:labels}
+ if(direct||!eligible.length){
+   eligible=[...eligible].sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name))
+   return {...base,eligible,options:[],listing:code?labels.find(l=>l===sourceTitle(limits))||'the catalog':'the catalog',direct}
+ }
+ const top=rank(eligible,question).hits.slice(0,DETAILED),chosen=new Set(top)
+ eligible=[...top,...eligible.filter(s=>!chosen.has(s))]
+ const brief=eligible.length>250?90:170
+ const options=eligible.map((s,i)=>[s.name.slice(0,100),s.level,Number(!!s.concentration),evidence(s,i<DETAILED,brief)])
+ return {...base,eligible,options,listing:undefined,direct:false}
+}
+const sourceTitle=limits=>limitLabels(limits.filter(l=>l.type==='book'))[0]

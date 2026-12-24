@@ -3,12 +3,13 @@
 //   npm run eval:live -- --limit=20      Real Gemini calls. Needs GEMINI_API_KEY and uses the free daily quota.
 //   npm run eval:live -- --site=https://deploy-preview-3--example.netlify.app
 //                                        Ask a deployed preview instead. Its own key stays on Netlify.
-// A live run stops at the first quota error. Options: --group=hebrew  --save=name  --verbose
+// A live run stops at the first quota error. Options: --group=hebrew  --mixed  --pace=ms  --save=name  --verbose
 import { readFileSync, writeFileSync } from 'node:fs'
 import cases from './cases.mjs'
 import { campaign, score, summarize } from './score.mjs'
 import { askServer, recommend } from '../../src/utils/assistant.mjs'
-import { checkedReason } from '../../src/utils/candidates.mjs'
+import { unsupported } from '../../src/utils/claims.mjs'
+import { replyLanguage, writtenIn } from '../../src/utils/request.mjs'
 import handler from '../../netlify/functions/beeatrice.mjs'
 
 const option = (name) => process.argv.find((a) => a.startsWith('--' + name + '='))?.split('=')[1]
@@ -27,15 +28,20 @@ if (target) {
   }
 }
 let selected = cases.filter((c) => !option('group') || c.group === option('group'))
-const limit = Number(option('limit') || (live ? 20 : selected.length))
+// Every added question plus an even sample of the earlier ones. Follow-up questions are left out: the site sends no history.
+if (process.argv.includes('--mixed')) {
+  const earlier = cases.filter((c) => !c.added && c.group !== 'conversation')
+  selected = [...cases.filter((c) => c.added), ...Array.from({ length: 24 }, (_, i) => earlier[Math.floor((i * earlier.length) / 24)])]
+}
+const limit = Number(option('limit') || (live && !process.argv.includes('--mixed') ? 20 : selected.length))
 // An even sample across all groups, so a small live run still covers Hebrew, combos and so on.
 if (limit < selected.length) selected = Array.from({ length: limit }, (_, i) => selected[Math.floor((i * selected.length) / limit)])
 
 const site = target || 'https://benchmark.invalid'
-// The deployed function allows 12 requests a minute, which is six questions.
-const pace = target ? 11000 : 6500
+// The deployed function allows six requests a minute.
+const pace = Number(option('pace') || (target ? 11000 : 6500))
 const quota = ['daily_quota', 'rate_limit', 'busy']
-const stats = { calls: 0, gemini: 0, tokensIn: 0, tokensOut: 0, retried: {}, quota: '', picks: 0, unsupported: 0, ms: [], perQuestion: [], bytes: [], failures: {} }
+const stats = { calls: 0, gemini: 0, tokensIn: 0, tokensOut: 0, retried: {}, quota: '', picks: 0, ms: [], perQuestion: [], bytes: [], failures: {} }
 const send = async (path, init) => {
   stats.calls++
   stats.bytes.push(Buffer.byteLength(init.body))
@@ -54,6 +60,11 @@ const send = async (path, init) => {
   return response
 }
 
+// The language the player should have been answered in, compared with every sentence the AI wrote.
+const wrongLanguage = (result, q) => {
+  const seen = result.via === 'ai' && writtenIn([result.message, ...(result.reasons || [])].join(' ')), due = replyLanguage(q, 'spell')
+  return !!seen && !due.startsWith('the ') && seen !== due
+}
 const rows = []
 for (const test of selected) {
   const spells = campaign(base, test)
@@ -66,7 +77,7 @@ for (const test of selected) {
     break
   }
   if (live && result.via !== 'catalog') stats.perQuestion.push(Date.now() - started)
-  if (result.reasons) { stats.picks += result.reasons.length; stats.unsupported += result.unsupported }
+  if (result.via === 'ai' && result.reasons) { stats.picks += result.reasons.length; for (const p of result.problems || []) (stats.problems ||= []).push(p) }
   if (result.failure) stats.failures[result.failure] = (stats.failures[result.failure] || 0) + 1
   const row = score(test, spells, {
     picks: result.ids,
@@ -77,7 +88,9 @@ for (const test of selected) {
   if (live) {
     const shown = result.ids.map((id) => spells.find((s) => s.id === id))
     Object.assign(row, { question: test.q, via: result.via, failure: result.failure, filters: result.filters, message: result.message, reasons: result.reasons,
-      flagged: result.via === 'ai' ? shown.filter((s, i) => !checkedReason(result.reasons?.[i] || '', s, test.q)).map((s) => s.id) : [] })
+      problems: result.problems,
+      flagged: result.via === 'ai' ? shown.map((s, i) => [s.id, unsupported(result.reasons?.[i] || '', s, test.q)]).filter(([, why]) => why).map(([id, why]) => id + ': ' + why) : [],
+      wrongLanguage: wrongLanguage(result, test.q), needlessQuestion: test.kind === 'rec' && !result.ids.length })
   }
   rows.push(row)
   if (process.argv.includes('--verbose')) console.log(row.id, JSON.stringify(test.q), '→', row.picks.slice(0, 3).join(', ') || '(nothing)', row.broke.join('; '))
@@ -88,7 +101,7 @@ const report = {
   mode: target ? 'preview' : live ? 'live' : 'on-device',
   overall: summarize(rows),
   ...(live && stats.bytes.length && { payloadBytes: { median: middle(stats.bytes, 0.5), max: Math.max(...stats.bytes) },
-    reasons: { shown: stats.picks, replacedByCheck: stats.unsupported }, calls: stats.calls,
+    reasons: { shown: stats.picks, unsupportedShown: rows.reduce((n, r) => n + r.flagged.length, 0), replacedByCheck: stats.problems?.length || 0 }, wrongLanguage: rows.filter((r) => r.wrongLanguage).length, needlessQuestions: rows.filter((r) => r.needlessQuestion).length, calls: stats.calls,
     geminiRequests: stats.gemini, tokens: { in: stats.tokensIn, out: stats.tokensOut }, retried: stats.retried,
     questionMs: { median: middle(stats.perQuestion, 0.5), p95: middle(stats.perQuestion, 0.95) }, failures: stats.failures }),
   groups: Object.fromEntries([...new Set(rows.map((r) => r.group))].map((g) => {
@@ -98,5 +111,5 @@ const report = {
 }
 console.log(JSON.stringify(report.overall, null, 2))
 console.table(report.groups)
-if (live) console.log({ calls: report.calls, payloadBytes: report.payloadBytes, geminiRequests: report.geminiRequests, tokens: report.tokens, retried: report.retried, questionMs: report.questionMs, reasons: report.reasons, failures: report.failures })
+if (live) console.log({ calls: report.calls, payloadBytes: report.payloadBytes, geminiRequests: report.geminiRequests, tokens: report.tokens, retried: report.retried, questionMs: report.questionMs, reasons: report.reasons, wrongLanguage: report.wrongLanguage, needlessQuestions: report.needlessQuestions, failures: report.failures })
 if (option('save')) writeFileSync('tests/eval/results/' + option('save') + '.json', JSON.stringify({ ...report, rows }, null, 1) + '\n')
