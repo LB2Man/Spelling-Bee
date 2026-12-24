@@ -1,0 +1,63 @@
+// Benchmark runner.
+//   npm run eval                         On-device search only. Free, repeatable, no network.
+//   npm run eval:live -- --limit=20      Real Gemini calls. Needs GEMINI_API_KEY and uses the free daily quota.
+// Options: --group=hebrew  --save=name  --verbose
+import { readFileSync, writeFileSync } from 'node:fs'
+import cases from './cases.mjs'
+import { campaign, score, summarize } from './score.mjs'
+import { askServer, recommend } from '../../src/utils/assistant.mjs'
+import handler from '../../netlify/functions/beeatrice.mjs'
+
+const option = (name) => process.argv.find((a) => a.startsWith('--' + name + '='))?.split('=')[1]
+const live = process.argv.includes('--live')
+const { spells: base } = JSON.parse(readFileSync('src/data/catalog.json', 'utf8'))
+if (live && !process.env.GEMINI_API_KEY) {
+  console.error('Set GEMINI_API_KEY in your environment first. Never write it into a file in this repository.')
+  process.exit(1)
+}
+let selected = cases.filter((c) => !option('group') || c.group === option('group'))
+const limit = Number(option('limit') || (live ? 20 : selected.length))
+// An even sample across all groups, so a small live run still covers Hebrew, combos and so on.
+if (limit < selected.length) selected = Array.from({ length: limit }, (_, i) => selected[Math.floor((i * selected.length) / limit)])
+
+const site = 'https://benchmark.invalid'
+const stats = { calls: 0, ms: [], bytes: [], failures: {} }
+const send = async (path, init) => {
+  stats.calls++
+  const start = performance.now()
+  const response = await handler(new Request(site + path, { ...init, headers: { ...init.headers, origin: site } }))
+  stats.ms.push(Math.round(performance.now() - start))
+  return response
+}
+
+const rows = []
+for (const test of selected) {
+  const spells = campaign(base, test)
+  const started = Date.now()
+  const result = await recommend({ spells, question: test.q, ask: live ? (body) => askServer(body, send) : undefined })
+  if (result.pool.options.length) stats.bytes.push(Buffer.byteLength(JSON.stringify({ question: test.q, options: result.pool.options })))
+  if (result.failure) stats.failures[result.failure] = (stats.failures[result.failure] || 0) + 1
+  const row = score(test, spells, {
+    picks: result.ids,
+    pool: result.pool.eligible.map((s) => s.id),
+    asked: result.via === 'ai' && !result.ids.length && /[?？]/.test(result.message),
+  })
+  rows.push(row)
+  if (process.argv.includes('--verbose')) console.log(row.id, JSON.stringify(test.q), '→', row.picks.slice(0, 3).join(', ') || '(nothing)', row.broke.join('; '))
+  if (live && result.pool.options.length) await new Promise((r) => setTimeout(r, Math.max(0, 6500 - (Date.now() - started))))
+}
+const middle = (values, at) => [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * at))]
+const report = {
+  mode: live ? 'live' : 'on-device',
+  overall: summarize(rows),
+  payloadBytes: { median: middle(stats.bytes, 0.5), max: Math.max(...stats.bytes) },
+  ...(live && { calls: stats.calls, latencyMs: { median: middle(stats.ms, 0.5), p95: middle(stats.ms, 0.95) }, failures: stats.failures }),
+  groups: Object.fromEntries([...new Set(rows.map((r) => r.group))].map((g) => {
+    const { cases, top1, top3, rulesKept } = summarize(rows.filter((r) => r.group === g))
+    return [g, { cases, top1, top3, rulesKept }]
+  })),
+}
+console.log(JSON.stringify(report.overall, null, 2), report.payloadBytes)
+console.table(report.groups)
+if (live) console.log(report.latencyMs, report.failures)
+if (option('save')) writeFileSync('tests/eval/results/' + option('save') + '.json', JSON.stringify({ ...report, rows }, null, 1) + '\n')
