@@ -4,6 +4,28 @@
 
 Spelling Bee helps D&D players find spells during a session, build personal spellbooks and see their DM’s house rules. The base library contains **664 spells**. It prioritizes revised 2024 versions and keeps older spells that have no replacement.
 
+## What’s new
+
+Released in December 2026.
+
+**In the library**
+
+- Beeatrice’s answers open in the main spell table instead of a small popup, with fitting filters already set.
+- She can suggest up to 16 spells per question instead of 3, and the first ones come with a reason.
+- The chat is larger and closes when you click outside it. It works better on phones, and the first result is no longer highlighted.
+- Reaction and other casting triggers appear before the description.
+
+**In the answers**
+
+- Beeatrice understands class, subclass, level, multiclassing, Pact Magic and Mystic Arcanum, in English and Hebrew. She answers in the language of the question.
+- Code enforces the limits you state and checks each reason against the spell’s entry.
+- Each question needs one Gemini request. A second free model and on-device search step in when the first fails, and a notice explains why.
+- Questions about one named spell, and lists such as a sourcebook’s Warlock spells, are answered without AI.
+
+**For maintainers**
+
+- A 175-question benchmark, automated checks on GitHub, pinned dependencies and a [rollback plan](docs/rollback.md).
+
 ## Find a spell
 
 - Search by name or combine class, school and level filters. Open a result to read the rules and check components, concentration and ritual casting.
@@ -18,6 +40,10 @@ Describe the situation in your own words. Include your class, level and any rest
 > I’m a level 5 Wizard. We’re sleeping in a dungeon. How can I tell if someone comes through the door?
 
 Beeatrice can suggest **Alarm** and explain why it fits. Her answer opens in the spell table, best matches first, so you can open each full entry there. She sets the library filters that fit your question. When filters can’t express the answer, a **Beeatrice’s picks** tag marks her own list. Remove the tag to see everything that matches the filters. **Close results** brings back your earlier view.
+
+- **Refine search** reopens the chat with your question, ready to edit.
+- Earlier searches stay in the chat. Each one can be opened in the table again.
+- The chain icon copies a link to the results. It includes her list of up to 60 spells, but not your question.
 
 The line above the results shows the limits Beeatrice used. Check special class features with your DM. Suggestions can miss exceptions. See [how it works](#how-beeatrice-works) and its [known limits](#known-limits).
 
@@ -39,8 +65,10 @@ Open the address printed in the terminal. Reload after a rebuild. Run `npm run b
 
 1. **Read the question.** Code finds your class, subclass, level and multiclass split, the limits you stated and the language to answer in. It handles Pact Magic and Mystic Arcanum, in English and Hebrew. (`src/utils/request.mjs`)
 2. **Filter the spells.** Code keeps only spells from the active campaign catalog, DM changes included, that your character can use and that pass every limit. (`src/utils/finder.mjs`)
-3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and the rest with one line each. Gemini picks up to three, quotes the entry behind each reason, and may name up to 12 further matches, which appear without a reason. (`netlify/functions/beeatrice.mjs`)
+3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and the rest with one line each. Gemini picks up to four, quotes the entry behind each reason, and may name up to 12 further matches, which appear without a reason. (`netlify/functions/beeatrice.mjs`)
 4. **Check the answer.** Picks must come from the filtered list. Numbers, damage types, conditions and effects that the spell’s entry doesn’t support are rejected, and the catalog’s words are shown instead. A limit suggested by Gemini counts only if it quotes your question. (`src/utils/claims.mjs`)
+
+5. **Show the table.** The app sets the matching library filters and adds the **Beeatrice’s picks** tag when they don’t give exactly the same spells. (`src/pages/App.tsx`)
 
 Questions that name one spell or ask for a list skip Gemini.
 
@@ -48,7 +76,7 @@ Questions that name one spell or ask for a list skip Gemini.
 |---|---|---|
 | Primary | Gemini 3.1 Flash-Lite, 6 second limit | Every AI question |
 | Backup | Gemini 3.5 Flash-Lite, 11 second limit | The primary times out, is overloaded or out of quota, or gives an unusable or wrong-language answer |
-| Local fallback | On-device matching in the browser | Both models fail, or the player chose local only. Same character limits, simpler matching |
+| Local fallback | On-device matching in the browser | Both models fail, or the player chose local only. Same character limits, simpler matching, up to 10 spells |
 
 A rejected API key goes straight to the local fallback, because both models use the same key. Function logs record the model, result code, duration and token counts, never questions or keys.
 
@@ -56,7 +84,7 @@ A rejected API key goes straight to the local fallback, because both models use 
 
 - The explanation check knows common wording. It can miss an unusually phrased false claim, and it sometimes replaces a correct sentence.
 - Local matching is much weaker at vague questions. It puts an acceptable spell in the top three for 51% of the full question set.
-- Matches beyond the first three have no reason. Code checks that your character can use them and that they pass your limits, but not how well they fit.
+- Further matches after the explained picks have no reason. Code checks that your character can use them and that they pass your limits, but not how well they fit.
 - Some off-topic questions still get spells, such as a question about tomorrow’s weather.
 - A few answers take 7 to 11 seconds when Gemini stalls.
 - Each question stands alone. Beeatrice doesn’t remember earlier ones.
@@ -77,9 +105,9 @@ npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quo
 
 The live run needs `GEMINI_API_KEY` in your environment. To use a deployed preview’s own key instead, add `--site=` and the preview address. The preview must be reachable without a login. A live run counts Gemini requests and tokens and stops at the first quota error, even one the backup model covered. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
 
-Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. A few small wording and off-topic fixes came after these runs.
+Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. A few small wording and off-topic fixes came after these runs, and so did the table view with its further matches. The benchmark hasn’t been run live since.
 
-| | Before the character rules and checks | Current version |
+| | Before the character rules and checks | With the rules and checks |
 |---|---|---|
 | Every limit kept | 86% | 100% |
 | Acceptable spell first | 89% | 91% |
@@ -88,6 +116,16 @@ Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fr
 | Gemini requests | 92 | 90 |
 
 The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters. Reports are in `tests/eval/results`.
+
+## Test changes
+
+```sh
+npm test               # unit and regression tests
+npm run build          # type check and production bundle
+npm run test:browser   # browser checks after a build, needs Playwright and Chrome
+```
+
+GitHub runs the tests, the build, the on-device benchmark and a dependency audit on every pull request and on `main`. It never calls Gemini. The browser checks are run by hand.
 
 ## Deploy with Netlify
 
