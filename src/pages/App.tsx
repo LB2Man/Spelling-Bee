@@ -16,12 +16,15 @@ import {
   X,
   TriangleAlert,
   Users,
+  Wrench,
 } from 'lucide-react'
 import { Dialog, Empty, Guide } from '../components/Common'
 import { Filters } from '../components/Filters'
 import { SpellRows } from '../components/SpellRows'
 import { CompareTray, MAX_COMPARE } from '../components/Compare'
 import { Artwork } from '../components/Icons'
+import { ComboFinder, ToolsMenu } from '../components/Tools'
+import { PartySynergy } from '../components/Party'
 import {
   buildIndex,
   configure,
@@ -37,7 +40,8 @@ type Popup =
   | { type: 'create' | 'choose'; spell?: Spell }
   | { type: 'rename' | 'delete' | 'duplicate'; book: Book }
   | { type: 'remove'; book: Book; spell: Spell }
-  | { type: 'guide' | 'campaigns' }
+  | { type: 'guide' | 'campaigns' | 'tools' | 'party' }
+  | { type: 'combos'; spell?: Spell }
   | { type: 'report'; spell: Spell }
   | { type: 'copy' | 'error'; text: string }
 function toggle<T>(arr: T[], item: T) {
@@ -316,6 +320,24 @@ export function App({
       bar?.focus({ preventScroll: true })
     })
   }
+  /** Leaves whatever is open and shows one spell in the library. */
+  function reveal(id: string) {
+    const s = spells.find((x) => x.id === id)
+    if (!s) return
+    close()
+    navigate(false)
+    setAnswer(null)
+    const next = { ...empty, q: s.name }
+    lib(next)
+    put('filters', writePref(next).toString())
+    setOpen(new Set([id]))
+    visited(id)
+    requestAnimationFrame(() => document.getElementById('row-' + id)?.scrollIntoView({ block: 'start' }))
+  }
+  function consult(question: string) {
+    close()
+    askBee.current(question)
+  }
   function pick(id: string) {
     choose(id)
     put('current', id)
@@ -431,6 +453,12 @@ export function App({
     switch (m.type) {
       case 'guide':
         return <Guide close={close} />
+      case 'tools':
+        return <ToolsMenu close={close} choose={(type) => open({ type })} />
+      case 'combos':
+        return <ComboFinder spells={spells} start={m.spell?.id || ''} close={close} show={reveal} ask={consult} />
+      case 'party':
+        return <PartySynergy spells={spells} books={books} close={close} show={reveal} ask={consult} />
       case 'campaigns':
         return (
           <Campaigns
@@ -759,6 +787,10 @@ export function App({
                 {i ? 'My Spellbooks' : 'All Spells'}
               </button>
             ))}
+            <button aria-haspopup="dialog" onClick={() => open({ type: 'tools' })}>
+              <Wrench />
+              Tools
+            </button>
           </nav>
           {hasCampaigns && !local && (
             <button className="help campaign" aria-label={active ? 'Campaign: ' + active.campaign.name : 'Campaigns'} title={active ? active.campaign.name : 'Campaigns'} onClick={() => open({ type: 'campaigns' })}>
@@ -964,6 +996,7 @@ export function App({
                       why: shelf ? undefined : why,
                       looks: shelf ? undefined : looks,
                       report: active && active.campaign.dm !== account?.uid ? (s: Spell) => open({ type: 'report', spell: s }) : undefined,
+                      combos: (s: Spell) => open({ type: 'combos', spell: s }),
                       ours: active?.changes,
                       compared,
                       compare: (s: Spell) => {
