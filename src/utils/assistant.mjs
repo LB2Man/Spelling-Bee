@@ -4,6 +4,7 @@ import {listen,recall,remembered,wantsOthers} from './conversation.mjs'
 import {offTopic,thanks} from './topic.mjs'
 import {meaning,storyScores} from './search.mjs'
 import {catalogReason,excused,groundedReason} from './claims.mjs'
+import {answerRules,isRules} from './rules.mjs'
 
 /** Turn a failed response into one reason code. The function sends its own; Netlify's rate limiter sends no JSON. */
 export function failureCode(status,code){
@@ -49,10 +50,19 @@ const vocabulary=spells=>spells.map(s=>s.name+' '+(s.summary||'')).join(' ').toL
  * Answer one question with at most one AI request. Code reads the character and the stated limits, and only
  * spells that pass them are offered. The AI chooses and explains. Code then checks every explanation against
  * the spell's own record. `table` holds the library filters for the request, so results can open in the big table. On-device answers use the same allowed spells. The site and the benchmark share this path.
- * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,history?:string[],forgotten?:string[],character?:any[],switched?:number,shown?:string[],again?:boolean,story?:string,share?:string,ask?:(body:any)=>Promise<any>}} request
- * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,memory:string[],reasons?:string[],problems?:string[],links?:(string|undefined)[],message?:string,failure?:string,kept?:boolean}>}
+ * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,history?:string[],forgotten?:string[],character?:any[],switched?:number,shown?:string[],again?:boolean,story?:string,share?:string,ask?:(body:any)=>Promise<any>,rulebook?:()=>Promise<any[]>,rules?:boolean,ruling?:string,about?:string,house?:string}} request
+ * `rulebook` loads the rules when a question needs them, `rules` says that the player asked for a ruling, `ruling` is the last question if that was one, `about` the spell that "this spell" means, and `house` holds the campaign's own rules.
+ * @returns {Promise<{via:'ai'|'catalog'|'local'|'rules',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,memory:string[],reasons?:string[],problems?:string[],links?:(string|undefined)[],message?:string,failure?:string,kept?:boolean,answer?:import('./rules.mjs').RulesAnswer}>}
  */
-export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],character=[],switched=0,shown=[],again=false,story='',share='',ask}){
+export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],character=[],switched=0,shown=[],again=false,story='',share='',ask,rulebook,rules=false,ruling='',about='',house=''}){
+ // How the rules work is a different job from choosing a spell. Those answers quote the rulebook.
+ if(rulebook&&!thanks(question)&&(rules||isRules(question,ruling,spells))){
+   const book=await rulebook().catch(()=>undefined),language=replyLanguage(question,vocabulary(spells)),known=recall(history,spells,forgotten,character,switched)
+   const base={filters:[],table:{},eligible:[],language,memory:remembered(known),ids:[],via:/** @type {const} */('rules')}
+   if(!book)return {...base,message:'The rulebook isn’t on this device yet. Connect to the internet once and ask again.'}
+   const answer=await answerRules({rules:book,spells,question,before:ruling,shown:spells.find(s=>s.id===about),house,language,ask})
+   return {...base,ids:answer.spells,answer,failure:answer.failure}
+ }
  // Earlier messages become a short summary. A question that starts a new topic keeps only the character.
  // Asking about a spell by name is answered whoever the character is.
  const before=(history.length||character.length)&&!namedSpell(spells,question)?recall(history,spells,forgotten,character,switched):undefined

@@ -16,6 +16,7 @@ Version 3.0 is in progress. The [progress document](docs/progress.md) lists what
 - **Private campaigns.** Approved DMs run campaigns with their own versions of spells, and players join by invitation.
 - **Spell editor.** DMs can save drafts, preview, compare with the original, duplicate a spell and bring back earlier versions. The editor points out where the text and the filter details disagree.
 - **Tools.** The Combo Finder shows which spells work together. Party Synergy does the same for your whole group and points out what it can’t do. The Spell Playground calculates expected damage and shows areas on a grid.
+- **Rules Assistant.** Ask Beeatrice how a rule works and get a short answer with the exact text, its page and both editions.
 - **Offline.** Install the site and keep browsing without a connection.
 
 ## Find a spell
@@ -53,6 +54,16 @@ Files are read on your device: PDF with text or form fields, Word, Markdown and 
 Documents and backstories stay on your device unless you tick **Send short matching passages** in that conversation. Then up to 1,800 characters that match your question go to Gemini, and the answer lists the pages used. Beeatrice asks again when you add a document, choose another character or start a conversation. With the box empty, a question about your story alone is answered on your device and nothing is sent. Your class, level and limits are part of every AI question, also when they come from a saved character. A **Story idea** describes appearance only. It doesn’t change what the spell does.
 
 **Privacy and fallback.** AI search is on by default. A search sends the question, a short summary of the conversation (character, limits and topic), your form settings and the spells your character can use, with their rules text or summary, to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching with the same character limits, and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. Conversations, characters and documents are saved in this browser only. Clearing site data removes them.
+
+### Rules questions
+
+Ask “Can I cast two spells in one turn?” or “Does Counterspell work against Misty Step?”. Beeatrice notices most rules questions herself. To be sure, choose **Ask about rules** above the question, or open **Tools → Rules Assistant**. Under an answer with spells, **Answer from the rules** looks up the same question.
+
+An answer has a short ruling, the reason, an example, exceptions and the quoted rule with its document and page. Switch between the **2024** and **2014** rules above it. A label says how firm it is: **Rules as written**, **Up to your DM**, **Closest passages** or **Not found**. If your DM changed a spell in the question, or your campaign’s house rules mention the topic, the answer says so.
+
+- 25 common topics and Counterspell, forced movement and “what changed” have written answers. They work offline and use the records of the spells you name.
+- Other questions search the rulebook. With AI on, Gemini explains the passages found, and the question and passages are sent to Google. With AI off, you see the passages themselves.
+- The rulebook is the two free documents, SRD 5.2.1 and SRD 5.1. It doesn’t include paid books or official clarifications such as Sage Advice.
 
 ## Tools
 
@@ -104,6 +115,8 @@ flowchart LR
 
 Questions that name one spell or ask for a list skip Gemini.
 
+**Rules questions take another path.** `src/utils/rules.mjs` recognizes them and holds the written answers. `src/data/rules.json` has 437 passages taken word for word from both documents, with their pages. `scripts/build-rules.mjs` rebuilds it from the PDF files. Quotes are always cut from that file, so neither a written answer nor Gemini can make up a citation, and a test checks every one. A Gemini explanation is dropped if it names no passage or contains a number that isn’t in the passages or the question. House rules are matched on the device and never sent.
+
 | Role | What runs | When |
 |---|---|---|
 | Primary | Gemini 3.1 Flash-Lite, 6 second limit | Every AI question |
@@ -121,6 +134,8 @@ A rejected API key goes straight to the local fallback, because both models use 
 - A few answers take 7 to 11 seconds when Gemini stalls.
 - Memory follows common ways of changing your mind. Check the labels under **Remembering** when an answer looks off.
 - Reading a character sheet is a first draft. The tests cover 11 file layouts in English and Hebrew, all made for this project. Other layouts can come out incomplete, and scans can’t be read.
+- A rules question in unusual words can still be taken for a spell search. The check sorts all 52 rules questions and 382 other questions in the tests correctly, but it was adjusted after its first run, where it recognized 21 of the 28 it hadn’t seen.
+- Gemini can misread a rules passage without using a wrong number. Compare its explanation with the quotes below it.
 - Unusual ways of writing a class or level can be missed. Check the limits shown above the results.
 
 ### Staying free

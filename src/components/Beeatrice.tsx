@@ -8,6 +8,9 @@ import { extract } from '../utils/sheet.mjs'
 import { clip, passages, type Doc } from '../utils/documents.mjs'
 import { ReadError, readDocument } from '../services/readFile'
 import { all, remove, save as store } from '../services/storage'
+import { rulebook } from '../services/rulebook'
+import { documentName, type RulesAnswer } from '../utils/rules.mjs'
+import { Ruling } from './Ruling'
 import { CharacterEditor, DocumentEditor } from './Profile'
 import './beeatrice.css'
 
@@ -26,6 +29,8 @@ export type Turn = {
   message?: string
   failure?: string
   table?: Filters
+  /** An answer about how the rules work. Its `ids` are the spells it is about. */
+  rules?: RulesAnswer
   /** A search from before conversations existed. It gives later questions no context. */
   alone?: boolean
   /** The campaign it was asked in. Answers can quote its private spells, so they show only there. */
@@ -87,12 +92,16 @@ function mirror(own: Turn[], campaign: string) {
     /* Answers still show without it. */
   }
 }
+const said = (r: RulesAnswer) => {
+  const part = r.parts[r.edition]
+  return [part.short, part.why, part.example && 'Example: ' + part.example, ...(part.except || []).map((x) => '• ' + x), ...part.quotes.map((q) => '“' + q.text + '” ' + q.title + (q.page ? ', ' + documentName[q.edition as '2024'] + ', page ' + q.page : ''))]
+}
 const spellCount = (n: number) => n + (n === 1 ? ' spell' : ' spells')
 const fresh = (character = '', campaign = ''): Conversation => ({ ...(campaign && { campaign }), id: crypto.randomUUID(), title: '', updated: Date.now(), turns: [], forgotten: [], character, docs: [], share: false })
 /** What the last answer suggested, together with the answers it already added to with "What else?". */
 function recentPicks(turns: Turn[]) {
   const ids: string[] = []
-  for (const t of turns) {
+  for (const t of turns.filter((t) => !t.rules)) {
     ids.push(...t.ids)
     if (!wantsOthers(t.question)) break
   }
@@ -101,7 +110,10 @@ function recentPicks(turns: Turn[]) {
 const followUps = ['Without concentration', 'Something lower level', 'What else would work?']
 const followUpsHe = ['בלי ריכוז', 'משהו ברמה נמוכה יותר', 'מה עוד יכול לעבוד?']
 
-export function Beeatrice({ spells, books, book, show, failed, control, addBook, campaign }: {
+// Questions that could be about the rules even though they were answered with spells.
+const maybeRules = /^\W*(?:can|could|does|do|did|is|are|am|will|would|if|when|how|why|האם|מותר|אפשר)(?=\s)[^?]*\?/i
+
+export function Beeatrice({ spells, books, book, show, failed, control, addBook, campaign, house }: {
   spells: Spell[]
   books: Book[]
   book?: Book
@@ -109,11 +121,13 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   show: (t: Turn, id?: string) => void
   failed: boolean
   /** Lets the results bar reopen the chat with a question to edit. */
-  control: RefObject<(question?: string) => void>
+  control: RefObject<(question?: string, rules?: boolean) => void>
   /** Saves spells found in a character sheet as a spellbook. Returns its ID, or nothing if it wasn't saved. */
   addBook: (name: string, ids: string[]) => string | undefined
   /** The campaign being played, or nothing for the standard library. */
   campaign: string
+  /** That campaign's house rules, as its DM wrote them. */
+  house: string
 }) {
   const panel = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -138,6 +152,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   const [max, limit] = useState(9)
   const [focus, toggle] = useState(false)
   const [skip, hide] = useState(false)
+  const [ruling, setRuling] = useState(false)
 
   useEffect(() => {
     void Promise.all([all<Conversation>('conversations'), all<Character>('characters'), all<Doc>('documents')]).then(([rows, people, files]) => {
@@ -162,13 +177,14 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   const linked = books.find((b) => b.id === character?.bookId) || book
   const files = docs.filter((d) => current.docs.includes(d.id))
   const people = useMemo(() => (character ? casterOf(character, spells) : []), [character, spells])
-  const questions = useMemo(() => current.turns.filter((t) => !t.alone).map((t) => t.question).reverse(), [current.turns])
+  const questions = useMemo(() => current.turns.filter((t) => !t.alone && !t.rules).map((t) => t.question).reverse(), [current.turns])
   // Questions from before the character was chosen don't decide who is casting.
-  const switched = useMemo(() => current.turns.filter((t) => !t.alone && (t.at || 0) <= (current.since || 0)).length, [current.turns, current.since])
+  const switched = useMemo(() => current.turns.filter((t) => !t.alone && !t.rules && (t.at || 0) <= (current.since || 0)).length, [current.turns, current.since])
   const memory = useMemo(() => remembered(recall(questions, spells, current.forgotten, people, switched)), [questions, spells, current.forgotten, people, switched])
 
   const close = () => panel.current?.close()
-  function open(question?: string) {
+  function open(question?: string, rules?: boolean) {
+    if (rules !== undefined) setRuling(rules)
     if (question) edit(question.slice(0, MAX_QUESTION - 1) + ' ')
     if (!panel.current?.open) panel.current?.showModal()
     input.current?.focus()
@@ -215,7 +231,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   }
 
   /** `instead` asks the same thing again and leaves out what that answer suggested. */
-  async function ask(text = q, instead?: Turn) {
+  async function ask(text = q, instead?: Turn, rules = ruling) {
     const question = text.trim()
     if (!question || work.current || failed || !ready) return
     const controller = (work.current = new AbortController())
@@ -237,10 +253,15 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
         switched,
         shown: instead?.ids || recentPicks(current.turns),
         again: !!instead,
+        rulebook,
+        rules,
+        ruling: current.turns[0]?.rules?.asked,
+        about: current.turns.find((t) => t.ids.length)?.ids[0],
+        house,
         ask: useAI ? (body: unknown) => askServer(body, fetch, controller.signal) : undefined,
       })
       if (controller.signal.aborted) return
-      const via = { ai: 'Gemini', catalog: 'Catalog', local: result.kept ? 'Private match, nothing was sent' : result.failure ? 'Local matches' : 'Local' }[result.via]
+      const via = { ai: 'Gemini', catalog: 'Catalog', rules: result.answer?.source === 'gemini' ? 'Rules · explained by Gemini' : 'Rules', local: result.kept ? 'Private match, nothing was sent' : result.failure ? 'Local matches' : 'Local' }[result.via]
       const turn: Turn = {
         ...(campaign && { campaign }),
         question,
@@ -254,6 +275,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
         message: result.message,
         failure: result.failure,
         table: result.table,
+        rules: result.answer,
       }
       mirror([turn, ...history(campaign)], campaign)
       put({
@@ -265,7 +287,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
         forgotten: current.forgotten.filter((l) => !result.memory.includes(l)),
       })
       edit('')
-      if (turn.ids.length) present(turn)
+      if (turn.ids.length && !turn.rules) present(turn)
       else requestAnimationFrame(() => panel.current?.querySelector('article')?.scrollIntoView({ block: 'nearest' }))
     } finally {
       // After Stop, a new question may already be running.
@@ -326,7 +348,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
       return s && '• ' + s.name + (turn.reasons?.[i] ? ': ' + turn.reasons[i] : '')
     })
     try {
-      await navigator.clipboard.writeText([turn.question, turn.message, ...lines].filter(Boolean).join('\n'))
+      await navigator.clipboard.writeText([turn.question, turn.message, ...(turn.rules ? said(turn.rules) : lines)].filter(Boolean).join('\n'))
       setNotice('Answer copied.')
     } catch {
       setNotice('Your browser didn’t allow copying.')
@@ -475,6 +497,14 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
             ))}
           </div>
         )}
+        <div className="beeKind" role="group" aria-label="What you’re asking">
+          <button type="button" aria-pressed={!ruling} onClick={() => setRuling(false)}>
+            Choose spells
+          </button>
+          <button type="button" aria-pressed={ruling} onClick={() => setRuling(true)}>
+            Ask about rules
+          </button>
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -500,7 +530,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void ask()
             }}
-            placeholder={personal ? 'Which spells fit my character’s story?' : 'I’m a level 5 Wizard. Help me escape without concentration.'}
+            placeholder={ruling ? 'Can I cast two spells in one turn?' : personal ? 'Which spells fit my character’s story?' : 'I’m a level 5 Wizard. Help me escape without concentration.'}
           />
           {(!!files.length || reading) && (
             <div className="beeFiles">
@@ -524,7 +554,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
               )}
             </div>
           )}
-          {personal && useAI && (
+          {personal && useAI && !ruling && (
             <label className="beeShare">
               <input type="checkbox" checked={current.share} onChange={() => put({ ...current, share: !current.share })} /> Send short matching passages
               of my {files.length ? 'documents' : 'backstory'} to Google Gemini. When this is off, they stay on this device. Class, level and limits are
@@ -545,6 +575,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
                 e.target.value = ''
               }}
             />
+            {!ruling && (<>
             <select aria-label="Class" value={caster} onChange={(e) => choose(e.target.value)}>
               <option value="">Detect class</option>
               {[...new Set(spells.flatMap((s) => s.classes))].sort().map((c) => (
@@ -558,17 +589,22 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
                 </option>
               ))}
             </select>
+            </>)}
           </div>
+          {!ruling && (
           <label>
             <input type="checkbox" checked={focus} onChange={() => toggle(!focus)} /> No concentration
           </label>
-          {linked && (
+          )}
+          {linked && !ruling && (
             <label>
               <input type="checkbox" checked={skip} onChange={() => hide(!skip)} /> Skip spells in {linked.name}
             </label>
           )}
           <small>
-            {useAI
+            {useAI && ruling
+              ? 'Common rules questions are answered on this device. For others, your question and the matching rules passages go to Google Gemini, which may use them to improve Google’s products.'
+              : useAI
               ? 'AI recommendations send your question, a short summary of this conversation and eligible spell details to Google Gemini. Google may use them to improve its products.'
               : 'Local search uses simpler matching. Nothing you write leaves this device.'}{' '}
             {kept ? 'Conversations are saved in this browser.' : 'This browser can’t save conversations, so they end when the page closes.'}
@@ -602,7 +638,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
               Searching… Stop
             </button>
           ) : (
-            <button key="find" disabled={failed || !ready || !q.trim()}>{failed ? 'Reload to check DM rules' : 'Find spells →'}</button>
+            <button key="find" disabled={failed || !ready || !q.trim()}>{failed ? 'Reload to check DM rules' : ruling ? 'Look it up →' : 'Find spells →'}</button>
           )}
         </form>
         {notice && (
@@ -611,7 +647,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
           </p>
         )}
         <section aria-live="polite">
-          {last && !last.alone && !busy && (
+          {last && !last.alone && !last.rules && !busy && (
             <div className="beeNext" dir={last.he ? 'rtl' : undefined}>
               {(last.he ? followUpsHe : followUps).map((text) => (
                 <button type="button" key={text} disabled={failed} onClick={() => void ask(text)}>
@@ -628,8 +664,9 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
                 <b dir="auto">{question}</b>
                 <small>{note}</small>
                 {turn.read && <small>Read: {turn.read.join(' · ')}</small>}
-                {failure && !found && <p className="beeNotice" dir={he ? 'rtl' : undefined}>{explain(failure, he)}</p>}
-                {(message || !found) && (
+                {failure && (!found || turn.rules) && <p className="beeNotice" dir={he ? 'rtl' : undefined}>{explain(failure, he)}</p>}
+                {turn.rules && <Ruling answer={turn.rules} he={he} />}
+                {(message || (!found && !turn.rules)) && (
                   <p dir="auto">
                     {message ||
                       (he
@@ -648,25 +685,30 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
                   </div>
                 )}
                 <div className="beeTurn">
-                  {!!found && (
+                  {!!found && !turn.rules && (
                     <button type="button" disabled={busy} onClick={() => present(turn)}>
                       Show {spellCount(found)} in the table
                     </button>
                   )}
-                  <button type="button" className="beeRefine" disabled={busy || !!q.trim()} onClick={() => open(question)}>
-                    Refine search
+                  <button type="button" className="beeRefine" disabled={busy || !!q.trim()} onClick={() => open(question, !!turn.rules)}>
+                    {turn.rules ? 'Edit question' : 'Refine search'}
                   </button>
                   {failure && (
-                    <button type="button" disabled={busy} onClick={() => void ask(question)}>
+                    <button type="button" disabled={busy} onClick={() => void ask(question, undefined, !!turn.rules)}>
                       <RotateCcw size={14} /> Ask again
                     </button>
                   )}
-                  {!failure && !i && found > 0 && found < 40 && !turn.alone && (
+                  {!failure && !i && found > 0 && found < 40 && !turn.alone && !turn.rules && (
                     <button type="button" disabled={busy || failed} title="Ask the same question and leave out these spells" onClick={() => void ask(question, turn)}>
                       <RotateCcw size={14} /> Other spells
                     </button>
                   )}
-                  {!!found && (
+                  {!i && !turn.rules && !turn.alone && maybeRules.test(question) && (
+                    <button type="button" disabled={busy || failed} title="Look this up in the rules instead" onClick={() => void ask(question, undefined, true)}>
+                      Answer from the rules
+                    </button>
+                  )}
+                  {(!!found || turn.rules) && (
                     <button type="button" className="beeIcon" aria-label="Copy answer" title="Copy answer" onClick={() => void copy(turn)}>
                       <Copy size={15} />
                     </button>

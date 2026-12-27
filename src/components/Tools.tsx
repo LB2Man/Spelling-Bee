@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Dices, Sparkles, Users, X } from 'lucide-react'
+import { Dices, ScrollText, Sparkles, Users, X } from 'lucide-react'
 import type { Spell } from '../types'
 import { findCombos, kinds } from '../utils/combos.mjs'
 import { options } from '../utils/library'
@@ -9,11 +9,12 @@ import './tools.css'
 export type Combo = ReturnType<typeof findCombos>['combos'][number]
 export type Tool = 'combos' | 'party' | 'play'
 
-export function ToolsMenu({ close, choose }: { close: () => void; choose: (t: Tool) => void }) {
+export function ToolsMenu({ close, choose }: { close: () => void; choose: (t: Tool | 'rules') => void }) {
   const tools = [
     ['combos', Sparkles, 'Combo Finder', 'Spells that work together, and how to cast them'],
     ['party', Users, 'Party Synergy', 'What your group can do together'],
     ['play', Dices, 'Spell Playground', 'Expected damage, charts and an area map'],
+    ['rules', ScrollText, 'Rules Assistant', 'Rules questions, answered with the exact text'],
   ] as const
   return (
     <Dialog title="Tools" close={close}>

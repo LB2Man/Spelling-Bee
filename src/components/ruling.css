@@ -1,0 +1,18 @@
+.ruling{margin-top:8px}
+.ruling .short{font-size:18px;color:#ffe7a8}
+.ruling p{margin:8px 0}
+.ruling ul{margin:4px 0 10px;padding-inline-start:20px;list-style:disc}
+.ruling li{margin:4px 0}
+.ruling b{color:#ffda75}
+.ruling .editions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ruling .editions button,.beeKind button{font-size:14px;min-height:40px;border-radius:20px;padding:6px 14px}
+.ruling .editions button[aria-pressed=true],.beeKind button[aria-pressed=true]{background:#3a2f16;border-color:#d9a93c;color:#ffe7a8}
+.ruling .editions span{margin-inline-start:auto;color:#ccc1ab;font-size:14px}
+.ruling .tableRule{border-inline-start:3px solid #d9a93c;padding-inline-start:12px}
+.ruling details{margin:10px 0;border:1px solid #51472c;border-radius:12px;padding:0 14px}
+.ruling summary{cursor:pointer;padding:11px 0;color:#ffda75}
+.ruling figure{margin:0 0 14px}
+.ruling blockquote{margin:0;white-space:pre-line;color:#f6f0e2;font-size:15px}
+.ruling figcaption{color:#ccc1ab;font-size:14px;margin-top:5px}
+.ruling a{color:#ffda75;text-decoration:underline}
+.beeChat .beeKind{display:flex;gap:6px;margin:12px 0}

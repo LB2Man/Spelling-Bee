@@ -5,7 +5,7 @@
 .playground .fields label:first-child {
   grid-column: auto;
 }
-.playground .fields:first-of-type label:first-child:has(.pick) {
+.playground .fields label:has(.pick) {
   grid-column: span 2;
 }
 .playground .fields :is(input, select) {

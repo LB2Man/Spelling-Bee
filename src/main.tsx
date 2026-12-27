@@ -3,6 +3,7 @@ import { local, readChanges, readSaved, saveChanges, type Changes } from './serv
 import './editor.css'
 import { App } from './pages/App'
 import catalogURL from './data/catalog.json?url'
+import { rulebookURL } from './services/rulebook'
 import type { Catalog } from './types'
 import './style.css'
 const root = createRoot(document.getElementById('root')!)
@@ -34,7 +35,8 @@ fetch(catalogURL)
     )
     root.render(<App base={catalog} initialChanges={changes} failed={failed} savedAt={savedAt} />)
     if (!local && 'serviceWorker' in navigator) {
-      const files = () => performance.getEntriesByType('resource').map((r) => r.name)
+      // The rulebook is loaded only when someone asks about the rules, but it should work offline too.
+      const files = () => [...new Set([...performance.getEntriesByType('resource').map((r) => r.name), rulebookURL])]
       navigator.serviceWorker
         .register('./sw.js')
         .then(() => navigator.serviceWorker.ready)

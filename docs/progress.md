@@ -15,7 +15,7 @@ Read this first when continuing the work. It records what is done, what is left 
 | 9. Spell editor and homebrew | Done. Drafts and history in the standard library also need the new Firestore rules |
 | 10. Combo Finder and Party Synergy | Done |
 | 11. Spell Playground | Done |
-| 12. Rules Assistant | Not started |
+| 12. Rules Assistant | Done |
 | 13. Full regression and documentation | Not started |
 
 ## Rules for this work
@@ -68,10 +68,14 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 - **A party is a list on this device.** Friends join it through a file they export on purpose, and that file never contains a backstory.
 - **Exact chances instead of simulated rolls.** `damage.mjs` adds up distributions, so results never wobble and tests can compare them with hand calculations. A test also checks that the lowest slot of every hand-written entry matches the library.
 - **Refuse rather than guess.** Spells whose damage depends on the DM, a random table or another attack are refused or marked.
+- **Rules answers are written by hand first.** 25 topics have a reviewed answer for each edition, and each one names the passages it rests on. The AI explains only what isn’t covered, or translates the written answer into Hebrew.
+- **Quotes come from a file, never from a model.** `rules.json` is extracted from the two CC BY documents. The model returns passage numbers, and the site shows the text and page.
+- **“Not found” isn’t “not allowed”.** The free documents leave rules out. One example is the 2014 rule on stacking the same spell, and the answer says so.
+- **Rules questions stay out of conversation memory**, so “Can I cast while grappled?” doesn’t turn later suggestions into escapes.
 - **The area map has no turns, health or movement.** That keeps it out of combat tracking.
 
 ## Next steps
 
 1. After the first deployment, ask one question on the real site. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
-2. Phase 12: Rules Assistant, inside Beeatrice.
+2. Phase 13: full regression, a benchmark of 300 or more questions, speed and documentation.
 3. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.

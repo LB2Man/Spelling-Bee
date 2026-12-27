@@ -114,6 +114,12 @@ const server = http.createServer((req, res) => {
     await page.getByRole('button', { name: /Find spells/ }).click()
     await page.locator('.beeResults').waitFor()
     assert.ok(await page.locator('.spell').count())
+    // The rulebook was kept too, although nobody had asked about the rules yet.
+    await page.locator('.beeLaunch').click()
+    await page.getByRole('button', { name: 'Ask about rules' }).click()
+    await page.getByLabel('Your question').fill('How does surprise work?')
+    await page.getByRole('button', { name: /Look it up/ }).click()
+    await page.locator('.ruling blockquote').first().waitFor()
     // Back online, the open page returns to the live rules by itself.
     changed.spell.name = 'Fireball of Sunday'
     online = true

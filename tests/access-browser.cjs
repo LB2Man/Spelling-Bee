@@ -44,15 +44,17 @@ const base = 'http://localhost:4176/'
         await page.waitForTimeout(100)
       }
     }
+    // A real click would first scroll up to the header, and the top would then be the place to return to.
+    const go = (name) => page.getByRole('button', { name }).evaluate((b) => b.click())
     await page.reload()
     await page.locator('.spellName').first().waitFor()
     await near('a reload')
-    await page.getByRole('button', { name: 'My Spellbooks' }).click()
+    await go('My Spellbooks')
     await page.getByText('Your first spellbook').waitFor()
     await check('spellbooks')
-    await page.getByRole('button', { name: 'All Spells' }).click()
+    await go('All Spells')
     await near('switching pages')
-    await page.getByRole('button', { name: 'My Spellbooks' }).click()
+    await go('My Spellbooks')
     await page.getByText('Your first spellbook').waitFor()
     await page.goBack()
     await page.locator('.spellName').first().waitFor()

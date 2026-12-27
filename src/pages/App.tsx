@@ -191,7 +191,7 @@ export function App({
   })
   const [answer, setAnswer] = useState(() => initAnswer(spells))
   const [compared, setCompared] = useState<string[]>([])
-  const askBee = useRef<(question?: string) => void>(() => {})
+  const askBee = useRef<(question?: string, rules?: boolean) => void>(() => {})
   const [bookPref, changeBookPref] = useState<Pref>(empty)
   const [view, display] = useState<Mode>(() =>
     get('view') === 'cards'
@@ -455,7 +455,12 @@ export function App({
       case 'guide':
         return <Guide close={close} />
       case 'tools':
-        return <ToolsMenu close={close} choose={(type) => open({ type })} />
+        return <ToolsMenu close={close} choose={(type) => {
+          if (type !== 'rules') return open({ type })
+          close()
+          // The menu has to be gone before the chat can take the focus.
+          setTimeout(() => askBee.current(undefined, true))
+        }} />
       case 'combos':
         return <ComboFinder spells={spells} start={m.spell?.id || ''} close={close} show={reveal} ask={consult} />
       case 'play':
@@ -1062,6 +1067,7 @@ export function App({
         failed={!!failed}
         control={askBee}
         campaign={active?.campaign.id || ''}
+        house={active?.campaign.rules || ''}
         addBook={(name, ids) => {
           const names = new Set(books.map((b) => b.name.toLowerCase()))
           let title = name.slice(0, 60)
