@@ -5,6 +5,7 @@
 .toolList button {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 14px;
   text-align: left;
   min-height: 64px;
@@ -26,61 +27,119 @@
   color: #bdb9b0;
   margin-top: 2px;
 }
-.tool > * + * {
-  margin-top: 12px;
+/* The rules below start with .editor.tool, because the library has its own .chips and paragraphs. The tools load
+   later, so without that the order of the files would decide which spacing wins. */
+.editor.tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  /* Room for the focus ring on the left and the scroll bar on the right. */
+  margin: -4px -8px 0 -4px;
+  padding: 4px 8px 4px 4px;
 }
-.tool h3 {
+.editor.tool :is(section, .areaMap) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.editor.tool > *,
+.editor.tool :is(section, .areaMap) > * {
+  margin: 0;
+}
+.editor.tool :is(.textButton, .areaMap > .btn) {
+  justify-self: start;
+}
+.editor.tool :is(input:not([type='checkbox']), select) {
+  height: 46px;
+}
+.editor.tool h3 {
   color: #ffda75;
   font-size: 16px;
 }
-.tool .hint {
+.editor.tool .hint {
   color: #bdb9b0;
   font-size: 14px;
+}
+.editor.tool .editBar {
+  gap: 10px;
+}
+.editor.tool .editBar:empty {
+  display: none;
+}
+.editor.tool .editGrid {
+  align-items: end;
+}
+.editor.tool .comboFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.editor.tool .partyFields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.editor.tool .partyFields label:first-child {
+  grid-column: 1 / -1;
 }
 .pick {
   position: relative;
   display: block;
 }
-.editor .pick input {
-  padding-right: 38px;
+.editor.tool .pick input {
+  padding-right: 42px;
 }
 .pick .icon {
   position: absolute;
-  right: 4px;
+  right: 5px;
   top: 50%;
   transform: translateY(-50%);
 }
-.chips {
+/* The browser's own arrow for the list of spells. It gives way to the clear button. */
+.pick input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  margin: -9px 0 0;
+  padding: 0;
+  opacity: 1;
+  color: transparent;
+  cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4ba73' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / 17px no-repeat;
+}
+.pick:has(.icon) input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+.editor.tool .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.chips button {
-  min-height: 38px;
+.editor.tool .chips button {
+  min-height: 40px;
   padding: 6px 14px;
   border: 1px solid #494741;
-  border-radius: 20px;
+  border-radius: 10px;
   background: #171717;
   font-size: 14px;
 }
-.chips button[aria-pressed='true'] {
+.editor.tool .chips button:hover {
+  border-color: #d8ab35;
+}
+.editor.tool .chips button[aria-pressed='true'] {
   background: #4a3b1d;
   border-color: #d8ab35;
   color: #ffda75;
-}
-.editor .chips select {
-  width: auto;
-  margin-left: auto;
 }
 .combo {
   border: 1px solid #3d3a33;
   border-radius: 12px;
   background: #181817;
-  padding: 14px 16px;
+  padding: 14px 16px 0;
 }
-.combo h3 {
+.editor.tool .combo h3 {
   font-size: 17px;
-  margin: 0 0 6px;
+  line-height: 1.35;
+  margin: 0;
 }
 .combo h3 button {
   color: #ffda75;
@@ -90,8 +149,8 @@
 .combo h3 button:hover {
   text-decoration: underline;
 }
-.combo p {
-  margin: 6px 0;
+.editor.tool .combo p {
+  margin: 8px 0 0;
 }
 .comboTags {
   display: flex;
@@ -109,9 +168,20 @@
   background: #4a3b1d;
   color: #ffda75;
 }
+/* A fold at the end of a box: the same space above and below its title. */
+.editor.tool :is(.combo, .chart) details {
+  margin-top: 12px;
+  padding: 0;
+}
+.editor.tool :is(.combo, .chart) summary {
+  padding-block: 11px;
+}
+.editor.tool :is(.combo, .chart) details[open] {
+  padding-bottom: 14px;
+}
 .combo ol {
   padding-left: 20px;
-  margin: 4px 0 10px;
+  margin: 0 0 10px;
   line-height: 1.5;
 }
 .combo dl {
@@ -131,10 +201,22 @@
   margin: 0;
   font-weight: 400;
 }
-.partyAsk {
-  grid-template-columns: 1fr auto;
+.editor.tool .partyAsk {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
 }
-.party .editBar {
+.partyAsk .btn {
+  height: 46px;
+}
+.editor.tool .party li {
+  flex-wrap: nowrap;
+}
+.party li:first-child {
+  border-top: 0;
+}
+.editor.tool .party .editBar {
+  flex: none;
+  flex-wrap: nowrap;
   margin: 0;
   gap: 4px;
 }
@@ -142,7 +224,7 @@
   list-style: none;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
   font-size: 14px;
 }
@@ -170,4 +252,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+@media (max-width: 630px) {
+  .editor.tool :is(.comboFields label:nth-child(4), .memberFields label:last-child) {
+    grid-column: 1 / -1;
+  }
 }

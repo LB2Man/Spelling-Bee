@@ -19,7 +19,7 @@ const labels=Object.entries({
  feats:'feats?|כישרונות',features:'(?:class )?features(?: (?:&|and) traits)?|features (?:&|and) traits|תכונות',
  equipment:'equipment|inventory|gear|ציוד',personality:'personality(?: traits?)?|אישיות',
  backstory:'(?:character )?back ?story|background story|history|(?:my )?story|סיפור(?: ה?רקע)?|רקע',
- spells:'(?:known |prepared )?(?:spells|cantrips)(?: known| prepared| list)?|spells? (?:&|and) cantrips|cantrips (?:&|and) spells|לחשים',
+ spells:'(?:known |prepared )?(?:spells|cantrips)(?: known| prepared| list)?|(?:always )?prepared|spells? (?:&|and) cantrips|cantrips (?:&|and) spells|לחשים',
  other:"background|alignment|player(?:'s)? name|experience(?: points)?|xp|ideals?|bonds?|flaws?|appearance|notes?|proficienc(?:y|ies)(?: bonus)?|proficiencies (?:&|and) languages|languages|skills|saving throws|ability scores?|armor class|ac|initiative|speed|hit points(?: maximum)?|current hit points|hp|hit dice|attacks|actions|treasure|allies(?: (?:&|and) organi[sz]ations)?|age|height|weight|eyes|skin|hair|deity|faith|size|gender|pronouns|campaign|character sheet|senses|weapons|passive perception|inspiration|death saves|נטייה|שחקן|גיל|הערות"
 }).map(([key,pattern])=>/** @type {[string,RegExp]} */([key,new RegExp('^(?:'+pattern+')$','i')]))
 const labelOf=cell=>{const t=cell.replace(/[:：]\s*$/,'').replace(/^[#*_\s]+|[*_\s]+$/g,'').trim();return t&&t.length<40?labels.find(([,p])=>p.test(t))?.[0]:undefined}

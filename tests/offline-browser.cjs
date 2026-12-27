@@ -2,17 +2,20 @@
 const { chromium } = require('playwright')
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' }
-// A second release with other file names and one renamed spell, as a real deployment would have.
-const assets = fs.readdirSync('dist/assets'), script = assets.find((f) => /^index-.*\.js$/.test(f)), data = assets.find((f) => /^catalog-.*\.json$/.test(f))
+// A second release with other file names and one renamed spell, as a real deployment would have. Every script and
+// the catalog get a new name, and so does each mention of them.
+const assets = fs.readdirSync('dist/assets'), renamed = assets.filter((f) => /^(?!pdf).*\.js$|^catalog-.*\.json$/.test(f)), data = renamed.find((f) => f.startsWith('catalog-'))
+const next = (f) => f.replace(/-[^.]+\./, '-second' + renamed.indexOf(f) + '.').replace(/catalog-second\d+/, 'catalog-second')
 const read = (f) => fs.readFileSync(path.join('dist', f), 'utf8')
-const second = { '/index.html': read('index.html').replace(script, 'index-second.js'), '/assets/index-second.js': read('assets/' + script).replaceAll(data, 'catalog-second.json'), '/assets/catalog-second.json': read('assets/' + data).replace('"name":"Shield"', '"name":"Shield Second Edition"') }
+const updated = (text) => renamed.reduce((t, f) => t.replaceAll(f, next(f)), text)
+const second = Object.fromEntries([['/index.html', updated(read('index.html'))], ...renamed.map((f) => ['/assets/' + next(f), f === data ? read('assets/' + f).replace('"name":"Shield"', '"name":"Shield Second Edition"') : updated(read('assets/' + f))])])
 let release = 1, broken = false
 const server = http.createServer((req, res) => {
   let name = new URL(req.url, 'http://x').pathname
   if (name === '/') name = '/index.html'
   if (broken && name.startsWith('/assets/')) return res.writeHead(503).end()
   // Files of the other release are gone, as they are after a deployment.
-  if (release === 2 && [script, data].some((f) => name.endsWith(f))) return res.writeHead(404).end()
+  if (release === 2 && renamed.some((f) => name.endsWith(f))) return res.writeHead(404).end()
   if (release === 2 && second[name]) return res.writeHead(200, { 'Content-Type': types[path.extname(name)] }).end(second[name])
   const file = path.join('dist', path.normalize(name === '/' ? '/index.html' : name))
   if (!fs.existsSync(file)) return res.writeHead(404).end()

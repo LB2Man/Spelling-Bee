@@ -205,7 +205,7 @@ export function tableFilters({people,cap,limits}){
 export function readLimits(question){
  const q=plain(question),limits=[]
  const add=(type,value=/** @type {any} */(true))=>{if(!limits.some(l=>l.type===type&&l.value===value))limits.push({type,value})}
- const no='(?:no|not|without(?: using| any| the)?|avoid(?:ing)?|non)'
+ const no='(?:no|not|without(?: using| any| the)?|nothing (?:with|that (?:uses|deals|involves))|avoid(?:ing)?|non)'
  // Spell level. "Up to" and "only have 2nd-level slots" are ceilings, "a 3rd level spell" is exact.
  const ordinal='(?:(?:spell[- ]?)?(?:level|lvl)[ -]*(\\d)|(\\d)(?:st|nd|rd|th)(?:[ -]level)?|('+Object.keys(wordNumbers).join('|')+')[ -]level)'
  const value=m=>m&&(wordNumbers[m[3]]??Number(m[1]||m[2]))

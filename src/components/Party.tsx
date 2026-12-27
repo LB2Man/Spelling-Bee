@@ -128,7 +128,7 @@ export function PartySynergy({ spells, books, close, show, ask }: { spells: Spel
                 Ask
               </button>
             </form>
-            <div className="editGrid">
+            <div className="editGrid partyFields">
               <label>
                 Question
                 <select value={goal} onChange={(e) => { setGoal(e.target.value); if (e.target.value === 'with' && !about) setAbout(rows[0].id) }}>
@@ -223,7 +223,7 @@ function MemberEditor({ start, spells, notice, save, cancel }: { start: Member; 
           <ArrowLeft size={15} /> Back to the party
         </button>
         {notice && <p role="status">{notice}</p>}
-        <div className="editGrid">
+        <div className="editGrid memberFields">
           <label>
             Name
             <input maxLength={60} value={m.profile.name} onChange={(e) => profile({ name: e.target.value })} />

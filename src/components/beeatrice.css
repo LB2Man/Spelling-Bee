@@ -1,4 +1,4 @@
-.beeLaunch,.beeChat button,.beeChat select,.beeChat textarea{background:#252321;color:#fff4ce;border:1px solid #665536;border-radius:12px;padding:9px 12px;font:inherit}
+.beeLaunch,.beeChat button,.beeChat select,.beeChat textarea{background-color:#252321;color:#fff4ce;border:1px solid #665536;border-radius:12px;padding:9px 12px;font:inherit}
 .beeLaunch,.beeChat form>button{background:#ffce43;color:#201907;font-weight:700;border-radius:24px}
 .beeLaunch{position:fixed;bottom:18px;left:16px;z-index:8;box-shadow:0 4px 18px #0007}
 .beeChat{margin:auto;background:#161513;color:#f6f0e2;padding:26px;border:1px solid #85703c;border-radius:22px;width:min(660px,95vw);max-height:90dvh;overflow:auto;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
@@ -85,3 +85,6 @@
 .beeWho{margin-bottom:12px}
 .beeSpells{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:6px 0}
 .beeChat .beeSpells button{min-height:30px;padding:0;border:0;background:none;color:#ffda75;font-weight:600;text-decoration:underline;text-decoration-color:#85703c;text-underline-offset:4px}
+.profile .note{margin-bottom:14px}
+.profileClass:not(:has(.icon)){grid-template-columns:minmax(0,1.3fr) minmax(64px,.6fr) minmax(0,1.3fr)}
+@media(max-width:630px){.profileClass:not(:has(.icon)){grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}}

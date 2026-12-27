@@ -34,9 +34,23 @@ const base = 'http://localhost:4178/'
         await box.getByRole('button', { name }).click()
       },
       check: async (label) => {
-        await page.waitForTimeout(250)
+        await box.waitFor()
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ' overflows the page')
         assert.ok(await box.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), label + ' overflows its window')
+        const crowded = await box.evaluate((d) => {
+          const shown = (e) => e.getBoundingClientRect().height > 1, found = []
+          // Blocks of a tool keep their distance, whatever order the style files load in.
+          const blocks = [...d.querySelectorAll('.editor.tool > *')].filter(shown).map((e) => [e.className || e.tagName, e.getBoundingClientRect()])
+          for (let i = 1; i < blocks.length; i++) if (blocks[i][1].top - blocks[i - 1][1].bottom < 10) found.push(blocks[i - 1][0] + ' touches ' + blocks[i][0])
+          const controls = [...d.querySelectorAll('.editor.tool :is(button, input, select, summary)')].filter((e) => shown(e) && !e.closest('.pick'))
+          for (const [i, one] of controls.entries()) for (const two of controls.slice(i + 1)) {
+            const a = one.getBoundingClientRect(), b = two.getBoundingClientRect()
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) found.push('two controls overlap: ' + one.outerHTML.slice(0, 80) + ' and ' + two.outerHTML.slice(0, 80))
+          }
+          return found
+        })
+        assert.deepEqual(crowded, [], label)
         await page.evaluate(axe)
         const found = await page.evaluate(() => window.axe.run('dialog[open]', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }))
         assert.deepEqual(found.violations.map((v) => v.id + ' ' + v.nodes[0].target), [], label)
@@ -92,6 +106,7 @@ const base = 'http://localhost:4178/'
       await click('Close')
       await page.reload()
       await tool(/Party Synergy/)
+      await box.locator('.party li').first().waitFor()
       assert.equal(await box.locator('.party li').count(), 3, 'the party is kept')
       // Something else goes to Beeatrice, without names and only once the player sends it.
       await box.getByLabel('Ask about your party').fill('Which spells suit a heist in the royal bank?')

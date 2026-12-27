@@ -16,7 +16,7 @@ Read this first when continuing the work. It records what is done, what is left 
 | 10. Combo Finder and Party Synergy | Done |
 | 11. Spell Playground | Done |
 | 12. Rules Assistant | Done |
-| 13. Full regression and documentation | Not started |
+| 13. Full regression and documentation | Done, except checks on the live site and on real phones |
 
 ## Rules for this work
 
@@ -32,17 +32,19 @@ On-device search, no AI, 27 December 2026. The tuning set is the original 175 qu
 
 | | Tuning, before | Tuning, now | Held-out, before | Held-out, now |
 |---|---|---|---|---|
-| Acceptable spell first | 38% | 73% | 22% | 71% |
-| Acceptable spell in the top three | 51% | 84% | 28% | 85% |
+| Acceptable spell first | 38% | 74% | 22% | 71% |
+| Acceptable spell in the top three | 51% | 85% | 28% | 85% |
 | No answer | 19% | 1% | 24% | 2% |
-| Stated limits kept | 96% | 98% | 90% | 100% |
+| Stated limits kept | 96% | 100% | 90% | 100% |
 | Off-topic declined | 17% | 100% | 30% | 100% |
 
 Phase 10 taught local search to suggest partners for a spell named in the question. That moved the 10 combo questions of the tuning set from 50% to 90% in the top three. The held-out set didn’t change.
 
 Read these with care. The same author wrote the held-out questions and the curated search words, so real questions will score lower. Two missed limits in the held-out set were fixed after they were seen. Off-topic questions are recognized by patterns in `topic.mjs`, checked with 44 off-topic questions and 44 creative look-alikes (`tests/eval/offtopic.mjs`): all were sorted correctly, but the same author wrote both. A question takes about 70 ms (95th percentile under 100 ms) in Node on a development machine, most of it building the index, which the browser keeps after the first question. Phones haven’t been measured.
 
-Gemini now receives up to 200 spells instead of up to 664. In the benchmark those 200 always include an acceptable spell. They hold 90% of all acceptable spells on the tuning set and 77% on the held-out set. The largest request fell from under 95 KB to under 55 KB. The live comparison is in the README, with reports `v3-mixed` and `v3-heldout`.
+Gemini now receives up to 200 spells instead of up to 664. In the benchmark those 200 always include an acceptable spell. They hold 90% of all acceptable spells on the tuning set and 77% on the held-out set. The largest request fell from under 95 KB to under 55 KB. The live comparisons are in the README, with reports `v3-mixed`, `v3-heldout` and `v3-final`.
+
+Phase 13 added 41 scenarios (`npm run eval:scenarios`), which found three mistakes: “Prepared:” in a character sheet wasn’t read as a spell list, correcting the class dropped the level, and “nothing with fire” still suggested fire. It also moved the chat and the larger tools out of the first download, which brought the first spells on a slow phone from 3.3 to 2.8 seconds.
 
 ## Decisions
 
@@ -72,10 +74,16 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 - **Quotes come from a file, never from a model.** `rules.json` is extracted from the two CC BY documents. The model returns passage numbers, and the site shows the text and page.
 - **“Not found” isn’t “not allowed”.** The free documents leave rules out. One example is the 2014 rule on stacking the same spell, and the answer says so.
 - **Rules questions stay out of conversation memory**, so “Can I cast while grappled?” doesn’t turn later suggestions into escapes.
+- **Larger parts load after the first page.** `later()` in `src/components/Later.tsx` shows a reload message if a file is gone after a release. The offline worker is told about the files only after all parts have loaded, so offline use still covers everything. The standalone HTML has its own build with everything in one file.
+- **Wishes about damage are a soft filter.** “Big damage” and “without killing them” narrow the on-device answer, but never to nothing, and Gemini reads the sentence itself.
+- **A file attached before the saved conversations are read waits for them.** Loading used to overwrite it.
+- **Tool windows space their own blocks.** Their styles start with `.editor.tool`, because the library has its own `.chips`, and the order in which style files load would otherwise decide the spacing. `tests/tools-browser.cjs` fails when blocks touch or controls overlap.
 - **The area map has no turns, health or movement.** That keeps it out of combat tracking.
 
 ## Next steps
 
-1. After the first deployment, ask one question on the real site. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
-2. Phase 13: full regression, a benchmark of 300 or more questions, speed and documentation.
-3. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.
+1. Publish the new Firestore rules, then the site. Follow [campaigns](campaigns.md#turn-it-on). Phases 7 to 13 are pull requests 8 to 14, each built on the one before. Merge them in that order with merge commits, not squashed, and add `[skip netlify]` to all but the last, so that only one production deploy is used.
+2. Check the live site: one Gemini question, a follow-up, a rules question, an uploaded document, the filters, a comparison and an existing spellbook. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
+3. Try a DM request and an invitation with real accounts. The tests use the emulator and a simulated sign-in service, so confirmation emails are untested.
+4. Try Safari and a real iPhone.
+5. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.

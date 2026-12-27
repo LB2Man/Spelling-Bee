@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import tuning from './eval/cases.mjs'
 import heldout from './eval/heldout.mjs'
 import { broken, campaign, score } from './eval/score.mjs'
+import { scenarios } from './eval/scenarios.mjs'
 const { spells } = JSON.parse(readFileSync('src/data/catalog.json'))
 
 const cases = [...tuning, ...heldout]
@@ -31,4 +32,13 @@ test('scoring catches invented spells and broken rules', () => {
   assert.equal(row.invented, 1)
   assert.deepEqual(row.broke, ['fireball breaks notDamage'])
   assert.deepEqual(broken(spells.find((s) => s.id === 'chromatic-orb'), c.must), [])
+})
+test('documents, campaigns, conversations, outages and injected orders behave as described', async () => {
+  assert.ok(scenarios.length >= 40)
+  const wrong = []
+  for (const [group, name, run] of scenarios) {
+    const result = await run()
+    if (result !== true) wrong.push(group + ': ' + name + ' (' + result + ')')
+  }
+  assert.deepEqual(wrong, [])
 })

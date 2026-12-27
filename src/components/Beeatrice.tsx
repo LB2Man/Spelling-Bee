@@ -1,41 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Copy, FileText, Paperclip, Pencil, Plus, RotateCcw, Trash2, UserRound, X } from 'lucide-react'
-import type { Spell, Book, Filters } from '../types'
-import { STORY, askServer, explain, isPersonal, recommend } from '../utils/assistant.mjs'
+import type { Spell, Book } from '../types'
+import { STORY, askServer, isPersonal, recommend } from '../utils/assistant.mjs'
 import { recall, remembered, wantsOthers } from '../utils/conversation.mjs'
 import { blank, caster as casterOf, normalize, story as storyOf, summary, type Character } from '../utils/character.mjs'
 import { extract } from '../utils/sheet.mjs'
-import { clip, passages, type Doc } from '../utils/documents.mjs'
+import { clip, passages, suiting, type Doc } from '../utils/documents.mjs'
 import { ReadError, readDocument } from '../services/readFile'
 import { all, remove, save as store } from '../services/storage'
 import { rulebook } from '../services/rulebook'
 import { documentName, type RulesAnswer } from '../utils/rules.mjs'
 import { Ruling } from './Ruling'
 import { CharacterEditor, DocumentEditor } from './Profile'
+import { history, mirror, type Turn } from './BeeResults'
+import { explain } from '../utils/failures.mjs'
 import './beeatrice.css'
 
-/** One question and its answer. The spells themselves are shown in the library table. */
-export type Turn = {
-  question: string
-  ids: string[]
-  note: string
-  he: boolean
-  at?: number
-  reasons?: string[]
-  /** How a spell could look for this character. Appearance only, never rules. */
-  links?: (string | undefined)[]
-  /** The passages the answer could draw on, such as "lore.pdf, page 2". */
-  read?: string[]
-  message?: string
-  failure?: string
-  table?: Filters
-  /** An answer about how the rules work. Its `ids` are the spells it is about. */
-  rules?: RulesAnswer
-  /** A search from before conversations existed. It gives later questions no context. */
-  alone?: boolean
-  /** The campaign it was asked in. Answers can quote its private spells, so they show only there. */
-  campaign?: string
-}
 type Conversation = {
   campaign?: string
   id: string
@@ -52,13 +32,10 @@ type Conversation = {
   /** The player allowed short passages of their own text to be sent with questions. */
   share: boolean
 }
-/** Longer lists stay out of the address, which has a practical length limit. */
-export const MAX_PICKS = 60
 const MAX_TURNS = 40,
   MAX_CONVERSATIONS = 50,
   MAX_DOCS = 5,
   MAX_QUESTION = 600
-const key = 'bee:finder:v1'
 const pref = (name: string, value?: string) => {
   try {
     if (value === undefined) return localStorage.getItem('bee:' + name) || ''
@@ -67,30 +44,6 @@ const pref = (name: string, value?: string) => {
     /* The choice still applies until the page closes. */
   }
   return value || ''
-}
-/** The latest answers, readable at once after a reload. Full conversations are in the browser's database. */
-export function history(campaign = ''): Turn[] {
-  return mirrored().filter((t) => (t.campaign || '') === campaign)
-}
-function mirrored(): Turn[] {
-  try {
-    const rows = JSON.parse(localStorage.getItem(key) || '[]')
-    return Array.isArray(rows)
-      ? rows
-          .filter((t) => t && typeof t.question === 'string' && typeof t.note === 'string' && Array.isArray(t.ids))
-      : []
-  } catch {
-    return []
-  }
-}
-function mirror(own: Turn[], campaign: string) {
-  try {
-    const turns = [...own.slice(0, 8), ...mirrored().filter((t) => (t.campaign || '') !== campaign)].slice(0, 24)
-    if (turns.length) localStorage.setItem(key, JSON.stringify(turns))
-    else localStorage.removeItem(key)
-  } catch {
-    /* Answers still show without it. */
-  }
 }
 const said = (r: RulesAnswer) => {
   const part = r.parts[r.edition]
@@ -113,7 +66,7 @@ const followUpsHe = ['בלי ריכוז', 'משהו ברמה נמוכה יותר
 // Questions that could be about the rules even though they were answered with spells.
 const maybeRules = /^\W*(?:can|could|does|do|did|is|are|am|will|would|if|when|how|why|האם|מותר|אפשר)(?=\s)[^?]*\?/i
 
-export function Beeatrice({ spells, books, book, show, failed, control, addBook, campaign, house }: {
+export function Beeatrice({ spells, books, book, show, failed, control, early, addBook, campaign, house }: {
   spells: Spell[]
   books: Book[]
   book?: Book
@@ -122,6 +75,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   failed: boolean
   /** Lets the results bar reopen the chat with a question to edit. */
   control: RefObject<(question?: string, rules?: boolean) => void>
+  /** What the player already asked while this part was loading. */
+  early: () => [question?: string, rules?: boolean] | null
   /** Saves spells found in a character sheet as a spellbook. Returns its ID, or nothing if it wasn't saved. */
   addBook: (name: string, ids: string[]) => string | undefined
   /** The campaign being played, or nothing for the standard library. */
@@ -134,6 +89,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   const file = useRef<HTMLInputElement>(null)
   const pressedOutside = useRef(false)
   const work = useRef<AbortController | null>(null)
+  /** A file or pasted text that came before the saved conversations were read. */
+  const waiting = useRef<File | Doc | null>(null)
   const [talks, setTalks] = useState<Conversation[]>([])
   const [current, setCurrent] = useState<Conversation>(() => fresh('', campaign))
   const [characters, setCharacters] = useState<Character[]>([])
@@ -173,6 +130,13 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
     })
   }, [])
 
+  useEffect(() => {
+    const early = waiting.current
+    if (!ready || !early) return
+    waiting.current = null
+    void (early instanceof File ? read(early) : attach(early))
+  }, [ready])
+
   const character = characters.find((c) => c.id === current.character)
   const linked = books.find((b) => b.id === character?.bookId) || book
   const files = docs.filter((d) => current.docs.includes(d.id))
@@ -192,6 +156,10 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   useEffect(() => {
     control.current = open
   })
+  useEffect(() => {
+    const asked = early()
+    if (asked) open(...asked)
+  }, [])
   function put(next: Conversation) {
     setCurrent(next)
     pref('conversation', next.id)
@@ -239,7 +207,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
     setNotice('')
     const own = [...files]
     if (character && storyOf(character)) own.push({ id: '', name: (character.name || 'Character') + '’s profile', kind: 'text', added: 0, pages: [{ page: 0, text: storyOf(character) }] })
-    const story = own.flatMap((d) => d.pages.map((p) => p.text)).join('\n').slice(0, 12000)
+    const story = suiting(own, question)
     // Only passages that suit the question leave the device, and only after the player agreed.
     const sent: { doc: string; page: number; text: string }[] = useAI && current.share && own.length && (files.length || isPersonal(question)) ? passages(own, question) : []
     const share = sent.map((p) => p.text).join('\n…\n').slice(0, STORY)
@@ -299,6 +267,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   }
 
   async function attach(doc: Doc) {
+    if (!ready) return void (waiting.current = doc)
     setDocs((d) => [...d, doc])
     void store('documents', doc).then(keep)
     // Permission covers what was there when it was given, so new text asks again.
@@ -307,6 +276,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
   }
   async function read(picked?: File) {
     if (!picked || work.current) return
+    if (!ready) return void (waiting.current = picked)
     if (files.length >= MAX_DOCS) return setNotice('A conversation can hold ' + MAX_DOCS + ' documents. Remove one first.')
     const controller = (work.current = new AbortController())
     setNotice('')
@@ -746,35 +716,5 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook,
         />
       )}
     </>
-  )
-}
-
-/** Sits above the filters while the table shows an answer. */
-export function BeeResults({ turn, refine, close }: { turn: Turn; refine: () => void; close: () => void }) {
-  const { question, note, he, message, failure } = turn
-  return (
-    <section className="beeResults" id="beeResults" tabIndex={-1} aria-label="Beeatrice’s answer">
-      <div>
-        <strong dir="auto">🐝 {question || 'Spells picked by Beeatrice'}</strong>
-        {note && <small>{note}</small>}
-        {failure && (
-          <p className="beeNotice" dir={he ? 'rtl' : undefined}>
-            {explain(failure, he)}{' '}
-            {he
-              ? 'בינתיים, אלה התאמות פשוטות יותר מהספרייה, בלי AI.'
-              : 'These are simpler matches from the library, without AI.'}
-          </p>
-        )}
-        {message && <p dir="auto">{message}</p>}
-      </div>
-      <div className="beeTurn">
-        <button className="btn" onClick={refine}>
-          {question ? 'Refine search' : 'Ask Beeatrice'}
-        </button>
-        <button className="btn" onClick={close}>
-          Close results
-        </button>
-      </div>
-    </section>
   )
 }

@@ -52,7 +52,9 @@ export function listen(/** @type {Memory} */memory,question,spells){
  const lifts=lifted(q)
  const followUp=!!had&&(continues.test(question)||!!reset||lifts.size>0||own.length<2&&!listing.test(question))
  // Who is casting. A level on its own corrects the character already known.
- if(read.characters.length){next.characters=read.characters.map(c=>c.level?c:{...c,level:read.level??memory.characters.find(m=>m.class===c.class)?.level});next.level=read.level}
+ // "Sorry, I meant sorcerer" corrects the class of the same character, so the level stays.
+ const corrected=followUp&&memory.characters.length===1&&read.characters.length===1&&/\b(?:meant|sorry|correction|i mean|not an? \w+)\b|התכוונתי|סליחה/.test(q)?memory.characters[0].level:undefined
+ if(read.characters.length){next.characters=read.characters.map(c=>c.level?c:{...c,level:read.level??memory.characters.find(m=>m.class===c.class)?.level??corrected});next.level=read.level??corrected}
  else{
    const level=read.level??Number(q.match(/\b(?:meant|make (?:it|that|me)|now|say) (?:to say )?(?:a )?(?:level|lvl) ?(\d{1,2})\b(?! spells?)/)?.[1]||q.match(/^\s*(?:אני )?(?:עכשיו )?(?:ב?רמה|ב?דרגה) (\d{1,2})(?!\d)/)?.[1]||NaN)
    if(level>=1&&level<=20){

@@ -19,7 +19,7 @@ import { NOT, filterGroups, flags, levels, options, sorts, writePref } from '../
 import type { Pref, Mode } from '../types'
 import { School } from './Icons'
 import { Dialog } from './Common'
-import { MAX_PICKS } from './Beeatrice'
+import { MAX_PICKS } from './BeeResults'
 
 const write = (f: Pref['filters'], k: string, values: string[]) => {
   const next = { ...f, [k]: values }

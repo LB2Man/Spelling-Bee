@@ -38,7 +38,11 @@ function pdf(lines) {
     return fs.existsSync(file) ? route.fulfill({ path: file, ...(file.endsWith('.mjs') && { contentType: 'text/javascript' }) }) : route.fulfill({ status: 404 })
   })
   const chat = page.locator('.beeChat'), bar = page.locator('.beeResults'), memory = page.locator('.beeMemory')
-  const open = async () => { if (!(await chat.isVisible())) await page.locator('.beeLaunch').click() }
+  const open = async () => {
+    if (!(await chat.isVisible())) await page.locator('.beeLaunch').click()
+    // Right after a reload the button answers before the chat has loaded.
+    await chat.waitFor()
+  }
   const ask = async (question) => {
     await open()
     await chat.getByLabel('Your question').fill(question)

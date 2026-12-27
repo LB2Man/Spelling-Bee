@@ -1,18 +1,8 @@
-.playground .fields {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  align-items: end;
+.editor.tool .fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.playground .fields label:first-child {
-  grid-column: auto;
-}
-.playground .fields label:has(.pick) {
+.editor.tool .fields label:has(.pick) {
   grid-column: span 2;
-}
-.playground .fields :is(input, select) {
-  height: 46px;
-}
-.playground .chips {
-  margin-top: 14px;
 }
 .playground ul {
   padding-left: 20px;
@@ -24,9 +14,8 @@
   background: #181817;
   padding: 14px 16px;
 }
-.editor .results .expected {
+.editor.tool .results .expected {
   color: #dedbd5;
-  margin: 0 0 12px;
 }
 .results .expected strong {
   color: #fff;
@@ -36,7 +25,7 @@
 }
 .results dl {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 12px;
   border: 0;
   padding: 0;
@@ -65,7 +54,7 @@
   border: 1px solid #3d3a33;
   border-radius: 12px;
   background: #181817;
-  padding: 14px 14px 6px;
+  padding: 14px 16px 0;
 }
 .chart figcaption {
   font-weight: 600;
@@ -173,7 +162,6 @@
 .playground .versus {
   list-style: none;
   padding: 0;
-  margin: 8px 0;
 }
 .versus li {
   display: flex;
@@ -192,14 +180,9 @@
 .versus .icon {
   margin-left: auto;
 }
-.areaMap > * + * {
-  margin-top: 12px;
-}
 .map {
   display: block;
   width: 100%;
-  max-width: 720px;
-  margin-inline: auto;
   background: #121212;
   border-radius: 8px;
   touch-action: none;
@@ -253,4 +236,18 @@
 }
 .areaMap details ul {
   margin-top: 10px;
+}
+@media (max-width: 630px) {
+  .editor.tool .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .editor.tool .fields label:not(:has(.pick)) {
+    grid-column: auto;
+  }
+  /* The last field fills its row when it would stand alone. */
+  .editor.tool .fields label:has(.pick),
+  .editor.tool .fields:has(.pick) label:last-child:nth-child(even),
+  .editor.tool .fields:not(:has(.pick)) label:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }

@@ -42,10 +42,21 @@ export function find(spells,question,max=9,selected='',exclude=/** @type {string
  const {eligible,caster,cap,limits}=readRequest(spells,question,{caster:selected,max,exclude,focus})
  return {caster,cap,noFocus:limits.some(l=>l.type==='noConcentration'),hits:closest(spells,eligible,question,count,context)}
 }
+// "I want big damage" rules out spells that deal none, and "without killing them" those that do. Only the on-device
+// answer uses this: the AI reads the sentence itself.
+const hurts=/\b(?:big|huge|steady|more|most|high|heavy|massive|good|reliable|some|deals?|does|do|dealing|lots? of|max(?:imum)?) (?:\w+ ){0,2}damage\b|הרבה נזק|נזק (?:גדול|גבוה|רציני)/,shields=/\b(?:reduce|avoid|prevent|absorb|resist|take|takes|taking|less|no|without|against|half) (?:\w+ ){0,3}damage\b/
+const gentle=/\b(?:without (?:actually )?(?:killing|hurting|harming)|(?:don't|do not|not) (?:want to )?(?:kill|hurt|harm)|non-?lethal(?:ly)?|(?:take|capture) \w+ alive)\b|בלי להרוג/
+function fitting(spells,question){
+ const q=question.toLowerCase().replace(/[’‘]/g,"'")
+ const kept=gentle.test(q)?spells.filter(s=>!s.damage):hurts.test(q)&&!shields.test(q)?spells.filter(s=>s.damage):spells
+ return kept.length?kept:spells
+}
 /** IDs of the closest matches, or none when the question isn't about anything the catalog knows. */
 export function closest(spells,eligible,question,count,context='',suits=/** @type {Map<string,number>|undefined} */(undefined)){
+ const few=eligible.length<spells.length
+ eligible=fitting(eligible,question)
  let {seen,hits}=rank(spells,eligible,question,context,suits)
- const known=eligible.length<spells.length
+ const known=few
  // A character without a stated goal still gets a varied start.
  if(!hits.length&&known)hits=rank(spells,eligible,'protect escape crowd damage').hits
  return !hits.length||seen<FAMILIAR&&!known&&!suits?[]:hits.filter(h=>h.score>=hits[0].score*CLOSE).slice(0,count).map(h=>h.s.id)

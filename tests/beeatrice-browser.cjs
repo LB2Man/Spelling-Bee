@@ -166,6 +166,17 @@ const base = 'http://localhost:4176/'
     await openChat()
     await page.getByRole('button', { name: 'Clear history' }).click()
     assert.equal(await page.locator('.beeChat article').count(), 0)
+
+    // A file attached while the saved conversations are still being read isn't lost.
+    await page.addInitScript(() => {
+      const setter = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'oncomplete')
+      Object.defineProperty(IDBTransaction.prototype, 'oncomplete', { ...setter, set(done) { setter.set.call(this, (e) => setTimeout(() => done.call(this, e), 1000)) } })
+    })
+    await page.goto(base)
+    await openChat()
+    await chat.locator('input[type=file]').setInputFiles({ name: 'early.txt', mimeType: 'text/plain', buffer: Buffer.from('Born on a storm-tossed ship.') })
+    await page.waitForTimeout(1500)
+    await chat.getByRole('button', { name: 'early.txt', exact: true }).waitFor()
     assert.deepEqual(errors, [])
     console.log('Beeatrice chat checks passed.')
   } catch (error) {

@@ -99,7 +99,8 @@ const base = 'http://localhost:4177/'
         return page.locator('main').innerText()
       },
       snap: async (label) => {
-        await page.waitForTimeout(250)
+        await page.locator('dialog[open]').waitFor()
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
         await page.evaluate(axe)
         const found = await page.evaluate(() => window.axe.run('dialog[open]', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }))
         assert.deepEqual(found.violations.map((v) => v.id + ' ' + v.nodes[0].target), [], label)

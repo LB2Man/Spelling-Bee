@@ -6,7 +6,7 @@ Spelling Bee helps D&D players find spells during a session, build personal spel
 
 ## What’s new
 
-Version 3.0 is in progress. The [progress document](docs/progress.md) lists what is done, what is left and the measurements.
+Version 3.0, December 2026. The [progress document](docs/progress.md) records the decisions and measurements behind it.
 
 - **Conversations.** Beeatrice remembers your character, limits and topic. You can start, rename and delete conversations, stop a search, and remove anything she remembers.
 - **Characters and documents.** Create a character by hand or from a PDF, Word, Markdown or text file. She can suggest spells that fit a backstory.
@@ -17,7 +17,7 @@ Version 3.0 is in progress. The [progress document](docs/progress.md) lists what
 - **Spell editor.** DMs can save drafts, preview, compare with the original, duplicate a spell and bring back earlier versions. The editor points out where the text and the filter details disagree.
 - **Tools.** The Combo Finder shows which spells work together. Party Synergy does the same for your whole group and points out what it can’t do. The Spell Playground calculates expected damage and shows areas on a grid.
 - **Rules Assistant.** Ask Beeatrice how a rule works and get a short answer with the exact text, its page and both editions.
-- **Offline.** Install the site and keep browsing without a connection.
+- **Offline and faster.** Install the site and keep browsing without a connection. The first page downloads a third less code than before the larger tools were split off.
 
 ## Find a spell
 
@@ -89,6 +89,46 @@ npm run dev
 
 Open the address printed in the terminal. Reload after a rebuild. Run `npm run build` for the production bundle or `npm run offline` for standalone HTML. The plain local server and standalone HTML support local search. Test the Gemini integration on a Netlify preview.
 
+## How it is built
+
+The site is a React and TypeScript page with one small server function for the AI. Everything that can run in the browser does, which keeps it free, private and usable offline.
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[Library and tools] --> Cat[Spell catalog]
+    Bee[Beeatrice] --> Cat
+    Bee --> Store[(Books, conversations, documents)]
+    UI --> Store
+    SW[Offline worker] -- saved copy --> UI
+  end
+  Bee -- question and allowed spells --> Fn[Netlify Function]
+  Fn --> G[Gemini free tier]
+  FS[(Firestore)] -- DM changes --> Cat
+  FS --- Rules{{Security rules}}
+```
+
+| Part | Where | Job |
+|---|---|---|
+| Pages and windows | `src/pages`, `src/components` | What players and DMs see. The chat, the tools and the campaign windows load after the first page |
+| Logic | `src/utils` | Search, limits, memory, documents, combinations, damage, areas and rules. Plain modules, shared by the site, the function and the tests |
+| Data | `src/data` | The spells and the rules passages |
+| AI function | `netlify/functions/beeatrice.mjs` | The only place that knows the Gemini key. Checks requests and answers |
+| Permissions | `firestore.rules` | Who can read and write what |
+| Offline worker | `public/sw.js` | Keeps the last version that loaded completely |
+
+### Why it is built this way
+
+| Decision | Gain | Cost |
+|---|---|---|
+| Code applies the limits, and Gemini only chooses among spells that pass | A model can’t suggest a spell your character isn’t able to use | Unusual ways of stating a limit are missed until a pattern covers them |
+| Word search with curated everyday words instead of embeddings | No download, works offline, every ranking can be explained | Someone has to maintain the words. An embedding model added 2 to 5 points but at least 7.5 MB |
+| One Gemini request per question, checked by code | Faster and cheaper than letting a second model review the answer | The check knows common wording only |
+| Memory is computed from earlier questions, not written by a model | Short, visible, and the player can remove any part | It doesn’t remember details it has no label for |
+| Documents are searched on the device | Private text stays private by default | Matching by words misses some ideas a model would catch |
+| Permissions live in Firestore’s rules, without a server | Free, and a changed page can’t get around them | Rules are hard to read, so every one is tried on the emulator as a visitor, a player, two DMs and the owner |
+| Combinations, damage and common rulings are written and calculated, not generated | Same answer every time, offline, can be tested | They cover only what someone wrote down |
+
 ## How Beeatrice works
 
 ```mermaid
@@ -110,12 +150,28 @@ flowchart LR
 2. **Filter the spells.** Code keeps only spells from the active campaign catalog, DM changes included, that your character can use and that pass every limit. It then ranks them with BM25 word search and curated everyday words. (`src/utils/finder.mjs`, `src/utils/search.mjs`)
 3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and up to 160 more with one line each. Gemini picks up to four, quotes the entry behind each reason, and may name up to 12 further matches, which appear without a reason. (`netlify/functions/beeatrice.mjs`)
 4. **Check the answer.** Picks must come from the filtered list. Numbers, damage types, conditions and effects that the spell’s entry doesn’t support are rejected, and the catalog’s words are shown instead. A limit suggested by Gemini counts only if it quotes your question. (`src/utils/claims.mjs`)
-
 5. **Show the table.** The app sets the matching library filters and adds the **Beeatrice’s picks** tag when they don’t give exactly the same spells. (`src/pages/App.tsx`)
 
 Questions that name one spell or ask for a list skip Gemini.
 
-**Rules questions take another path.** `src/utils/rules.mjs` recognizes them and holds the written answers. `src/data/rules.json` has 437 passages taken word for word from both documents, with their pages. `scripts/build-rules.mjs` rebuilds it from the PDF files. Quotes are always cut from that file, so neither a written answer nor Gemini can make up a citation, and a test checks every one. A Gemini explanation is dropped if it names no passage or contains a number that isn’t in the passages or the question. House rules are matched on the device and never sent.
+**Memory.** Each question is folded into a short state: character, limits and a topic of up to 200 characters. “No, a sorcerer” replaces the class and keeps the level. “Forget the ice” removes a topic. The labels under **Remembering** are that state, and it is all Gemini sees of earlier messages. (`src/utils/conversation.mjs`)
+
+**Documents.** A file is split into passages with their page numbers. For each question the browser scores the passages by shared words, taking everyday meaning into account, and uses the best ones, up to 1,800 characters if you agreed to send them. Long backstories are read the same way, so a detail on the last page still counts. Passages are sent marked as untrusted text. Beeatrice has no way to change settings or permissions, so an instruction hidden in a document has nothing to act on. (`src/utils/documents.mjs`)
+
+**Rules questions take another path.**
+
+```mermaid
+flowchart LR
+  Q[Rules question] --> W{Written answer?}
+  W -- yes --> A[Ruling with quotes and pages]
+  W -- no --> P[Search 437 passages]
+  P -- AI off --> A
+  P -- AI on --> G[Gemini explains]
+  G --> K[Check passages and numbers]
+  K --> A
+```
+
+`src/utils/rules.mjs` recognizes them and holds the written answers. `src/data/rules.json` has 437 passages taken word for word from both documents, with their pages. `scripts/build-rules.mjs` rebuilds it from the PDF files. Quotes are always cut from that file, so neither a written answer nor Gemini can make up a citation, and a test checks every one. A Gemini explanation is dropped if it names no passage or contains a number that isn’t in the passages or the question. House rules are matched on the device and never sent.
 
 | Role | What runs | When |
 |---|---|---|
@@ -128,7 +184,7 @@ A rejected API key goes straight to the local fallback, because both models use 
 ### Known limits
 
 - The explanation check knows common wording. It can miss an unusually phrased false claim, and it sometimes replaces a correct sentence.
-- Local matching is weaker at vague questions and combinations. It puts an acceptable spell in the top three for 81% of the original question set and 85% of a newer one, both written by the maintainers.
+- Local matching is weaker at vague questions and combinations. It puts an acceptable spell in the top three for 85% of both question sets, which the maintainers wrote themselves.
 - Further matches after the explained picks have no reason. Code checks that your character can use them and that they pass your limits, but not how well they fit.
 - Code recognizes common off-topic questions before asking the AI. An unusual one can still get spells.
 - A few answers take 7 to 11 seconds when Gemini stalls.
@@ -144,11 +200,12 @@ Google offers both models free of charge. Use a key from a Google project withou
 
 ## Measure Beeatrice
 
-`tests/eval/cases.mjs` holds 175 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow. `tests/eval/heldout.mjs` holds 119 more, written before the search was changed. Two missed limits found there have since been fixed, so it is no longer fully unseen. `tests/eval/offtopic.mjs` holds 88 off-topic questions and creative look-alikes.
+`tests/eval/cases.mjs` holds 175 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow. `tests/eval/heldout.mjs` holds 119 more, written before the search was changed. Two missed limits found there have since been fixed, so it is no longer fully unseen. `tests/eval/offtopic.mjs` holds 88 off-topic questions and creative look-alikes, and `tests/eval/rules-questions.mjs` holds 52 rules questions. `tests/eval/scenarios.mjs` adds 41 situations with several steps: long documents, conversations, separate campaigns, homebrew, parties, AI outages and hidden instructions. That makes 475 in all.
 
 ```sh
 npm run eval                        # on-device search only, free and repeatable
 npm run eval -- --set=heldout       # the held-out questions
+npm run eval:scenarios              # the 41 situations, without AI
 npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quota
 ```
 
@@ -166,21 +223,43 @@ Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fr
 
 The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters.
 
-Live comparison on 27 December 2026, on the 60 `--mixed` questions both versions were asked:
+Live comparison on 27 December 2026, on the same 60 `--mixed` questions:
 
-| | Before 3.0 | 3.0 |
-|---|---|---|
-| Every limit kept | 100% | 100% |
-| Acceptable spell first | 88% | 91% |
-| Acceptable spell in the top three | 98% | 97% |
-| Input tokens | 695,000 | 468,000 |
-| Median request size | 49 KB | 30 KB |
-| Time per question, median | 2.0 s | 2.2 s |
-| Time per question, 95th percentile | 7.2 s | 9.5 s |
+| | Before 3.0 | First 3.0 release | Now |
+|---|---|---|---|
+| Every limit kept | 100% | 100% | 100% |
+| Invented spells | 0 | 0 | 0 |
+| Acceptable spell first | 88% | 91% | 93% |
+| Acceptable spell in the top three | 98% | 97% | 98% |
+| Input tokens | 695,000 | 468,000 | 460,000 |
+| Time per question, median | 2.0 s | 2.2 s | 2.1 s |
+| Time per question, 95th percentile | 7.2 s | 9.5 s | 8.3 s |
 
-The accuracy differences are one or two questions. The slow answers come from the first model stalling for six seconds, which happened seven times in the new run. On 20 held-out questions 3.0 kept every limit, with an acceptable spell first for 89% and in the top three for 95%. Reports are in `tests/eval/results`.
+The accuracy differences are one to three questions, too few to prove a gain. The drop in tokens is real. Slow answers come from the first model stalling for six seconds, which happened four times in the last run. Once both models failed and the local fallback answered. The check replaced 10 of 208 reasons with the catalog’s own words. On 20 held-out questions the first 3.0 release kept every limit, with an acceptable spell first for 89% and in the top three for 95%.
+
+Without AI, on the device:
+
+| | 175 questions, before 3.0 | Now | 119 held-out questions, before 3.0 | Now |
+|---|---|---|---|---|
+| Every limit kept | 96% | 100% | 90% | 100% |
+| Acceptable spell first | 38% | 74% | 22% | 71% |
+| Acceptable spell in the top three | 51% | 85% | 28% | 85% |
+
+All 41 scenarios pass now. On the first run 36 did. Three of the five failures were real mistakes, since fixed, and two were errors in the scenarios. Reports of the live runs are in `tests/eval/results`.
 
 These runs call the function’s code directly with the real Gemini service. They don’t cover Netlify’s hosting of it.
+
+### Speed
+
+Measured in Chromium slowed down to a cheap phone on a 1.6 Mbit/s connection, median of five visits:
+
+| | Everything in one file | Tools loaded later |
+|---|---|---|
+| Code for the first page, compressed | 225 KB | 146 KB |
+| Until the first spells show | 3.3 s | 2.8 s |
+| First local question | 0.8 s | 0.7 s |
+
+Real phones haven’t been measured.
 
 ## Test changes
 
@@ -191,7 +270,7 @@ npm run build          # type check and production bundle
 npm run test:browser   # browser checks after a build, needs Playwright and Chrome
 ```
 
-GitHub runs the tests, the permission tests, the build, the on-device benchmark and a dependency audit on every pull request and on `main`. It never calls Gemini. The browser checks are run by hand.
+GitHub runs the tests, the permission tests, the build, the on-device benchmark and a dependency audit on every pull request and on `main`. It never calls Gemini. The 11 browser checks are run by hand. They cover the library, the chat, conversations and documents, privacy, campaigns, the editor, the tools, rules, offline use, accessibility and eight phone and tablet sizes, all in Chromium. Safari and real phones aren’t covered.
 
 ## Deploy with Netlify
 
@@ -209,7 +288,18 @@ The editor has four views: **Edit**, **Preview** as players see it, **Changes** 
 
 ### Private campaigns
 
-Open **Campaigns** at the top of the page. A campaign has its own versions of spells and its own homebrew, seen only by its players. DMs ask for access and the site owner approves each one. Players join with an invitation link and can switch back to the standard library at any time. Beeatrice always recommends from the campaign that is open. [How campaigns work](docs/campaigns.md) covers roles, setup, privacy and free limits.
+Open **Campaigns** at the top of the page. A campaign has its own versions of spells and its own homebrew, seen only by its players. DMs ask for access and the site owner approves each one. Players join with an invitation link and can switch back to the standard library at any time. Beeatrice always recommends from the campaign that is open.
+
+```mermaid
+flowchart LR
+  P[Person with confirmed email] -- request --> R[(dmRequests)]
+  R --> O[Site owner] -- approves --> D[(dms)]
+  D -- allows --> C[(campaign: spells, house rules)]
+  I[Invitation, 7 days] --> M[(members)]
+  M -- read only --> C
+```
+
+Google checks every read and write against [firestore.rules](firestore.rules). Only the owner can write the list of DMs, so nobody can approve themselves, and a player of one campaign can’t read another. Hidden buttons are a convenience, not the protection. [How campaigns work](docs/campaigns.md) covers roles, setup, privacy and free limits.
 
 ### Hosting your own site
 

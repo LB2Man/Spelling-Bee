@@ -142,7 +142,7 @@ export function ComboFinder({ spells, start, close, show, ask }: { spells: Spell
   return (
     <Dialog title="Combo Finder" wide close={close}>
       <div className="editor tool">
-        <div className="editGrid">
+        <div className="editGrid comboFields">
           <SpellPicker id="comboSpells" label="Spell" spells={spells} value={spell} pick={(id) => { setSpell(id); setMax(Math.max(max, spells.find((s) => s.id === id)?.level || 0)); more(8) }} />
           <label>
             Your class
@@ -161,6 +161,14 @@ export function ComboFinder({ spells, start, close, show, ask }: { spells: Spell
               ))}
             </select>
           </label>
+          <label>
+            Casters
+            <select value={casters} onChange={(e) => { setCasters(+e.target.value as 0 | 1 | 2); more(8) }}>
+              <option value={0}>Alone or together</option>
+              <option value={1}>Alone</option>
+              <option value={2}>With another caster</option>
+            </select>
+          </label>
         </div>
         <div className="chips" role="group" aria-label="Kind of combination">
           {['', ...kinds].map((k) => (
@@ -168,11 +176,6 @@ export function ComboFinder({ spells, start, close, show, ask }: { spells: Spell
               {k || 'All'}
             </button>
           ))}
-          <select aria-label="Number of casters" value={casters} onChange={(e) => { setCasters(+e.target.value as 0 | 1 | 2); more(8) }}>
-            <option value={0}>Alone or together</option>
-            <option value={1}>Alone</option>
-            <option value={2}>With another caster</option>
-          </select>
         </div>
         <p className="hint" role="status">
           {total ? total + (total === 1 ? ' combination' : ' combinations') + '. Checked against concentration, casting time and duration.' : chosen ? 'No rule here pairs ' + chosen.name + ' with another spell like that. Other ideas may still work at your table.' : 'Nothing fits. Try a higher level or another kind.'}
