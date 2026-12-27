@@ -123,10 +123,13 @@ export function wordScores(spells,question,extra=''){
  const plain=goalText(text)
  const main=tokens(plain),slang=tokens(phrases.filter(([pattern])=>text.search(pattern)>=0).map(p=>p[1]).join(' ')),hebrewWords=tokens(fromHebrew(question)),more=tokens(extra)
  const terms=new Map()
+ // Slang the word list explains, such as "nope out", is not an unknown word.
+ const explained=new Set(phrases.flatMap(([pattern])=>text.match(pattern)||[]).flatMap(tokens))
  let known=0,total=0
  for(const [list,weight] of /** @type {[string[],number][]} */([[main,1],[hebrewWords,1],[slang,SLANG],[more,main.length+hebrewWords.length?EARLIER:1]]))for(const raw of list){
    const t=nearest(index,raw)
-   if(weight===1)total+=t?idf(index,t):6
+   if(weight===1&&(t||!explained.has(raw)))total+=t?idf(index,t):6
+   else if(weight===1){known+=3;total+=3}
    if(!t)continue
    if(weight===1)known+=idf(index,t)
    terms.set(t,Math.max(terms.get(t)||0,weight))

@@ -11,6 +11,7 @@
     "preview": "vite preview --configLoader native",
     "test:browser": "node tests/browser.cjs && node tests/beeatrice-browser.cjs && node tests/profile-browser.cjs && node tests/privacy-browser.cjs && node tests/phones-browser.cjs && node tests/access-browser.cjs && node tests/campaigns-browser.cjs && node tests/tools-browser.cjs && node tests/rules-browser.cjs && node tests/offline-browser.cjs",
     "eval": "node scripts/build-data.mjs && node tests/eval/run.mjs",
+    "eval:scenarios": "node scripts/build-data.mjs && node tests/eval/run-scenarios.mjs",
     "eval:live": "node scripts/build-data.mjs && node tests/eval/run.mjs --live",
     "offline": "npm run build && node scripts/offline.mjs"
   },

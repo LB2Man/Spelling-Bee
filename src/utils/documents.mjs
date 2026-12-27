@@ -52,6 +52,29 @@ export function passages(docs,question,count=3){
  return hits.length?hits:docs.map(d=>chunk(d)[0]).filter(Boolean).slice(0,count)
 }
 
+/**
+ * The part of the player's own text that suggestions can draw on. Short texts count as a whole. Of a long one, the
+ * passages about the character and the question come first, wherever they stand.
+ */
+export function suiting(docs,question,most=12000){
+ const all=docs.flatMap(d=>d.pages.map(p=>p.text)).join('\n')
+ if(all.length<=most)return all
+ const rows=docs.flatMap(d=>chunk(d)),about=new Set(words(question))
+ // Sentences that repeat through a journal say little about the character. First-person ones say more.
+ const df=new Map(),sets=rows.map(p=>new Set(words(p.text)))
+ for(const s of sets)for(const w of s)df.set(w,(df.get(w)||0)+1)
+ const scored=rows.map((p,i)=>{
+   const own=(p.text.match(/\b(?:I|me|my|myself|he|she|they|his|her|their)\b|(?<![א-ת])(?:אני|שלי|אותי|הוא|היא)(?![א-ת])/g)||[]).length
+   let rare=0,asked=0
+   for(const w of sets[i]){const k=Math.log(rows.length/df.get(w));rare+=k;if(about.has(w))asked+=k}
+   return {p,i,score:(rare+3*asked)*(1+Math.min(own,8)/4)/Math.sqrt(20+sets[i].size)}
+ }).sort((a,b)=>b.score-a.score||a.i-b.i)
+ const kept=[]
+ let left=most
+ for(const r of scored){if(r.p.text.length>left)break;kept.push(r);left-=r.p.text.length+1}
+ return kept.map(r=>r.p.text).join('\n')
+}
+
 /** Text and form fields of an opened PDF. `each` hears about every page before it is read. */
 export async function pdfPages(/** @type {any} */doc,each=/** @type {(page:number,count:number)=>void} */(()=>{})){
  const pages=[],/** @type {Record<string,string>} */fields={},count=Math.min(doc.numPages,MAX_PAGES)

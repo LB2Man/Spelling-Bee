@@ -5,7 +5,7 @@ import { STORY, askServer, isPersonal, recommend } from '../utils/assistant.mjs'
 import { recall, remembered, wantsOthers } from '../utils/conversation.mjs'
 import { blank, caster as casterOf, normalize, story as storyOf, summary, type Character } from '../utils/character.mjs'
 import { extract } from '../utils/sheet.mjs'
-import { clip, passages, type Doc } from '../utils/documents.mjs'
+import { clip, passages, suiting, type Doc } from '../utils/documents.mjs'
 import { ReadError, readDocument } from '../services/readFile'
 import { all, remove, save as store } from '../services/storage'
 import { rulebook } from '../services/rulebook'
@@ -198,7 +198,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
     setNotice('')
     const own = [...files]
     if (character && storyOf(character)) own.push({ id: '', name: (character.name || 'Character') + '’s profile', kind: 'text', added: 0, pages: [{ page: 0, text: storyOf(character) }] })
-    const story = own.flatMap((d) => d.pages.map((p) => p.text)).join('\n').slice(0, 12000)
+    const story = suiting(own, question)
     // Only passages that suit the question leave the device, and only after the player agreed.
     const sent: { doc: string; page: number; text: string }[] = useAI && current.share && own.length && (files.length || isPersonal(question)) ? passages(own, question) : []
     const share = sent.map((p) => p.text).join('\n…\n').slice(0, STORY)
