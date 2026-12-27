@@ -1,4 +1,4 @@
-import { MAX_BYTES, MAX_PAGES, clip, docxText, kindOf, type Doc } from '../utils/documents.mjs'
+import { MAX_BYTES, clip, docxText, kindOf, pdfPages, type Doc } from '../utils/documents.mjs'
 
 /** A problem to show the player as it is. */
 export class ReadError extends Error {}
@@ -36,23 +36,10 @@ async function readPdf(data: ArrayBuffer, progress: (text: string) => void, sign
   signal.addEventListener('abort', stop)
   try {
     const doc = await task.promise
-    const pages: { page: number; text: string }[] = []
-    const fields: Record<string, string> = {}
-    const count = Math.min(doc.numPages, MAX_PAGES)
-    for (let n = 1; n <= count; n++) {
+    return await pdfPages(doc, (n, count) => {
       signal.throwIfAborted()
       progress('Reading page ' + n + ' of ' + count + '…')
-      const page = await doc.getPage(n)
-      const { items } = await page.getTextContent()
-      let text = ''
-      for (const item of items) if ('str' in item) text += item.str + (item.hasEOL ? '\n' : ' ')
-      for (const a of await page.getAnnotations())
-        if (a.fieldName && typeof a.fieldValue === 'string' && a.fieldValue.trim() && Object.keys(fields).length < 600)
-          fields[String(a.fieldName).slice(0, 80)] = a.fieldValue.slice(0, 20000)
-      pages.push({ page: n, text })
-      page.cleanup()
-    }
-    return { pages, fields, more: doc.numPages > count }
+    })
   } catch (error) {
     if (signal.aborted) throw error
     throw new ReadError((error as Error)?.name === 'PasswordException' ? 'This PDF has a password. Remove it first, or paste the text.' : 'This PDF could not be read. Try saving it again, or paste the text.')

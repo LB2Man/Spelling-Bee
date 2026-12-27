@@ -6,7 +6,7 @@ export const MAX_BYTES=15*1024*1024,MAX_PAGES=150,MAX_TEXT=400000
 /** @typedef {{id:string,name:string,kind:string,pages:{page:number,text:string}[],fields?:Record<string,string>,added:number,cut?:boolean}} Doc */
 
 export const kindOf=(name,type='')=>/\.pdf$/i.test(name)||type==='application/pdf'?'pdf':/\.docx$/i.test(name)?'docx':/\.(?:md|markdown)$/i.test(name)?'markdown':/\.txt$/i.test(name)||type.startsWith('text/')?'text':''
-const tidy=t=>t.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,'').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()
+const tidy=t=>t.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,'').replace(/[ \t]+/g,gap=>gap.includes('\t')?'\t':' ').replace(/\n{3,}/g,'\n\n').trim()
 /** Limit the total text and drop invisible characters, which can hide instructions from the player. */
 export function clip(pages){
  let left=MAX_TEXT,cut=false
@@ -52,6 +52,29 @@ export function passages(docs,question,count=3){
  return hits.length?hits:docs.map(d=>chunk(d)[0]).filter(Boolean).slice(0,count)
 }
 
+/** Text and form fields of an opened PDF. `each` hears about every page before it is read. */
+export async function pdfPages(/** @type {any} */doc,each=/** @type {(page:number,count:number)=>void} */(()=>{})){
+ const pages=[],/** @type {Record<string,string>} */fields={},count=Math.min(doc.numPages,MAX_PAGES)
+ for(let n=1;n<=count;n++){
+   each(n,count)
+   const page=await doc.getPage(n),{items}=await page.getTextContent()
+   for(const a of await page.getAnnotations())
+     if(a.fieldName&&typeof a.fieldValue==='string'&&a.fieldValue.trim()&&Object.keys(fields).length<600)fields[String(a.fieldName).slice(0,80)]=a.fieldValue.slice(0,20000)
+   pages.push({page:n,text:pageText(items)})
+   page.cleanup()
+ }
+ return {pages,fields,more:doc.numPages>count}
+}
+// Wide gaps on a line are kept as tabs, so columns of a sheet stay apart.
+function pageText(items){
+ let text='',size=10
+ for(const i of items)if('str' in i){
+   if(i.str.trim())size=i.height||size
+   text+=(i.str.trim()||i.width<Math.max(8,1.2*size)?i.str:'\t')+(i.hasEOL?'\n':' ')
+ }
+ return text
+}
+
 /** Word files are ZIP archives. Only the main text is read: no macros, links or pictures. */
 export async function docxText(/** @type {ArrayBuffer} */buffer){
  const view=new DataView(buffer),bytes=new Uint8Array(buffer)
@@ -83,5 +106,5 @@ async function inflate(packed,limit=20*1024*1024){
  }
 }
 const entities={lt:'<',gt:'>',quot:'"',apos:"'",amp:'&'}
-const xmlText=xml=>xml.replace(/<w:(?:instrText|delText)[^>]*>[\s\S]*?<\/w:(?:instrText|delText)>/g,'').replace(/<w:tab\/>/g,'\t').replace(/<w:br[^>]*\/>/g,'\n').replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'')
+const xmlText=xml=>xml.replace(/<w:(?:instrText|delText)[^>]*>[\s\S]*?<\/w:(?:instrText|delText)>/g,'').replace(/<\/w:p>\s*<\/w:tc>/g,'\t').replace(/<\/w:tr>/g,'\n').replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g,'').replace(/<w:tab\/>/g,'\t').replace(/<w:br[^>]*\/>/g,'\n').replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'')
  .replace(/&(?:(lt|gt|quot|apos|amp)|#(\d+)|#x([\da-f]+));/gi,(_,name,dec,hex)=>name?entities[name.toLowerCase()]:String.fromCodePoint(Math.min(0x10ffff,dec?+dec:parseInt(hex,16))))
