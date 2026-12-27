@@ -77,6 +77,7 @@ Phase 13 added 41 scenarios (`npm run eval:scenarios`), which found three mistak
 - **Larger parts load after the first page.** `later()` in `src/components/Later.tsx` shows a reload message if a file is gone after a release. The offline worker is told about the files only after all parts have loaded, so offline use still covers everything. The standalone HTML has its own build with everything in one file.
 - **Wishes about damage are a soft filter.** “Big damage” and “without killing them” narrow the on-device answer, but never to nothing, and Gemini reads the sentence itself.
 - **A file attached before the saved conversations are read waits for them.** Loading used to overwrite it.
+- **Tool windows space their own blocks.** Their styles start with `.editor.tool`, because the library has its own `.chips`, and the order in which style files load would otherwise decide the spacing. `tests/tools-browser.cjs` fails when blocks touch or controls overlap.
 - **The area map has no turns, health or movement.** That keeps it out of combat tracking.
 
 ## Next steps

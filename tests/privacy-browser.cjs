@@ -23,7 +23,11 @@ const lore = 'My name is Zorblatt Quintarelle and I am a level 6 wizard.\n\nBack
     return fs.existsSync(file) ? route.fulfill({ path: file, ...(file.endsWith('.mjs') && { contentType: 'text/javascript' }) }) : route.fulfill({ status: 404 })
   })
   const chat = page.locator('.beeChat')
-  const open = async () => { if (!(await chat.isVisible())) await page.locator('.beeLaunch').click() }
+  const open = async () => {
+    if (!(await chat.isVisible())) await page.locator('.beeLaunch').click()
+    // Right after a reload the button answers before the chat has loaded.
+    await chat.waitFor()
+  }
   const button = (name, exact = true) => chat.getByRole('button', { name, exact })
   const ask = async (question) => {
     await open()

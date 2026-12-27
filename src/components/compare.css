@@ -24,3 +24,5 @@
  .compareScroll tbody th,.compareScroll thead td{min-width:92px;max-width:92px}
 }
 @media(prefers-reduced-motion:reduce){.compareTray{animation:none}}
+.wide .dialogFoot .btn{white-space:nowrap}
+@media(max-width:370px){.wide .dialogFoot .btn{padding-inline:9px}}
