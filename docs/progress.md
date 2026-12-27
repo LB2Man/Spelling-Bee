@@ -10,11 +10,11 @@ Read this first when continuing the work. It records what is done, what is left 
 | 4. Documents, backstories, character profiles | Done, except text recognition for scanned PDFs |
 | 5. Advanced filters and metadata | Done |
 | 6. Spell comparison | Done |
-| 7. Design, accessibility, offline | Done. The Tools menu came with phase 10 |
+| 7. Design, accessibility, offline | Done. The Tools menu came with phase 10, and phase 11 added the playground to it |
 | 8. Roles, DM approval, campaign isolation | Built and tested. The owner has to [publish the new Firestore rules](campaigns.md#turn-it-on) |
 | 9. Spell editor and homebrew | Done. Drafts and history in the standard library also need the new Firestore rules |
 | 10. Combo Finder and Party Synergy | Done |
-| 11. Spell Playground | Not started. `average()` in `metadata.mjs` is the start of the dice math |
+| 11. Spell Playground | Done |
 | 12. Rules Assistant | Not started |
 | 13. Full regression and documentation | Not started |
 
@@ -66,9 +66,12 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 - **An old version goes into the editor, not straight to players.** Publishing it is a normal save with the same conflict check.
 - **Combinations come from written rules, not AI.** The same spells always give the same answer, offline and for free. Each recipe carries its own rule text and limits. A spell that a DM changed counts only while its text still supports the recipe.
 - **A party is a list on this device.** Friends join it through a file they export on purpose, and that file never contains a backstory.
+- **Exact chances instead of simulated rolls.** `damage.mjs` adds up distributions, so results never wobble and tests can compare them with hand calculations. A test also checks that the lowest slot of every hand-written entry matches the library.
+- **Refuse rather than guess.** Spells whose damage depends on the DM, a random table or another attack are refused or marked.
+- **The area map has no turns, health or movement.** That keeps it out of combat tracking.
 
 ## Next steps
 
 1. After the first deployment, ask one question on the real site. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
-2. Phase 11: Spell Playground, in the Tools menu.
+2. Phase 12: Rules Assistant, inside Beeatrice.
 3. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.
