@@ -2,7 +2,7 @@ const { chromium } = require('playwright'),
   assert = require('node:assert/strict'),
   path = require('path')
 ;(async () => {
-  const b = await chromium.launch({ channel: 'chrome' }),
+  const b = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' }),
     p = await b.newPage(),
     errors = []
   p.on('pageerror', (e) => errors.push(e.message))
@@ -10,12 +10,18 @@ const { chromium } = require('playwright'),
   const click = (name) => p.getByRole('button', { name, exact: true }).click(),
     label = (n) => p.getByLabel(n, { exact: true }),
     find = (s) => label('Find a spell to edit').fill(s)
+  // The floating chat button covers the corner until the page is scrolled to its end.
+  const openPanel = async () => {
+    await p.waitForTimeout(350)
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await click('DM panel')
+  }
   try {
     const rows = require('../src/data/catalog.json').spells
     for (const x of rows)
       assert(x.summary?.trim() && x.summary.length < x.description.length, x.id)
     await p.goto(
-      require('url').pathToFileURL(path.resolve('../outputs/Spelling-Bee.html'))
+      require('url').pathToFileURL(path.resolve(process.env.OFFLINE_HTML || '../outputs/Spelling-Bee.html'))
         .href,
     )
     await label('Search spells').fill('fireball')
@@ -23,7 +29,7 @@ const { chromium } = require('playwright'),
     await click('Show summary')
     assert.match(await p.locator('.briefText').innerText(), /8d6/)
     await click('Hide summary')
-    await click('DM panel')
+    await openPanel()
     await find('Fireball')
     await p.locator('.editList button').first().click()
     await label('Description').fill('A new burst of 6d6 fire.')
@@ -36,7 +42,7 @@ const { chromium } = require('playwright'),
     await p.getByText('A new burst of 6d6 fire.').waitFor()
     await click('View original')
     await p.getByText(/A bright streak/).waitFor()
-    await click('DM panel')
+    await openPanel()
     await find('Fireball')
     await p.locator('.editList button').first().click()
     await click('Restore original')
@@ -62,7 +68,7 @@ const { chromium } = require('playwright'),
     await p.locator('#row-absorb-elements .spellName').click()
     await click('Show summary')
     assert.match(await p.locator('.briefText').innerText(), /Resist/)
-    await click('DM panel')
+    await openPanel()
     await click('New spell')
     assert(
       await p

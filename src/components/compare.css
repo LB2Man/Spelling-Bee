@@ -4,7 +4,7 @@
 .compareTray>.link,.compareTray>.btn{white-space:nowrap}
 @keyframes trayIn{from{opacity:0;transform:translate(-50%,14px)}}
 :root:has(.compareTray) .beeLaunch{bottom:86px}
-:root:has(.compareTray) footer{padding-bottom:110px}
+:root:has(.compareTray) #root footer.wrap{padding-bottom:110px}
 .compareScroll{margin-right:0;padding-right:0;border-block:1px solid #383838;margin-top:10px}
 .compareScroll table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .compareScroll th,.compareScroll td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #303030;min-width:140px;overflow-wrap:anywhere}
@@ -19,7 +19,7 @@
  .compareTray>div{flex-basis:100%}
  @keyframes trayIn{from{opacity:0}}
  :root:has(.compareTray) .beeLaunch{bottom:150px}
- :root:has(.compareTray) footer.wrap{padding-bottom:210px}
+ :root:has(.compareTray) #root footer.wrap{padding-bottom:210px}
  .compareScroll th,.compareScroll td{min-width:118px;padding:8px 9px;font-size:14px}
  .compareScroll tbody th,.compareScroll thead td{min-width:92px;max-width:92px}
 }

@@ -77,3 +77,5 @@
  .profile .btn{padding-inline:12px}
 }
 .profile label{min-width:0}
+/* The Ask Beeatrice button must not cover the footer links. */
+#root footer.wrap{padding-bottom:78px}
