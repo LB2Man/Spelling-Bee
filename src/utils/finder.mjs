@@ -20,13 +20,13 @@ const FAMILIAR=0.25
 // Weaker matches than this share of the best one are left out, so a short honest list beats a full one.
 const CLOSE=0.5
 /** Best on-device matches first. Every eligible spell is already allowed; this only orders them. */
-function rank(spells,eligible,question,context=''){
+function rank(spells,eligible,question,context='',suits=/** @type {Map<string,number>|undefined} */(undefined)){
  const {scores,seen}=wordScores(spells,question,context)
  const q=' '+question.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' -]/g,' ')+' '
- const hits=[]
+ const hits=[],top=suits?Math.max(1,...scores.values()):1
  for(const s of eligible){
    const exact=q.includes(' '+s.name.toLowerCase()+' ')&&(s.name.includes(' ')||q.trim().split(' ').length<4)
-   const score=(scores.get(s.id)||0)+(exact?100:0)
+   const score=(scores.get(s.id)||0)/top+(suits?.get(s.id)||0)+(exact?100:0)
    if(score>0)hits.push({s,score})
  }
  return {seen,hits:hits.sort((a,b)=>b.score-a.score||a.s.level-b.s.level||a.s.name.localeCompare(b.s.name))}
@@ -37,12 +37,12 @@ export function find(spells,question,max=9,selected='',exclude=/** @type {string
  return {caster,cap,noFocus:limits.some(l=>l.type==='noConcentration'),hits:closest(spells,eligible,question,count,context)}
 }
 /** IDs of the closest matches, or none when the question isn't about anything the catalog knows. */
-export function closest(spells,eligible,question,count,context=''){
- let {seen,hits}=rank(spells,eligible,question,context)
+export function closest(spells,eligible,question,count,context='',suits=/** @type {Map<string,number>|undefined} */(undefined)){
+ let {seen,hits}=rank(spells,eligible,question,context,suits)
  const known=eligible.length<spells.length
  // A character without a stated goal still gets a varied start.
  if(!hits.length&&known)hits=rank(spells,eligible,'protect escape crowd damage').hits
- return !hits.length||seen<FAMILIAR&&!known?[]:hits.filter(h=>h.score>=hits[0].score*CLOSE).slice(0,count).map(h=>h.s.id)
+ return !hits.length||seen<FAMILIAR&&!known&&!suits?[]:hits.filter(h=>h.score>=hits[0].score*CLOSE).slice(0,count).map(h=>h.s.id)
 }
 
 // Likely matches get their rules text. The rest keep a one-line effect, so unusual ideas stay possible.
@@ -58,14 +58,14 @@ function evidence(s,detailed,brief){
 }
 
 /** Everything code knows about a question: allowed spells, applied limits and the table for the AI. */
-export function shortlist(spells,question,max=9,selected='',exclude=/** @type {string[]} */([]),focus=false,memory=/** @type {any} */(undefined),context=''){
+export function shortlist(spells,question,max=9,selected='',exclude=/** @type {string[]} */([]),focus=false,memory=/** @type {any} */(undefined),context='',suits=/** @type {Map<string,number>|undefined} */(undefined)){
  const request=readRequest(spells,question,{caster:selected,max,exclude,focus,memory})
  const {limits,labels}=request
  let {eligible}=request
  const {code,rest}=sourceQuery(question)
  const stated=limits.filter(l=>l.type!=='book')
  const q=question.toLowerCase()
- const direct=!context&&(wantsBook(rest)||stated.length>0&&/^(?:list|which|show|what|how many|all|give me)\b/.test(q)&&
+ const direct=!context&&!suits&&(wantsBook(rest)||stated.length>0&&/^(?:list|which|show|what|how many|all|give me)\b/.test(q)&&
    !removeFilters(clean(q)).replace(classWords,' ').replace(/\b(list|which|show|what|how|many|all|give|me|are|the|spells?|level|lvl|without|no|concentration|for|can|i|cast|as|a|an|of|\d+)\b/g,' ').trim()||
    stated.length>0&&!removeFilters(clean(q)).replace(classWords,' ').replace(/\b(spells?|level|lvl|the|\d+)\b/g,' ').trim()&&!/[א-ת]/.test(q))
  const base={...request,noFocus:limits.some(l=>l.type==='noConcentration'),filters:labels}
@@ -73,7 +73,7 @@ export function shortlist(spells,question,max=9,selected='',exclude=/** @type {s
    eligible=[...eligible].sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name))
    return {...base,eligible,options:[],listing:code?labels.find(l=>l===sourceTitle(limits))||'the catalog':'the catalog',direct}
  }
- const ranked=rank(spells,eligible,question,context).hits.map(h=>h.s),top=ranked.slice(0,DETAILED),listed=new Set(ranked)
+ const ranked=rank(spells,eligible,question,context,suits).hits.map(h=>h.s),top=ranked.slice(0,DETAILED),listed=new Set(ranked)
  eligible=[...top,...ranked.slice(DETAILED),...eligible.filter(s=>!listed.has(s))]
  const brief=eligible.length>250?90:170
  const options=eligible.slice(0,OFFERED).map((s,i)=>[s.name.slice(0,100),s.level,Number(!!s.concentration),evidence(s,i<DETAILED,brief)])

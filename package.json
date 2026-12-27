@@ -14,16 +14,17 @@
     "offline": "npm run build && node scripts/offline.mjs"
   },
   "dependencies": {
+    "lucide-react": "0.468.0",
+    "pdfjs-dist": "6.5.438",
     "react": "19.2.7",
-    "react-dom": "19.2.7",
-    "lucide-react": "0.468.0"
+    "react-dom": "19.2.7"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
-    "vite": "7.3.8",
+    "postcss": "8.5.35",
     "tailwindcss": "3.4.19",
-    "postcss": "8.5.35"
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
   }
 }

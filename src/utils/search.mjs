@@ -136,3 +136,23 @@ export function wordScores(spells,question,extra=''){
  for(const s of spells)if(scores.has(s.id))scores.set(s.id,scores.get(s.id)*(core.has(s.source)?CORE:1)*(1+lean*s.level))
  return {scores,seen:total?known/total:0}
 }
+
+/**
+ * How well each spell suits a story, from 0 to 1. Each clause votes on its own, so one repeated idea can't
+ * crowd out the rest, and clauses that say nothing about magic count for little.
+ */
+export function storyScores(spells,story){
+ const out=new Map(),strong=9
+ for(const clause of story.slice(0,12000).split(/[.!?;,\n]+|\b(?:and|who|but|because)\b/).filter(c=>meaning(c).length).slice(0,120)){
+   const {scores,seen}=wordScores(spells,clause)
+   const best=Math.max(0,...scores.values())
+   if(!best||seen<0.4)continue
+   const weight=Math.min(1,best/strong)/best
+   for(const [id,score] of scores){
+     const now=score*weight,had=out.get(id)||0
+     // Matching a second idea helps, but less than matching one idea well.
+     out.set(id,Math.max(now,had)+0.3*Math.min(now,had))
+   }
+ }
+ return out
+}

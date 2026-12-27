@@ -55,8 +55,8 @@ export function listen(/** @type {Memory} */memory,question,spells){
 }
 
 /** Everything known before the next question. `forgotten` holds labels the player removed by hand. */
-export function recall(questions,spells,forgotten=/** @type {string[]} */([])){
- let memory=nothing()
+export function recall(questions,spells,forgotten=/** @type {string[]} */([]),characters=/** @type {any[]} */([])){
+ let memory={...nothing(),characters}
  for(const q of questions.slice(-12))memory=listen(memory,q,spells).memory
  return without(memory,forgotten)
 }
