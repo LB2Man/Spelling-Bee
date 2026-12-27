@@ -4,6 +4,7 @@ import './editor.css'
 import { App } from './pages/App'
 import catalogURL from './data/catalog.json?url'
 import { rulebookURL } from './services/rulebook'
+import { loadAll } from './components/Later'
 import type { Catalog } from './types'
 import './style.css'
 const root = createRoot(document.getElementById('root')!)
@@ -41,7 +42,7 @@ fetch(catalogURL)
         .register('./sw.js')
         .then(() => navigator.serviceWorker.ready)
         // Images and fonts may still be loading.
-        .then((worker) => setTimeout(() => worker.active?.postMessage({ files: files() }), 2500))
+        .then((worker) => setTimeout(() => void loadAll().then(() => worker.active?.postMessage({ files: files() })), 2500))
         .catch(() => {})
     }
   })

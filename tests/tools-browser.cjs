@@ -92,6 +92,7 @@ const base = 'http://localhost:4178/'
       await click('Close')
       await page.reload()
       await tool(/Party Synergy/)
+      await box.locator('.party li').first().waitFor()
       assert.equal(await box.locator('.party li').count(), 3, 'the party is kept')
       // Something else goes to Beeatrice, without names and only once the player sends it.
       await box.getByLabel('Ask about your party').fill('Which spells suit a heist in the royal bank?')

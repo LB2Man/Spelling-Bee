@@ -23,9 +23,8 @@ import { Filters } from '../components/Filters'
 import { SpellRows } from '../components/SpellRows'
 import { CompareTray, MAX_COMPARE } from '../components/Compare'
 import { Artwork } from '../components/Icons'
-import { Playground } from '../components/Playground'
 import { ComboFinder, ToolsMenu } from '../components/Tools'
-import { PartySynergy } from '../components/Party'
+import { later } from '../components/Later'
 import {
   buildIndex,
   configure,
@@ -35,7 +34,7 @@ import {
 } from '../utils/library'
 import { get, put, readBooks, importBook, download } from '../services/books'
 import type { Catalog, Spell, Pref, Book, Mode } from '../types'
-import { Beeatrice, BeeResults, MAX_PICKS, history as beeHistory, type Turn } from '../components/Beeatrice'
+import { BeeResults, MAX_PICKS, history as beeHistory, type Turn } from '../components/BeeResults'
 
 type Popup =
   | { type: 'create' | 'choose'; spell?: Spell }
@@ -82,7 +81,21 @@ import * as scroll from '../services/scroll'
 import { combine, local as offlineCampaign, readChanges, ready as hasCampaigns, saveChanges, type Changes } from '../services/campaign'
 import { Refused, useAccount } from '../services/account'
 import { activeId, forgetActive, leftMessage, load as loadCampaign, readActive, readInvite, report, restart, saveActive, type Active } from '../services/campaigns'
-import { Campaigns } from '../components/Campaigns'
+/** What was asked of Beeatrice before her part of the site had loaded. */
+let early: [question?: string, rules?: boolean] | null = null
+const Launch = ({ onClick, children }: { onClick: () => void; children: string }) => (
+  <button className="beeLaunch" onClick={onClick}>
+    {children}
+  </button>
+)
+const Beeatrice = later(
+  () => import('../components/Beeatrice').then((m) => m.Beeatrice),
+  <Launch onClick={() => (early = [])}>🐝 Ask Beeatrice</Launch>,
+  () => <Launch onClick={() => location.reload()}>🐝 Reload to ask Beeatrice</Launch>,
+)
+const Playground = later(() => import('../components/Playground').then((m) => m.Playground))
+const PartySynergy = later(() => import('../components/Party').then((m) => m.PartySynergy))
+const Campaigns = later(() => import('../components/Campaigns').then((m) => m.Campaigns))
 /** An invitation opened from a link. It is taken out of the address at once. */
 const invitation = local ? null : readInvite(location.hash)
 export function App({
@@ -191,7 +204,9 @@ export function App({
   })
   const [answer, setAnswer] = useState(() => initAnswer(spells))
   const [compared, setCompared] = useState<string[]>([])
-  const askBee = useRef<(question?: string, rules?: boolean) => void>(() => {})
+  const askBee = useRef<(question?: string, rules?: boolean) => void>((...asked) => {
+    early = asked
+  })
   const [bookPref, changeBookPref] = useState<Pref>(empty)
   const [view, display] = useState<Mode>(() =>
     get('view') === 'cards'
@@ -1066,6 +1081,11 @@ export function App({
         show={showAnswer}
         failed={!!failed}
         control={askBee}
+        early={() => {
+          const asked = early
+          early = null
+          return asked
+        }}
         campaign={active?.campaign.id || ''}
         house={active?.campaign.rules || ''}
         addBook={(name, ids) => {
