@@ -14,6 +14,7 @@ Version 3.0 is in progress. The [progress document](docs/progress.md) lists what
 - **Advanced filters.** Filter by effect, target, area, average damage and more. Leave values out as well as in.
 - **Comparison.** Put up to four spells side by side.
 - **Private campaigns.** Approved DMs run campaigns with their own versions of spells, and players join by invitation.
+- **Spell editor.** DMs can save drafts, preview, compare with the original, duplicate a spell and bring back earlier versions. The editor points out where the text and the filter details disagree.
 - **Offline.** Install the site and keep browsing without a connection.
 
 ## Find a spell
@@ -175,6 +176,8 @@ Set `GEMINI_API_KEY` as a secret in Netlify with Functions access. Never commit 
 Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The site owner signs in to change the standard library for everyone. An approved DM changes only the campaign they have open. Players receive changes on refresh, and when they return to a tab after five minutes or more. On the standalone HTML version, edits stay in the browser.
 
 **Treat every field in the standard library as public**, including DM notes and hidden records. Hiding removes a spell from normal lists. Restoring removes the published override. Changes use revision checks to avoid overwriting another save. Update the description, short summary and filter metadata together so Beeatrice and the library reflect the same rules.
+
+The editor has four views: **Edit**, **Preview** as players see it, **Changes** against the original and the published version, and **History**. **Save draft** keeps work that players can’t see. **Duplicate** starts a new spell from an existing one. Above the form, a check compares the description with the dice, saves, conditions and other filter details, and offers to fix what it can. It is a hint and never blocks publishing.
 
 ### Private campaigns
 

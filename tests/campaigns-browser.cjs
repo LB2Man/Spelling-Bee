@@ -197,6 +197,22 @@ const base = 'http://localhost:4177/'
     await mira.box.getByText('Nectar Ward published.').waitFor()
     await mira.click('Close')
 
+    // A draft stays with the DM, and history remembers what was published.
+    await noa.page.locator('#dm-panel').evaluate((e) => e.click())
+    await noa.fill('Find a spell to edit', 'Fireball')
+    await noa.box.locator('.editList button').first().click()
+    await noa.fill('Description', 'A secret draft with 20d6 fire damage.')
+    await noa.snap('editor')
+    await noa.click('Save draft')
+    await noa.box.getByText(/Draft of Fireball saved/).waitFor()
+    await noa.box.locator('.editList button').first().click()
+    await noa.box.getByText(/You are editing a draft/).waitFor()
+    await noa.click('History')
+    await noa.box.locator('.people li').first().getByText('Published').waitFor()
+    await noa.snap('history')
+    await noa.click('Back')
+    await noa.click('Close')
+
     // Players join by link.
     const enter = async (player, who, to, campaign) => {
       await player.go('?all=1' + to.slice(to.indexOf('#')))
@@ -216,7 +232,7 @@ const base = 'http://localhost:4177/'
     assert.match(annSees, /Mira’s fireball/)
     assert.doesNotMatch(annSees, /Noa/)
     assert.match(bobSees, /Noa’s fireball/)
-    assert.doesNotMatch(bobSees, /Mira/)
+    assert.doesNotMatch(bobSees, /Mira|secret draft/)
     assert.match(await ann.read('ice-knife'), /owner’s ice knife/, 'the shared library still applies')
     assert.deepEqual(await bob.spell('Nectar Ward'), [], 'homebrew of another campaign')
     assert.ok(await bob.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone overflow')

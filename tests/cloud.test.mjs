@@ -66,8 +66,8 @@ test('the owner can still publish before the new security rules are in place', a
   })
   await api.signIn('test', 'right')
   assert.equal((await api.publish('Test', 'fireball', { spell: { id: 'fireball' }, hidden: false }, 'revision1')).version, 'revision2')
-  assert.deepEqual(writes, [2, 1])
+  assert.deepEqual(writes, [3, 1])
   // A campaign never falls back, because its rules and its history arrived together.
   await assert.rejects(api.publish('Test', 'fireball', null, 'revision1', 'dm_abcdefghij12'), /access/)
-  assert.deepEqual(writes, [2, 1, 2])
+  assert.deepEqual(writes, [3, 1, 3])
 })
