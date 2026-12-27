@@ -1,3 +1,4 @@
+import { areaOf } from '../utils/area.mjs'
 import { useState, useEffect, useRef, Fragment } from 'react'
 import {
   Star,
@@ -13,6 +14,7 @@ import {
   Scale,
   NotebookPen,
   Timer,
+  Dices,
   Sparkles,
   Flag,
 } from 'lucide-react'
@@ -40,6 +42,7 @@ type Props = {
   compared: string[]
   compare: (s: Spell) => void
   combos: (s: Spell) => void
+  play: (s: Spell) => void
   /** Tells the site owner about a spell. Only for spells that the campaign changed. */
   report?: (s: Spell) => void
   ours?: ReadonlyMap<string, unknown>
@@ -294,6 +297,12 @@ function Details({ base, props }: { base: Spell; props: Props }) {
           <Sparkles size={16} />
           Find combos
         </button>
+        {(!!s.damage?.dice || !!areaOf(s)) && (
+          <button className="btn" onClick={() => props.play(base)}>
+            <Dices size={16} />
+            {s.damage?.dice ? 'Calculate damage' : 'Show area'}
+          </button>
+        )}
         {props.report && props.ours?.has(s.id) && (
           <button className="btn" onClick={() => props.report!(base)}>
             <Flag size={16} />

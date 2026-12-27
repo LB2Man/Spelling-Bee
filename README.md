@@ -15,7 +15,7 @@ Version 3.0 is in progress. The [progress document](docs/progress.md) lists what
 - **Comparison.** Put up to four spells side by side.
 - **Private campaigns.** Approved DMs run campaigns with their own versions of spells, and players join by invitation.
 - **Spell editor.** DMs can save drafts, preview, compare with the original, duplicate a spell and bring back earlier versions. The editor points out where the text and the filter details disagree.
-- **Tools.** The Combo Finder shows which spells work together. Party Synergy does the same for your whole group and points out what it can’t do.
+- **Tools.** The Combo Finder shows which spells work together. Party Synergy does the same for your whole group and points out what it can’t do. The Spell Playground calculates expected damage and shows areas on a grid.
 - **Offline.** Install the site and keep browsing without a connection.
 
 ## Find a spell
@@ -60,8 +60,11 @@ Open **Tools** at the top of the page.
 
 - **Combo Finder.** Pick a spell, a kind of combination and who casts, or open a spell and choose **Find combos**. Each result gives the benefit, the order to cast in, the slots it takes, what can go wrong and the rule behind it. A combination that needs your DM’s agreement says so.
 - **Party Synergy.** Add up to eight characters by class and level, with the spells they know, from a saved character or from a file a friend shared. It lists what the party can combine, what it lacks and who could learn a spell to fix that. You can also ask, such as “How can we protect our Rogue?”.
+- **Spell Playground.** Choose a spell, a slot and a target to see expected damage, the chance of every result and how a higher slot, another Armor Class or another save changes it. Compare up to four spells. The **area map** shows which creatures a Sphere, Cone, Cube, Line, Cylinder, Radius or Emanation catches. You can also open it from a spell’s details.
 
-Both work without AI and without a connection, and use the spells of the campaign you have open. The combinations come from 11 rules and 20 curated pairs in `src/utils/combos.mjs`, checked against each spell’s record: who concentrates, how long the first spell lasts and what the second one needs. So they miss combinations nobody wrote down, and they don’t know your feats or items. Beeatrice uses the same rules when you ask what goes well with a spell. The party is saved in this browser only, without backstories.
+All three work without AI and without a connection, and use the spells of the campaign you have open. The combinations come from 11 rules and 20 curated pairs in `src/utils/combos.mjs`, checked against each spell’s record: who concentrates, how long the first spell lasts and what the second one needs. So they miss combinations nobody wrote down, and they don’t know your feats or items. Beeatrice uses the same rules when you ask what goes well with a spell. The party is saved in this browser only, without backstories.
+
+The damage numbers are exact probabilities, not simulations. They follow the rounding rules: half damage first, then Resistance or Vulnerability, each rounded down for its own damage type. Critical hits double the dice and not the bonus. 82 spells with several rolls, shots or situations are entered by hand in `src/utils/damage.mjs`, and the rest are read from their records. When a spell can’t be calculated, such as Prismatic Spray, the playground says why. When the reading is uncertain, or a DM changed the spell, it says that too. Weapon damage, feats and class features aren’t included. The map is flat, and tables count partly covered squares differently, so you can choose the rule.
 
 ## Run locally
 

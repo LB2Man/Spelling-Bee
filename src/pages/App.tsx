@@ -23,6 +23,7 @@ import { Filters } from '../components/Filters'
 import { SpellRows } from '../components/SpellRows'
 import { CompareTray, MAX_COMPARE } from '../components/Compare'
 import { Artwork } from '../components/Icons'
+import { Playground } from '../components/Playground'
 import { ComboFinder, ToolsMenu } from '../components/Tools'
 import { PartySynergy } from '../components/Party'
 import {
@@ -41,7 +42,7 @@ type Popup =
   | { type: 'rename' | 'delete' | 'duplicate'; book: Book }
   | { type: 'remove'; book: Book; spell: Spell }
   | { type: 'guide' | 'campaigns' | 'tools' | 'party' }
-  | { type: 'combos'; spell?: Spell }
+  | { type: 'combos' | 'play'; spell?: Spell }
   | { type: 'report'; spell: Spell }
   | { type: 'copy' | 'error'; text: string }
 function toggle<T>(arr: T[], item: T) {
@@ -457,6 +458,8 @@ export function App({
         return <ToolsMenu close={close} choose={(type) => open({ type })} />
       case 'combos':
         return <ComboFinder spells={spells} start={m.spell?.id || ''} close={close} show={reveal} ask={consult} />
+      case 'play':
+        return <Playground spells={spells} start={m.spell?.id || ''} area={!!m.spell && !m.spell.damage?.dice} close={close} show={reveal} />
       case 'party':
         return <PartySynergy spells={spells} books={books} close={close} show={reveal} ask={consult} />
       case 'campaigns':
@@ -997,6 +1000,7 @@ export function App({
                       looks: shelf ? undefined : looks,
                       report: active && active.campaign.dm !== account?.uid ? (s: Spell) => open({ type: 'report', spell: s }) : undefined,
                       combos: (s: Spell) => open({ type: 'combos', spell: s }),
+                      play: (s: Spell) => open({ type: 'play', spell: s }),
                       ours: active?.changes,
                       compared,
                       compare: (s: Spell) => {
