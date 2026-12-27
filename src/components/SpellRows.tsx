@@ -32,6 +32,8 @@ type Props = {
   prepare?: (id: string) => void
   /** Why Beeatrice picked a spell, by spell ID. */
   why?: Record<string, string>
+  /** How a spell could look for the player's character. Never rules. */
+  looks?: Record<string, string>
 }
 function mark(t: string, q: string) {
   const i = q.trim() ? t.toLowerCase().indexOf(q.trim().toLowerCase()) : -1
@@ -413,6 +415,11 @@ function SpellRow({ s, props }: { s: Spell; props: Props }) {
       {props.why?.[s.id] && (
         <p className="beeWhy" dir="auto" onClick={() => expand(s.id)}>
           {props.why[s.id]}
+        </p>
+      )}
+      {props.looks?.[s.id] && (
+        <p className="beeWhy beeLooks" dir="auto">
+          <b>Story idea, appearance only:</b> {props.looks[s.id]}
         </p>
       )}
       {(open || shown) && (

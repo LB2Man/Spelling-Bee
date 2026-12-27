@@ -13,7 +13,8 @@ const credits = readdirSync('dist')
   .filter((n) => n.endsWith('.txt'))
   .map((n) => utf('dist/' + n))
   .join('\n\n')
-const js = utf(pathOf('.js'))
+// The PDF reader is a separate download and is left out of the standalone file, which asks for pasted text instead.
+const js = utf('dist/' + utf('dist/index.html').match(/<script type="module"[^>]* src="\.\/([^"]+)"/)[1])
   .replace(/new URL\("catalog-[^"]+\.json",import\.meta\.url\)\.href/g, () =>
     JSON.stringify(inline(pathOf('.json'), 'application/json')),
   )

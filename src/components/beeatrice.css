@@ -32,3 +32,48 @@
 .beeChat button:disabled{opacity:.55}
 @media(max-width:650px){.beeChat{padding:18px}.beeResults{scroll-margin-top:125px;padding:14px}.beeLaunch{font-size:12px;bottom:8px;left:8px}footer.wrap{padding-bottom:62px}}
 .beeChat form>button[type=button]{background:none;color:#ffda75;border:0;padding:0;text-align:left;justify-self:start;font-size:13px}
+
+.beeChat header button,.beeChat .beeIcon{display:inline-flex;align-items:center;gap:5px;min-height:40px;min-width:40px;justify-content:center}
+.beeChat .beeIcon{background:none;border-color:transparent;padding:6px}
+.beeChat .beeIcon:hover{border-color:#665536}
+.beeTalk,.beeWho,.beeMemory,.beeFiles,.beeNext{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.beeTalk select,.beeTalk input,.beeWho select{flex:1 1 180px;min-width:0;text-overflow:ellipsis}
+.beeTalk input{background:#252321;color:#fff4ce;border:1px solid #b08a35;border-radius:12px;padding:9px 12px;font:inherit}
+.beeWho>svg{color:#ffd360}
+.beeChat .beeText{background:none;border:0;color:#ffda75;font-size:14px;padding:8px}
+.beeMemory{margin-bottom:12px}
+.beeChat .beeMemory button,.beeChat .beeNext button{font-size:14px;padding:5px 11px;border-radius:20px;min-height:34px;display:inline-flex;gap:5px;align-items:center}
+.beeChat .beeMemory button{background:#2b2210;color:#ffe7a8}
+.beeFiles>span{display:inline-flex;align-items:center;max-width:100%;background:#252321;border:1px solid #665536;border-radius:12px;font-size:14px;color:#ccc1ab;padding-left:10px;min-height:40px}
+.beeFiles>span>button:first-child{background:none;border:0;padding:6px 0;display:inline-flex;gap:6px;min-width:0;text-align:left}
+.beeFiles svg{flex:none}
+.beeShare{font-size:14px;color:#e9dfc6}
+.beeChat .beeStop{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#3a2f16;color:#ffe7a8;font-weight:700;border:1px solid #b08a35;border-radius:24px;padding:9px 12px;font-size:16px}
+.beeChat form>button.beeStop[type=button]{justify-self:stretch;background:#3a2f16;border:1px solid #b08a35;padding:9px 12px;font-size:16px}
+.beeFly{display:inline-block;animation:beeFly .9s ease-in-out infinite alternate}
+@keyframes beeFly{from{transform:translate(-4px,2px) rotate(-8deg)}to{transform:translate(5px,-3px) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.beeFly{animation:none}}
+.beeLooks{color:#cdbbff;font-size:14px}
+.beeLooks b{color:#ddd0ff}
+.profile{display:flex;flex-direction:column;min-height:0;flex:1}
+.profile label,.profilePage{display:block;color:#ccc;font-size:14px}
+.profile textarea,.profileText{resize:vertical;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;color:var(--paper);font:inherit;font-size:16px}
+.profileText{min-height:46vh}
+.profileGrid,.profileClass{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:end}
+.profileClass{grid-template-columns:minmax(0,1.3fr) minmax(64px,.6fr) minmax(0,1.3fr) auto}
+.profileClass .icon{margin-bottom:12px}
+.profileScores{border:0;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 8px}
+.profileScores legend{font-size:14px;color:#ccc;margin-bottom:4px}
+.profileScores input{text-align:center;padding-inline:4px}
+.profileFields div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;border-top:1px solid #343434;padding:7px 0;overflow-wrap:anywhere}
+.profileFields dt{color:#aaa}.profileFields dd{margin:0}
+@media(max-width:650px){
+ .beeChat[open]{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;border-width:0;margin:0;padding:14px 16px 24px}
+ .beeChat header{position:sticky;top:-14px;margin:-14px -16px 0;padding:10px 16px;background:#161513;z-index:1;border-bottom:1px solid #51472c}
+ .beeChat textarea{min-height:84px;font-size:16px}
+ .profileScores{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .profileClass{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto}
+ .profileClass label:first-child{grid-column:1/-1}
+ .profile .btn{padding-inline:12px}
+}
+.profile label{min-width:0}

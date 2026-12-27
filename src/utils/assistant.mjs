@@ -37,6 +37,8 @@ export async function askServer(body,send=fetch,signal=/** @type {AbortSignal|un
 
 export const STORY=1800
 const aboutCharacter=/\b(?:my|this|the|our) (?:\w+ )?(?:character|backstory|story|build|hero|personality|background|theme|concept|document|sheet|journal|lore)\b|\b(?:fits?|suits?|match(?:es)?|for|like|about) (?:me|him|her|them|my \w+)\b|הדמות|סיפור (?:ה)?רקע|מתאים (?:לי|לו|לה)/i
+/** Whether a question is about the character rather than spells in general. */
+export const isPersonal=question=>aboutCharacter.test(question)||!meaning(question).length
 // On-device answers are ranked by shared words, so a long list would mostly add noise.
 const LOCAL=10
 const count=n=>n+' matching spell'+(n===1?'':'s')
@@ -51,11 +53,12 @@ const vocabulary=spells=>spells.map(s=>s.name+' '+(s.summary||'')).join(' ').toL
  */
 export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],character=[],story='',share='',ask}){
  // Earlier messages become a short summary. A question that starts a new topic keeps only the character.
- const before=history.length||character.length?recall(history,spells,forgotten,character):undefined
+ // Asking about a spell by name is answered whoever the character is.
+ const before=(history.length||character.length)&&!namedSpell(spells,question)?recall(history,spells,forgotten,character):undefined
  const heard=before&&listen(before,question,spells)
  // A question about the character, or one without a goal of its own, is answered from their story.
  const asked=question.replace(aboutCharacter,' ').replace(/\b(?:fit(?:s|ting)?|suit(?:s|able|ed)?|match(?:es|ing)?|thematic(?:ally)?|theme|flavou?r)\b/gi,' ')
- const suits=story&&(aboutCharacter.test(question)||!meaning(question).length)?storyScores(spells,story):undefined
+ const suits=story&&isPersonal(question)?storyScores(spells,story):undefined
  const context=heard?.followUp?heard.memory.goal:''
  const pool=shortlist(spells,suits?asked:question,max,caster,exclude,focus,heard?.memory,context,suits)
  const language=replyLanguage(question,vocabulary(spells)),he=language==='Hebrew'

@@ -73,7 +73,7 @@ export function extract(text,fields={},spells=/** @type {any[]} */([])){
  const c=blank(),found=[]
  const set=(name,value)=>{if(value!==undefined&&value!==''){c[name]=value;found.push(name)}}
  const line=(labels)=>text.match(new RegExp('(?:^|\\n)\\s*(?:'+labels+')\\s*[:\\-–]\\s*([^\\n]{1,80})','i'))?.[1].trim()||''
- set('name',short(pickField(fields,/^character ?name/i,/^name$/i)||line('character name|name')||text.match(/\b(?:my name is|named|called) ([A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)/)?.[1],60))
+ set('name',short(pickField(fields,/^character ?name/i,/^name$/i)||line('character name|name').split(/[.,;(|]\s/)[0]||text.match(/\b(?:my name is|named|called) ([A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?)/)?.[1],60))
  const race=pickField(fields,/^(race|species)\b/i)||line('race|species')
  set('species',short(race,60)||species.find(s=>new RegExp('\\b'+s+'\\b','i').test(text))||'')
  const level=pickField(fields,/^class ?(?:&|and|\/)? ?level/i,/^class/i)||line('class(?:es)?(?: ?(?:&|and|/) ?levels?)?')
@@ -94,7 +94,7 @@ export function extract(text,fields={},spells=/** @type {any[]} */([])){
  for(const [name,labels,pattern] of /** @type {[string,string,RegExp][]} */([['feats','feats?',/^feats?/i],['features','(?:class )?features(?: (?:&|and) traits)?',/^feat\+?traits|^features/i],['equipment','equipment|inventory',/^equipment/i],['personality','personality(?: traits?)?',/^personality/i],['backstory','(?:character )?(?:backstory|background story|history)',/^backstory/i]]))
    set(name,short(pickField(fields,pattern)||take(text,labels,longFields[name]),longFields[name]))
  // Prose without any labels is a backstory.
- if(!c.backstory&&text.trim().length>200&&!found.includes('abilities'))set('backstory',short(text,longFields.backstory))
+ if(!c.backstory&&text.trim().length>80&&!found.includes('abilities'))set('backstory',short(text,longFields.backstory))
  const plain=' '+simple(text+' '+Object.values(fields).join(' '))+' '
  // Short everyday words such as "light" or "aid" need a labelled spell list to count.
  const list=simple(Object.entries(fields).filter(([k])=>/^spells?\b/i.test(k)).map(([,v])=>v).join(' | ')+' '+take(text,'(?:known |prepared )?(?:spells|cantrips)(?: known| prepared)?',3000))

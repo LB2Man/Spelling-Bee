@@ -44,3 +44,8 @@ test('the player can remove something that was remembered', () => {
   assert.deepEqual(remembered(recall(ice.slice(0, 2), spells, ['No concentration'])), ['Wizard 7'])
   assert.deepEqual(remembered(recall(ice.slice(0, 2), spells, ['Wizard 7'])), ['No concentration'])
 })
+test('a complete list request starts fresh', () => {
+  const { memory, followUp } = listen(recall(['what are the new spells for warlock from the new world of warcraft book'], spells), 'list wizard ritual spells', spells)
+  assert.equal(followUp, false)
+  assert.ok(!memory.limits.some((l) => l.type === 'book'))
+})

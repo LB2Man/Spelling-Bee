@@ -53,12 +53,15 @@ const K=1.4,B=0.5,EVEN=0.15
 // Verbs that say little about the effect on their own.
 const vague=new Map(['control','creat','help','protect','cross','friend','enemy','danger','attack','fight'].map(w=>[stem(w),w==='control'?0.3:0.7]))
 const SLANG=0.7,CORE=1.2,core=new Set(['XPHB','PHB'])
+export const isCore=s=>core.has(s.source)
 const cache=new WeakMap()
 /** Curated words describe the published spell, so a spell the DM changed is indexed by its own text alone. */
 function fieldsOf(s){
  const facts=[s.school,s.damage?.type,s.conditions,s.areaOfEffect,s.healing?'heal':'',s.summons?'summon':'',s.ritual?'ritual':''].flat().filter(Boolean).join(' ')
  return {name:[s.name,...(s.aliases||[])].join(' '),uses:s.modified?'':uses[s.id]?.[1]||'',summary:s.summary||'',facts,text:s.description||''}
 }
+/** What a spell does, as role letters: D damage, H healing, C crowd control and so on. */
+export const roles=s=>s.modified?'':uses[s.id]?.[0]||''
 /** Word index for one catalog. Kept for as long as the catalog array is in use. */
 export function wordIndex(spells){
  let index=cache.get(spells)

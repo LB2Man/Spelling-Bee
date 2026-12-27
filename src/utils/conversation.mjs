@@ -8,6 +8,8 @@ import {fromHebrew,meaning,tokens} from './search.mjs'
 export const nothing=()=>({characters:[],level:undefined,limits:[],goal:''})
 
 const continues=/^\s*(?:and|but|or|also|actually|what (?:if|about)|how about|ok(?:ay)?|then|so|no\b|not\b|without|with\b|now|something|anything|make it|same|instead|cheaper|stronger|bigger|weaker|lower|higher|more|less|only|just|maybe|still|except|any other|another|other|others|they|it|he|she|that|this|these|those|i meant|sorry|wait|hmm|which of|from (?:far|a distance|range))\b|^\s*(?:ו|אבל|בעצם|ומה|ומשהו|משהו|מה אם|אז|בלי|גם|במקום|עוד|יותר|פחות|ואם|לא)(?![א-ת]{4})|\b(?:by the way|btw|though|instead|either|as well|too|than that|like that|of those|of them)\b[\s.!?]*$/i
+// A complete request for a list stands on its own, even though it names no goal.
+const listing=/^\s*(?:list|show me (?:all|the|every)|show (?:all|the|every)|(?:what|which) (?:\w+ ){0,4}spells?)\b/i
 const resets=/\b(?:forget|ignore|drop|scrap|never ?mind|leave|stop)\b(?: about)? (?:the |my |that |all )?([^,.;!?]*?)(?=\s*(?:theme|idea|thing|part|stuff|limit|rule|restriction|plan)\b|[,.;!?]|\band\b|$)|(?:תשכחי?|עזבי?|תעזבי?|נשכח) (?:את |מ)?ה?([^,.;!?]*)/i
 const everything=/^(?:it|that|this|everything|all(?: of (?:it|that|this))?|זה|הכל)?$/
 const allowsConcentration=/\bconcentration (?:is|would be) (?:ok(?:ay)?|fine|allowed)|\b(?:can|may) (?:use |need )?concentrat|\bwith concentration\b|אפשר (?:עם )?ריכוז|ריכוז (?:זה )?בסדר/i
@@ -22,7 +24,7 @@ export function listen(/** @type {Memory} */memory,question,spells){
  const next={...memory,limits:[...memory.limits]}
  const reset=q.match(resets),own=meaning(question)
  const had=memory.goal||memory.limits.length||memory.characters.length
- const followUp=!!had&&(continues.test(question)||!!reset||own.length<2)
+ const followUp=!!had&&(continues.test(question)||!!reset||own.length<2&&!listing.test(question))
  // Who is casting. A level on its own corrects the character already known.
  if(read.characters.length){next.characters=read.characters.map(c=>c.level?c:{...c,level:read.level??memory.characters.find(m=>m.class===c.class)?.level});next.level=read.level}
  else{

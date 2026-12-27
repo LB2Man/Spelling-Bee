@@ -93,8 +93,8 @@ test('even an unfiltered question stays well under the request limit', async () 
   const [sent, ask] = ai([['fly', 'You gain a flying speed.']])
   await recommend({ spells, question: 'surprise me with something weird', ask })
   // The best matches only. Everything else would cost tokens without changing the answer.
-  assert.ok(sent[0].options.length > 40 && sent[0].options.length <= 150)
-  assert.ok(Buffer.byteLength(JSON.stringify(sent[0])) < 45000)
+  assert.ok(sent[0].options.length > 40 && sent[0].options.length <= 200)
+  assert.ok(Buffer.byteLength(JSON.stringify(sent[0])) < 55000)
 })
 test('named spells, lists and impossible requests need no AI request', async () => {
   const ask = () => assert.fail('no AI request needed')

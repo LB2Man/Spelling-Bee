@@ -47,6 +47,12 @@ const base = 'http://localhost:4176/'
       assert.ok(box.width >= Math.min(width * 0.9, 640), 'chat width ' + box.width)
       await page.waitForTimeout(350)
       await snap('chat-' + width)
+      if (width === 375) {
+        assert.ok(box.width === width && box.height > 811, 'on a phone the chat fills the screen ' + JSON.stringify(box))
+        await page.getByRole('button', { name: 'Close Beeatrice' }).click()
+        assert.ok(!(await chat.isVisible()))
+        continue
+      }
       await page.mouse.click(box.x + 6, box.y + box.height / 2)
       assert.ok(await chat.isVisible(), 'a click on the edge keeps the chat open')
       await page.mouse.move(box.x + 60, box.y + 60)
@@ -128,11 +134,13 @@ const base = 'http://localhost:4176/'
     // An answer without spells stays in the chat.
     reply = () => ({ json: { kind: 'unclear', limits: [], picks: [], more: [], message: 'What should it do?' } })
     await page.locator('.beeLaunch').click()
+    await chat.getByRole('button', { name: 'New', exact: true }).click()
     await chat.locator('textarea').fill('help')
     await chat.getByRole('button', { name: /Find spells/ }).click()
     await chat.getByText('What should it do?').waitFor()
     // An earlier answer opens again without a new request.
     const before = requests
+    await chat.getByLabel('Conversation', { exact: true }).selectOption({ index: 1 })
     await chat.locator('article', { hasText: 'betrayed them 1280' }).getByRole('button', { name: 'Show 5 spells in the table' }).click()
     assert.equal((await names()).length, 5)
     assert.equal(requests, before)

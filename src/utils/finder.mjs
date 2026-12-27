@@ -1,5 +1,5 @@
 import {classes,clean,limitLabels,readRequest,sourceQuery} from './request.mjs'
-import {wordScores} from './search.mjs'
+import {isCore,roles,wordScores} from './search.mjs'
 const classWords=new RegExp('\\b('+classes.join('|')+')s?\\b','gi')
 const removeFilters=q=>q.replace(/\b(abjuration|conjuration|divination|enchantment|evocation|illusion|necromancy|transmutation)\b/i,' ').replace(/\b(?:bonus action|reaction|rituals?|cantrips?|non concentration)\b/g,' ')
 /** A plain "list the spells in this book" question. */
@@ -47,8 +47,9 @@ export function closest(spells,eligible,question,count,context='',suits=/** @typ
 
 // Likely matches get their rules text. The rest keep a one-line effect, so unusual ideas stay possible.
 const DETAILED=40
-// In the benchmark the best 120 always include an acceptable spell. More would only cost tokens and time.
-const OFFERED=150
+// In the benchmark the best 200 always include an acceptable spell, and 77 to 90% of all acceptable ones.
+// More would only cost tokens and time.
+const OFFERED=200
 function evidence(s,detailed,brief){
  const effect=s.modified?s.description||s.summary:s.summary||s.description||''
  if(!detailed)return (effect+(brief>90&&s.description&&s.description!==effect?' '+s.description:'')).replace(/\s+/g,' ').slice(0,brief)
@@ -62,10 +63,10 @@ export function shortlist(spells,question,max=9,selected='',exclude=/** @type {s
  const request=readRequest(spells,question,{caster:selected,max,exclude,focus,memory})
  const {limits,labels}=request
  let {eligible}=request
- const {code,rest}=sourceQuery(question)
+ const {code,rest:asked}=sourceQuery(question)
  const stated=limits.filter(l=>l.type!=='book')
  const q=question.toLowerCase()
- const direct=!context&&!suits&&(wantsBook(rest)||stated.length>0&&/^(?:list|which|show|what|how many|all|give me)\b/.test(q)&&
+ const direct=!context&&!suits&&(wantsBook(asked)||stated.length>0&&/^(?:list|which|show|what|how many|all|give me)\b/.test(q)&&
    !removeFilters(clean(q)).replace(classWords,' ').replace(/\b(list|which|show|what|how|many|all|give|me|are|the|spells?|level|lvl|without|no|concentration|for|can|i|cast|as|a|an|of|\d+)\b/g,' ').trim()||
    stated.length>0&&!removeFilters(clean(q)).replace(classWords,' ').replace(/\b(spells?|level|lvl|the|\d+)\b/g,' ').trim()&&!/[א-ת]/.test(q))
  const base={...request,noFocus:limits.some(l=>l.type==='noConcentration'),filters:labels}
@@ -74,7 +75,10 @@ export function shortlist(spells,question,max=9,selected='',exclude=/** @type {s
    return {...base,eligible,options:[],listing:code?labels.find(l=>l===sourceTitle(limits))||'the catalog':'the catalog',direct}
  }
  const ranked=rank(spells,eligible,question,context,suits).hits.map(h=>h.s),top=ranked.slice(0,DETAILED),listed=new Set(ranked)
- eligible=[...top,...ranked.slice(DETAILED),...eligible.filter(s=>!listed.has(s))]
+ // Spells that do the same kind of thing as the best matches come before weak word matches and the rest.
+ const kinds=[...new Set(ranked.slice(0,5).flatMap(s=>[...roles(s)]))],alike=s=>kinds.some(k=>roles(s).includes(k))
+ const rest=[...ranked.slice(DETAILED),...eligible.filter(s=>!listed.has(s)&&isCore(s)),...eligible.filter(s=>!listed.has(s)&&!isCore(s))]
+ eligible=[...top,...rest.filter(alike),...rest.filter(s=>!alike(s))]
  const brief=eligible.length>250?90:170
  const options=eligible.slice(0,OFFERED).map((s,i)=>[s.name.slice(0,100),s.level,Number(!!s.concentration),evidence(s,i<DETAILED,brief)])
  return {...base,eligible,options,listing:undefined,direct:false}

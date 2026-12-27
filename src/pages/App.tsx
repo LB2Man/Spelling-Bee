@@ -297,6 +297,10 @@ export function App({
       ),
     [answer],
   ) || undefined
+  const looks = useMemo(
+    () => answer && Object.fromEntries(answer.turn.ids.flatMap((id, i) => (answer.turn.links?.[i] ? [[id, answer.turn.links[i]!]] : []))),
+    [answer],
+  ) || undefined
   const inactive =
     book?.spells.filter((id) => !spells.some((s) => s.id === id)) || []
   async function share(params: URLSearchParams) {
@@ -789,6 +793,7 @@ export function App({
                       share,
                       prepared,
                       why: shelf ? undefined : why,
+                      looks: shelf ? undefined : looks,
                     }}
                     prepare={(id) => {
                       if (book)
@@ -821,7 +826,21 @@ export function App({
           Sources &amp; credits
         </a>
       </footer>
-      <Beeatrice spells={spells} book={book} show={showAnswer} failed={!!failed} control={askBee} />
+      <Beeatrice
+        spells={spells}
+        books={books}
+        book={book}
+        show={showAnswer}
+        failed={!!failed}
+        control={askBee}
+        addBook={(name, ids) => {
+          const names = new Set(books.map((b) => b.name.toLowerCase()))
+          let title = name.slice(0, 60)
+          for (let n = 2; names.has(title.toLowerCase()); n++) title = name.slice(0, 54) + ' (' + n + ')'
+          const b: Book = { id: crypto.randomUUID(), name: title, spells: ids, prepared: [] }
+          return commit([...books, b]) ? b.id : undefined
+        }}
+      />
       {modal && dialog(modal)}
       {message && (
         <div className="toast" role="status">
