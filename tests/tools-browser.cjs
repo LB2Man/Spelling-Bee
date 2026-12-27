@@ -34,7 +34,8 @@ const base = 'http://localhost:4178/'
         await box.getByRole('button', { name }).click()
       },
       check: async (label) => {
-        await page.waitForTimeout(250)
+        await box.waitFor()
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + ' overflows the page')
         assert.ok(await box.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), label + ' overflows its window')
         await page.evaluate(axe)

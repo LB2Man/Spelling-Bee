@@ -89,6 +89,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
   const file = useRef<HTMLInputElement>(null)
   const pressedOutside = useRef(false)
   const work = useRef<AbortController | null>(null)
+  /** A file or pasted text that came before the saved conversations were read. */
+  const waiting = useRef<File | Doc | null>(null)
   const [talks, setTalks] = useState<Conversation[]>([])
   const [current, setCurrent] = useState<Conversation>(() => fresh('', campaign))
   const [characters, setCharacters] = useState<Character[]>([])
@@ -127,6 +129,13 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
       loaded(true)
     })
   }, [])
+
+  useEffect(() => {
+    const early = waiting.current
+    if (!ready || !early) return
+    waiting.current = null
+    void (early instanceof File ? read(early) : attach(early))
+  }, [ready])
 
   const character = characters.find((c) => c.id === current.character)
   const linked = books.find((b) => b.id === character?.bookId) || book
@@ -258,6 +267,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
   }
 
   async function attach(doc: Doc) {
+    if (!ready) return void (waiting.current = doc)
     setDocs((d) => [...d, doc])
     void store('documents', doc).then(keep)
     // Permission covers what was there when it was given, so new text asks again.
@@ -266,6 +276,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
   }
   async function read(picked?: File) {
     if (!picked || work.current) return
+    if (!ready) return void (waiting.current = picked)
     if (files.length >= MAX_DOCS) return setNotice('A conversation can hold ' + MAX_DOCS + ' documents. Remove one first.')
     const controller = (work.current = new AbortController())
     setNotice('')
