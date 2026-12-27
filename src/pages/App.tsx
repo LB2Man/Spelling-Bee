@@ -71,6 +71,7 @@ function initBooks() {
   }
 }
 import { DM } from '../components/DM'
+import * as scroll from '../services/scroll'
 import { combine, local as offlineCampaign, readChanges, saveChanges, type Changes } from '../services/campaign'
 export function App({
   base,
@@ -178,9 +179,21 @@ export function App({
       put('filters', writePref(next).toString())
     }
   }
+  const [recent, setRecent] = useState<string[]>(() => (get('recent') || '').split(',').filter(Boolean))
   function expand(id: string) {
+    if (!opened.has(id)) visited(id)
     setOpen((prev) => new Set(toggle([...prev], id)))
   }
+  function visited(id: string) {
+    const next = [id, ...recent.filter((x) => x !== id)].slice(0, 8)
+    setRecent(next)
+    put('recent', next.join(','))
+  }
+  // Coming back lands where the player left, unless a link points at one spell.
+  useEffect(() => {
+    if (!direct && !answer) scroll.restore(scroll.place())
+    return scroll.watch()
+  }, [])
   useEffect(() => {
     const next = shelf
       ? new URLSearchParams({ books: '1' })
@@ -243,9 +256,10 @@ export function App({
       /* Navigation still works in memory. */
     }
     switchPage(next)
-    window.scrollTo({ top: 0 })
+    // The address of the other page is set by the time the list is drawn.
+    setTimeout(() => scroll.restore(scroll.place()))
   }
-  function showAnswer(turn: Turn) {
+  function showAnswer(turn: Turn, focus?: string) {
     // Keep only values the filters offer. Setting classes, for example, are left to the list of picks.
     const filters = readPref(writePref({ ...empty, filters: turn.table || {} })).filters
     const matching = search({ ...empty, filters }, saved)
@@ -258,9 +272,10 @@ export function App({
     }
     setAnswer({ turn: { ...turn, table: filters }, only, before: answer?.before || library })
     lib({ ...empty, filters, sort: only ? 'bee' : 'level' })
-    setOpen(new Set(turn.ids.length === 1 ? turn.ids : []))
+    setOpen(new Set(focus ? [focus] : turn.ids.length === 1 ? turn.ids : []))
     switchPage(false)
     requestAnimationFrame(() => {
+      if (focus) return document.getElementById('row-' + focus)?.scrollIntoView({ block: 'start' })
       const bar = document.getElementById('beeResults')
       bar?.scrollIntoView({ block: 'start' })
       bar?.focus({ preventScroll: true })
@@ -612,6 +627,9 @@ export function App({
   )
   return (
     <>
+      <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); document.getElementById('content')?.focus() }}>
+        Skip to content
+      </a>
       {failed && (
         <p role="alert" className="offlineWarning">
           Campaign changes unavailable. Showing the original library. Reload to
@@ -635,7 +653,7 @@ export function App({
               setAnswer(null)
               put('filters', '')
               navigate(false)
-              window.scrollTo({ top: 0 })
+              setTimeout(() => window.scrollTo({ top: 0 }), 60)
             }}
           >
             <img src="./bee.svg" alt="" />
@@ -665,7 +683,7 @@ export function App({
           </button>
         </div>
       </header>
-      <main className={'wrap ' + (shelf ? 'shelf' : 'library')}>
+      <main id="content" tabIndex={-1} className={'wrap ' + (shelf ? 'shelf' : 'library')}>
         {(initial.error || warn) && (
           <p role="alert" className="note">
             <TriangleAlert size={18} />{' '}
@@ -818,6 +836,26 @@ export function App({
                   setView={setView}
                   share={share}
                 />
+                {!shelf && !answer && !library.q && !Object.values(library.filters).some((v) => v.length) && recent.some((id) => spells.some((s) => s.id === id)) && (
+                  <div className="recent" role="group" aria-label="Recently viewed">
+                    <small>Recently viewed</small>
+                    {recent.flatMap((id) => spells.find((s) => s.id === id) || []).map((s) => (
+                      <button
+                        key={s.id}
+                        onClick={() => {
+                          set({ ...empty, q: s.name })
+                          setOpen(new Set([s.id]))
+                          visited(s.id)
+                        }}
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                    <button className="link" aria-label="Clear recently viewed" title="Clear" onClick={() => { setRecent([]); put('recent', '') }}>
+                      <X size={15} />
+                    </button>
+                  </div>
+                )}
                 {rows.length ? (
                   <SpellRows
                     key={book?.id || 'all'}

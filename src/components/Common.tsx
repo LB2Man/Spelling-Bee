@@ -68,14 +68,14 @@ export function Guide({ close }: { close: () => void }) {
           Describe what you want and the matches open in the table with fitting filters. A gold “Beeatrice’s picks” tag
           means the list also holds her own choices. Remove it to see every spell that matches the filters.
         </p>
-        <h3>Reading the table</h3><p>Use More Filters on desktop to show all five indicator columns.</p>
+        <h3>Reading the table</h3>
         <p>
           <b>V</b> Verbal　<b>S</b> Somatic　<b>M</b> Material
           <br />
           <b>C</b> Concentration　<b>R</b> Ritual
         </p>
         <p>
-          Open several spells to compare them. Use the star to save a spell. In a spellbook, use the
+          Open a spell and choose Compare to put up to four side by side. Use the star to save a spell. In a spellbook, use the
           check circle to prepare it.
         </p>
         <h3>Rules &amp; sources</h3>
@@ -88,6 +88,11 @@ export function Guide({ close }: { close: () => void }) {
           Use Show summary below the description for a quick reminder. SRD entries include rules text. Play guides explain the main effects in our own words. Check the cited book for
           complete mechanics, restrictions and scaling. Effect filters use indexed tags and may miss
           special cases.
+        </p>
+        <h3>Without a connection</h3>
+        <p>
+          After one visit the library, your books and Beeatrice’s local search work offline. Your browser may also offer
+          to install Spelling Bee as an app.
         </p>
         <h3>Your spellbooks</h3>
         <p>

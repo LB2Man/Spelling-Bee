@@ -10,7 +10,7 @@ Read this first when continuing the work. It records what is done, what is left 
 | 4. Documents, backstories, character profiles | Done, except text recognition for scanned PDFs |
 | 5. Advanced filters and metadata | Done |
 | 6. Spell comparison | Done |
-| 7. Design, accessibility, offline | Started: school colors, installable site, offline library, full-screen chat on phones |
+| 7. Design, accessibility, offline | Done. The Tools menu arrives with phases 10 and 11 |
 | 8. Roles, DM approval, campaign isolation | Not started. Needs the owner to publish Firestore rules |
 | 9. Spell editor and homebrew | Not started |
 | 10. Combo Finder and Party Synergy | Not started |
@@ -50,6 +50,8 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 - **Private text doesn’t steer what Gemini sees.** Without consent, a question about the story alone is answered locally, and other questions are ranked as if there were no story, because the order of the offered spells would hint at it. `tests/privacy-browser.cjs` watches every request.
 - **A chosen character replaces the one described earlier** in a conversation. A later message can still correct it.
 - **The service worker replaces its saved page only after the new one has loaded its files**, so a failed release or a hotel login page can’t break offline use.
+- **Recently viewed, but no pins.** The last eight opened spells are one tap away. Spellbooks already do what pins would.
+- **No feedback buttons.** There is nowhere private and free to send them, and a button that does nothing is worse than none.
 - **Story ideas are labelled as appearance only.** A line that mentions numbers, damage, saves or bonuses is dropped.
 - **A character links to a spellbook** instead of copying its spells. The model has a version number for the future character sheet (`src/utils/character.mjs`).
 - **pdf.js loads only when a PDF is opened.** The standalone HTML file leaves it out and asks for pasted text. DOCX needs one XML file from a ZIP, so a few lines replace a library.
@@ -58,6 +60,5 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 ## Next steps
 
 1. After the first deployment, ask one question on the real site. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
-2. Finish phase 7: accessibility pass, scroll position, recently viewed and pinned spells if they earn their place.
-3. Phase 8: write rules and tests for the Firestore emulator before any interface. Keep `spellChanges` public and untouched, and store campaigns, members, drafts and private notes in new collections.
-4. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.
+2. Phase 8: write rules and tests for the Firestore emulator before any interface. Keep `spellChanges` public and untouched, and store campaigns, members, drafts and private notes in new collections.
+3. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.
