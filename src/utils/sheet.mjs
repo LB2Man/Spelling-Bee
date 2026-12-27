@@ -23,6 +23,8 @@ const labels=Object.entries({
  other:"background|alignment|player(?:'s)? name|experience(?: points)?|xp|ideals?|bonds?|flaws?|appearance|notes?|proficienc(?:y|ies)(?: bonus)?|proficiencies (?:&|and) languages|languages|skills|saving throws|ability scores?|armor class|ac|initiative|speed|hit points(?: maximum)?|current hit points|hp|hit dice|attacks|actions|treasure|allies(?: (?:&|and) organi[sz]ations)?|age|height|weight|eyes|skin|hair|deity|faith|size|gender|pronouns|campaign|character sheet|senses|weapons|passive perception|inspiration|death saves|נטייה|שחקן|גיל|הערות"
 }).map(([key,pattern])=>/** @type {[string,RegExp]} */([key,new RegExp('^(?:'+pattern+')$','i')]))
 const labelOf=cell=>{const t=cell.replace(/[:：]\s*$/,'').replace(/^[#*_\s]+|[*_\s]+$/g,'').trim();return t&&t.length<40?labels.find(([,p])=>p.test(t))?.[0]:undefined}
+/** Markdown tables and emphasis become the same rows and labels as any other text. */
+const unmark=text=>text.split('\n').filter(l=>!/^\s*\|?[\s:|-]*-{3,}[\s:|-]*$/.test(l)).map(l=>(/^\s*\|.*\|\s*$/.test(l)||/ \| /.test(l)?l.replace(/\s*\|\s*/g,'\t'):l).replace(/\*\*|__|^\s*#{1,6} /g,'')).join('\n')
 const digits=/^[+-]?\d{1,3}$/
 
 /** Values that stand next to a known label, by label. A value may be beside, below or above it. */
@@ -59,9 +61,9 @@ function labelled(text){
  return out
 }
 /** The text under a heading, up to the next one. A story keeps its paragraphs, other parts end at an empty line. */
-function section(text,key,max){
+function section(text,key,max,all=false){
  const lines=text.split('\n'),out=[]
- for(let i=0;i<lines.length&&!out.length;i++){
+ for(let i=0;i<lines.length&&(all||!out.length);i++){
    const inline=lines[i].match(/^([^:：]{2,40}?)\s*[:：]\s*(.*)$/),own=labelOf(lines[i])===key
    if(!own&&!(inline&&labelOf(inline[1])===key))continue
    if(!own&&inline?.[2])out.push(inline[2])
@@ -84,22 +86,33 @@ function subclassIn(name,text,spells){
  const entry=[...new Set(spells.flatMap(s=>s.subclasses||[]))].filter(e=>e.startsWith(name+' · ')).map(e=>e.split(' · ')[1]).find(has)
  return entry||(wellKnown[name]||[]).find(has)||text.match(styles[name]||/$^/)?.[0]||''
 }
+const classPattern='wizard|cleric|druid|bard|sorcerer|warlock|paladin|ranger|artificer|fighter|rogue|monk|barbarian'
 /** Who the text says its own character is. Classes of other people in a story don't count. */
 function described(text,spells){
- for(const sentence of text.slice(0,12000).split(/(?<=[.!?])\s|\n/)){
-   if(!/\b(?:I am|I'm|I’m|my character|(?:he|she|they|\w+) (?:is|are) an?|level \d+|\d+(?:st|nd|rd|th)[- ]level)\b|אני|הדמות/i.test(sentence))continue
-   // "The village wizard" and "a level 12 evoker tried to stop him" are somebody else.
-   if(/\b(?:the|their|his|her) (?:\w+ )?(?:wizard|cleric|druid|bard|sorcerer|warlock|paladin|ranger|artificer|fighter|rogue|monk|barbarian)\b/i.test(sentence)&&!/\bmy character|\bI am|\bI['’]m/i.test(sentence))continue
-   const {characters}=readCharacters(sentence,spells)
+ const sentences=text.slice(0,12000).split(/(?<=[.!?])\s|\n/).filter(s=>s.trim())
+ for(const [i,sentence] of sentences.entries()){
+   const own=/\b(?:I am|I['’]m|my character)\b|אני|הדמות/i.test(sentence)
+   // The opening line introduces the character. Later on only "he is a..." does, not a queen or a village wizard.
+   if(!own&&!(i<2&&new RegExp('\\b(?:'+classPattern+')\\b.{0,30}\\d|\\d.{0,30}\\b(?:'+classPattern+')\\b','i').test(sentence)&&/^\P{L}*\p{Lu}/u.test(sentence)&&!/^\W*(?:the|there|once)\b/i.test(sentences[0]))&&!/\b(?:he|she|they)(?: is| are|['’]s|['’]re) (?:an? |now )/i.test(sentence))continue
+   if(!own&&new RegExp('\\b(?:the|their|his|her) (?:\\w+ )?(?:'+classPattern+')\\b','i').test(sentence))continue
+   const {characters}=readCharacters(sentence.split(/\bbut (?:his|her|their|my)\b/)[0].replace(/(\w+) \(([^)]{3,40})\) (\d{1,2})\b/g,'$2 $1 $3'),spells)
    if(characters.length)return characters
  }
  return []
+}
+const person="(\\p{Lu}[\\p{L}'’-]+(?: \\p{Lu}[\\p{L}'’-]+)?)"
+/** A name given in a sentence. "I am Thorne" counts, "I am Human" doesn't. */
+function namedIn(text){
+ for(const p of ['\\b(?:[Mm]y name is|I am called|(?:character|hero|heroine)(?: is|,)? (?:named|called)) '+person,"\\bI(?: am|['’]m) "+person+'(?=[,.])','^\\s*'+person+' (?:is|was) an? '])
+   {const name=text.match(new RegExp(p,'u'))?.[1];if(name&&!allClasses.includes(name)&&!species.includes(name)&&!/^(?:The|There|He|She|It|They|This|My)\b/.test(name))return name}
+ return text.match(/(?:קוראים לי|שמי|השם שלי(?: הוא)?) ([א-ת]{2,}(?:[ -][א-ת]{2,})?)(?= ו?אני|[,.\n]|$)/)?.[1]
 }
 /**
  * A first draft of a profile from a document. Form fields of a fillable sheet are the most reliable, then
  * labelled values, then prose.
  */
-export function extract(text,fields={},spells=/** @type {any[]} */([])){
+export function extract(source,fields={},spells=/** @type {any[]} */([])){
+ const text=unmark(source)
  const c=blank(),found=[],known=labelled(text),everything=text+'\n'+Object.values(fields).join('\n')
  const set=(name,value)=>{if(value!==undefined&&value!==''){c[name]=value;found.push(name)}}
  const level=pickField(fields,/^class ?(?:&|and|\/)? ?level/i,/^class/i)||known.class||''
@@ -115,7 +128,7 @@ export function extract(text,fields={},spells=/** @type {any[]} */([])){
  }
  // A title on its own counts as the name only when the text describes a character.
  const first=text.split('\n').map(l=>l.trim()).find(Boolean)||'',title=rows.length&&/^\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){0,3}$/u.test(first)&&!labelOf(first)&&!/\b(?:sheet|character|story|chapter|the|my|journal|campaign)\b/i.test(first)?first:''
- set('name',short(pickField(fields,/^character ?name/i,/^name$/i)||(known.name||'').split(/[.,;(|]\s/)[0]||text.match(/\b(?:[Mm]y name is|I am called|(?:character|hero|heroine)(?: is|,)? (?:named|called)) (\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+)?)/u)?.[1]||title,60))
+ set('name',short(pickField(fields,/^character ?name/i,/^name$/i)||(known.name||'').split(/[.,;(|]\s/)[0]||namedIn(text)||title,60))
  const race=pickField(fields,/^(?:race|species)\b/i)||known.species||''
  set('species',short(hebrewSpecies[race]||race,60)||(rows.length?species.filter(s=>new RegExp('\\b'+s+'\\b','i').test(text)).sort((a,b)=>b.length-a.length)[0]:'')||'')
  for(const a of abilities){
@@ -133,7 +146,7 @@ export function extract(text,fields={},spells=/** @type {any[]} */([])){
  // Prose without any labels is a backstory.
  if(!c.backstory&&text.trim().length>80&&!found.includes('abilities'))set('backstory',short(text.replace(/\t/g,' '),longFields.backstory))
  // Short everyday words such as "light" or "aid" need a labelled spell list to count.
- const plain=' '+simple(everything)+' ',list=' '+simple(Object.entries(fields).filter(([k])=>/^spells?\b|^spell ?name/i.test(k)).map(([,v])=>v).join(' | ')+' '+section(text,'spells',3000))+' '
+ const plain=' '+simple(everything)+' ',list=' '+simple(Object.entries(fields).filter(([k])=>/^spells?\b|^spell ?name/i.test(k)).map(([,v])=>v).join(' | ')+' '+section(text,'spells',3000,true))+' '
  const spellIds=spells.filter(s=>{const n=' '+simple(s.name)+' ';return list.includes(n)||s.name.includes(' ')&&plain.includes(n)}).map(s=>s.id)
  return {character:c,found,spellIds}
 }

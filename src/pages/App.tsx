@@ -71,12 +71,12 @@ function initBooks() {
   }
 }
 import { DM } from '../components/DM'
-import { combine, type Changes } from '../services/campaign'
+import { combine, local as offlineCampaign, readChanges, saveChanges, type Changes } from '../services/campaign'
 export function App({
   base,
   initialChanges,
-  failed,
-  savedAt,
+  failed: startedWithout,
+  savedAt: startedWithSaved,
 }: {
   base: Catalog
   initialChanges: Changes
@@ -85,6 +85,36 @@ export function App({
   savedAt: number
 }) {
   const [changes, updateCampaign] = useState(initialChanges)
+  const [failed, setFailed] = useState(startedWithout)
+  const [savedAt, setSavedAt] = useState(startedWithSaved)
+  // A tab can stay open for a whole session. Coming back to it, or back online, picks up what the DM published.
+  const checked = useRef(Date.now())
+  useEffect(() => {
+    if (offlineCampaign) return
+    const missing = failed || !!savedAt
+    const refresh = () => {
+      // Never under an open spell, book or DM form.
+      if (document.hidden || document.querySelector('dialog[open]:not(.beeChat)') || Date.now() - checked.current < (missing ? 5000 : 300000)) return
+      checked.current = Date.now()
+      readChanges().then(
+        (fresh) => {
+          saveChanges(fresh)
+          updateCampaign(fresh)
+          setFailed(false)
+          setSavedAt(0)
+        },
+        () => {},
+      )
+    }
+    addEventListener('online', refresh)
+    addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      removeEventListener('online', refresh)
+      removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [failed, savedAt])
   const catalog = useMemo(() => combine(base, changes), [base, changes])
   const { spells, disabled } = catalog
   const search = useMemo(() => {

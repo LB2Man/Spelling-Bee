@@ -562,6 +562,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
           </small>
           <button
             type="button"
+            className="beeMode"
             disabled={busy}
             onClick={() => {
               pref('localOnly', useAI ? 'yes' : 'no')

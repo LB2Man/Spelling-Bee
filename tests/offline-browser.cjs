@@ -2,8 +2,18 @@
 const { chromium } = require('playwright')
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict')
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' }
+// A second release with other file names and one renamed spell, as a real deployment would have.
+const assets = fs.readdirSync('dist/assets'), script = assets.find((f) => /^index-.*\.js$/.test(f)), data = assets.find((f) => /^catalog-.*\.json$/.test(f))
+const read = (f) => fs.readFileSync(path.join('dist', f), 'utf8')
+const second = { '/index.html': read('index.html').replace(script, 'index-second.js'), '/assets/index-second.js': read('assets/' + script).replaceAll(data, 'catalog-second.json'), '/assets/catalog-second.json': read('assets/' + data).replace('"name":"Shield"', '"name":"Shield Second Edition"') }
+let release = 1, broken = false
 const server = http.createServer((req, res) => {
-  const name = new URL(req.url, 'http://x').pathname
+  let name = new URL(req.url, 'http://x').pathname
+  if (name === '/') name = '/index.html'
+  if (broken && name.startsWith('/assets/')) return res.writeHead(503).end()
+  // Files of the other release are gone, as they are after a deployment.
+  if (release === 2 && [script, data].some((f) => name.endsWith(f))) return res.writeHead(404).end()
+  if (release === 2 && second[name]) return res.writeHead(200, { 'Content-Type': types[path.extname(name)] }).end(second[name])
   const file = path.join('dist', path.normalize(name === '/' ? '/index.html' : name))
   if (!fs.existsSync(file)) return res.writeHead(404).end()
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }).end(fs.readFileSync(file))
@@ -22,11 +32,74 @@ const server = http.createServer((req, res) => {
     await page.goto('http://localhost:4178/')
     await page.locator('.spellName').first().waitFor()
     for (let tries = 0; ; tries++) {
-      const names = await page.evaluate(async () => (await (await caches.open('spelling-bee-v1')).keys()).map((r) => r.url))
+      const names = await page.evaluate(async () => (await (await caches.open('spelling-bee-v2')).keys()).map((r) => r.url))
       if (['.js', '.css', '.json'].every((e) => names.some((n) => n.includes('/assets/') && n.endsWith(e)))) break
       assert.ok(tries < 40, 'the built files were not saved')
       await page.waitForTimeout(200)
     }
+    const files = () => page.evaluate(async () => (await (await caches.open('spelling-bee-v2')).keys()).map((r) => r.url))
+    const until = async (what, check) => {
+      for (let tries = 0; !(await check()); tries++) {
+        assert.ok(tries < 40, what)
+        await page.waitForTimeout(200)
+      }
+    }
+    const search = (text) => page.getByLabel('Search spells').fill(text)
+    const shown = (id) => page.locator('#row-' + id)
+    // A new release shows on the next visit although the old one is saved, and then works offline too.
+    release = 2
+    await page.reload()
+    await search('Shield Second')
+    await shown('shield').waitFor()
+    await until('the new release was not saved', async () => (await files()).some((f) => f.includes('catalog-second')) && !(await files()).some((f) => f.includes(data)))
+    await context.setOffline(true)
+    server.closeAllConnections()
+    await page.reload()
+    await search('Shield Second')
+    await shown('shield').waitFor()
+    await context.setOffline(false)
+
+    // A rollback shows at once as well.
+    release = 1
+    await page.reload()
+    await search('Shield')
+    await shown('shield').waitFor()
+    assert.doesNotMatch(await shown('shield').innerText(), /Second/)
+    await until('the rollback was not saved', async () => (await files()).some((f) => f.includes(data)) && !(await files()).some((f) => f.includes('catalog-second')))
+
+    // A release that fails halfway doesn't cost the player the copy that works.
+    release = 2
+    broken = true
+    await page.reload().catch(() => {})
+    await page.waitForTimeout(300)
+    broken = false
+    await context.setOffline(true)
+    server.closeAllConnections()
+    await page.reload()
+    await search('Shield')
+    await shown('shield').waitFor()
+    await context.setOffline(false)
+    release = 1
+    await page.reload()
+
+    // DM changes are read fresh on every visit, and again on returning to a tab that stayed open.
+    changed.spell.name = 'Fireball of Tuesday'
+    await page.reload()
+    await search('Fireball of Tuesday')
+    await shown('fireball').waitFor()
+    changed.spell.name = 'Fireball of Friday'
+    await page.evaluate(() => {
+      const now = Date.now
+      Date.now = () => now() + 6 * 60000
+      dispatchEvent(new Event('focus'))
+    })
+    await search('Fireball of Friday')
+    await shown('fireball').waitFor()
+    changed.spell.name = 'Fireball of Testing'
+    await search('')
+    await page.reload()
+    await page.locator('.spellName').first().waitFor()
+
     online = false
     await context.setOffline(true)
     server.closeAllConnections()
@@ -41,6 +114,17 @@ const server = http.createServer((req, res) => {
     await page.getByRole('button', { name: /Find spells/ }).click()
     await page.locator('.beeResults').waitFor()
     assert.ok(await page.locator('.spell').count())
+    // Back online, the open page returns to the live rules by itself.
+    changed.spell.name = 'Fireball of Sunday'
+    online = true
+    await context.setOffline(false)
+    await page.evaluate(() => {
+      document.querySelector('dialog[open]')?.close()
+      const now = Date.now
+      Date.now = () => now() + 10000
+      dispatchEvent(new Event('online'))
+    })
+    await page.getByText(/Showing the rules saved on/).waitFor({ state: 'detached' })
     console.log('Offline checks passed.')
   } finally {
     await browser.close()

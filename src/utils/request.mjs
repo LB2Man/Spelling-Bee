@@ -89,7 +89,10 @@ export function readCharacters(question,spells=/** @type {any[]} */([])){
      // A class following another of the player's classes belongs to the same character: "Fighter 3 / Wizard 2".
      const joined=i>0&&/^[\s\d/,+&()-]*(?:(?:and|with|plus|levels?|of|an?|dip)[\s\d]*)*$/.test(before)&&kept[i-1].own
      s.own=joined||(s.he?mineHebrew(clause.slice(0,s.at),s.prefix,after):mine(clause.slice(0,s.at),clause.slice(s.end),!!level))
-     if(!s.own||found.some(c=>c.class===s.name))return
+     const same=found.find(c=>c.class===s.name)
+     // "Arcane Trickster Rogue 8" names one class twice.
+     if(s.own&&same&&!same.level)same.level=level
+     if(!s.own||same)return
      found.push({class:s.name,level,...(s.third&&{third:true,list:s.list,subclass:s.subclass}),total:!!lead&&!tail})
    })
  }

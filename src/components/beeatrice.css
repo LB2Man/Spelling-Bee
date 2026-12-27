@@ -79,3 +79,7 @@
 .profile label{min-width:0}
 /* The Ask Beeatrice button must not cover the footer links. */
 #root footer.wrap{padding-bottom:78px}
+/* Footer links are tapped on phones, so they need more than the height of their text. */
+#root footer.wrap a,#root footer.wrap button{min-height:32px;display:inline-flex;align-items:center}
+.beeChat .beeMode{min-height:32px}
+.beeWho{margin-bottom:12px}

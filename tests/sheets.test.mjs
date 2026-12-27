@@ -50,3 +50,15 @@ test('a scan has no text and a locked file says so', async () => {
   assert.equal((await read('scan.pdf')).pages.length, 0)
   await assert.rejects(open('locked.pdf'), { name: 'PasswordException' })
 })
+test('pasted sheets and stories are read too', () => {
+  const read = (text) => {
+    const { character: c, spellIds } = extract(clip([{ page: 0, text }]).pages[0].text, {}, spells)
+    return [c.name, c.species, summary(c), abilities.map((a) => c.abilities[a] ?? '-').join(' '), spellIds.sort().join(' ')]
+  }
+  const none = '- - - - - -'
+  assert.deepEqual(read('# Ilyra Moonwhisper\n\n**Race:** Drow  \n**Class:** Sorcerer 9 (Shadow Magic)\n\n| STR | DEX | CON | INT | WIS | CHA |\n|---|---|---|---|---|---|\n| 8 (-1) | 16 (+3) | 14 (+2) | 10 (+0) | 12 (+1) | 19 (+4) |\n\n## Spells\n- Darkness\n- Shield'), ['Ilyra Moonwhisper', 'Drow', 'Sorcerer 9', '8 16 14 10 12 19', 'darkness shield'])
+  assert.deepEqual(read('Pip | Halfling Rogue (Arcane Trickster) 8\nSTR 8 DEX 18 CON 12 INT 14 WIS 10 CHA 13\nCantrips: Mage Hand\nSpells: Silent Image, Invisibility').slice(1), ['Halfling', 'Arcane Trickster Rogue 8', '8 18 12 14 10 13', 'invisibility mage-hand silent-image'])
+  assert.deepEqual(read('Kaelen Stormborn is a 5th-level half-orc barbarian who grew up at sea. He hates magic but his sister, a wizard, taught him to read.'), ['Kaelen Stormborn', 'Half-Orc', 'Barbarian 5', none, ''])
+  assert.deepEqual(read('קוראים לי דנה ואני דרואידית רמה 5. גדלתי ביער ואיבדתי את המשפחה שלי בשריפה.'), ['דנה', '', 'Druid 5', none, ''])
+  assert.deepEqual(read('The kingdom of Vael has three rulers. Queen Sera is a level 15 paladin. Her brother is an evil warlock. The people pray for rain.'), ['', '', '', none, ''])
+})

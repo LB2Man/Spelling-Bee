@@ -46,7 +46,7 @@ Choose **New character** in the chat, or attach a file with the paper clip and s
 
 Files are read on your device: PDF with text or form fields, Word, Markdown and plain text, up to 15 MB and 150 PDF pages. A long pasted text becomes an attachment. Scanned PDFs have no text to read, so paste it instead.
 
-Documents and backstories stay on your device unless you tick **Send short matching passages** in that conversation. Then up to 1,800 characters that match your question go to Gemini, and the answer lists the pages used. A **Story idea** describes appearance only. It doesn’t change what the spell does.
+Documents and backstories stay on your device unless you tick **Send short matching passages** in that conversation. Then up to 1,800 characters that match your question go to Gemini, and the answer lists the pages used. Beeatrice asks again when you add a document, choose another character or start a conversation. With the box empty, a question about your story alone is answered on your device and nothing is sent. Your class, level and limits are part of every AI question, also when they come from a saved character. A **Story idea** describes appearance only. It doesn’t change what the spell does.
 
 **Privacy and fallback.** AI search is on by default. A search sends the question, a short summary of the conversation (character, limits and topic), your form settings and the spells your character can use, with their rules text or summary, to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching with the same character limits, and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. Conversations, characters and documents are saved in this browser only. Clearing site data removes them.
 
@@ -101,10 +101,10 @@ A rejected API key goes straight to the local fallback, because both models use 
 - The explanation check knows common wording. It can miss an unusually phrased false claim, and it sometimes replaces a correct sentence.
 - Local matching is weaker at vague questions and combinations. It puts an acceptable spell in the top three for 81% of the original question set and 85% of a newer one, both written by the maintainers.
 - Further matches after the explained picks have no reason. Code checks that your character can use them and that they pass your limits, but not how well they fit.
-- Some off-topic questions still get spells, such as a question about tomorrow’s weather.
+- Code recognizes common off-topic questions before asking the AI. An unusual one can still get spells.
 - A few answers take 7 to 11 seconds when Gemini stalls.
 - Memory follows common ways of changing your mind. Check the labels under **Remembering** when an answer looks off.
-- Reading a character sheet is a first draft. Layouts vary, and multi-column PDFs can come out in the wrong order.
+- Reading a character sheet is a first draft. The tests cover 11 file layouts in English and Hebrew, all made for this project. Other layouts can come out incomplete, and scans can’t be read.
 - Unusual ways of writing a class or level can be missed. Check the limits shown above the results.
 
 ### Staying free
@@ -113,7 +113,7 @@ Google offers both models free of charge. Use a key from a Google project withou
 
 ## Measure Beeatrice
 
-`tests/eval/cases.mjs` holds 175 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow. `tests/eval/heldout.mjs` holds 119 more that aren’t used for tuning.
+`tests/eval/cases.mjs` holds 175 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow. `tests/eval/heldout.mjs` holds 119 more, written before the search was changed. Two missed limits found there have since been fixed, so it is no longer fully unseen. `tests/eval/offtopic.mjs` holds 88 off-topic questions and creative look-alikes.
 
 ```sh
 npm run eval                        # on-device search only, free and repeatable
@@ -123,7 +123,7 @@ npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quo
 
 The live run needs `GEMINI_API_KEY` in your environment. To use a deployed preview’s own key instead, add `--site=` and the preview address. The preview must be reachable without a login. A live run counts Gemini requests and tokens and stops at the first quota error, even one the backup model covered. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
 
-Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. A few small wording and off-topic fixes came after these runs, and so did the table view, conversations and the shorter spell list. The benchmark hasn’t been run live since.
+Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. The next table compares the version after that.
 
 | | Before the character rules and checks | With the rules and checks |
 |---|---|---|
@@ -133,7 +133,23 @@ Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fr
 | Input tokens | 2.28 million | 0.99 million |
 | Gemini requests | 92 | 90 |
 
-The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters. Reports are in `tests/eval/results`.
+The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters.
+
+Live comparison on 27 December 2026, on the 60 `--mixed` questions both versions were asked:
+
+| | Before 3.0 | 3.0 |
+|---|---|---|
+| Every limit kept | 100% | 100% |
+| Acceptable spell first | 88% | 91% |
+| Acceptable spell in the top three | 98% | 97% |
+| Input tokens | 695,000 | 468,000 |
+| Median request size | 49 KB | 30 KB |
+| Time per question, median | 2.0 s | 2.2 s |
+| Time per question, 95th percentile | 7.2 s | 9.5 s |
+
+The accuracy differences are one or two questions. The slow answers come from the first model stalling for six seconds, which happened seven times in the new run. On 20 held-out questions 3.0 kept every limit, with an acceptable spell first for 89% and in the top three for 95%. Reports are in `tests/eval/results`.
+
+These runs call the function’s code directly with the real Gemini service. They don’t cover Netlify’s hosting of it.
 
 ## Test changes
 
@@ -153,7 +169,7 @@ Set `GEMINI_API_KEY` as a secret in Netlify with Functions access. Never commit 
 
 ## DM panel
 
-Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The DM signs in to publish shared edits through Firebase. Players receive changes on refresh. On the standalone HTML version, edits stay in the browser.
+Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The DM signs in to publish shared edits through Firebase. Players receive changes on refresh, and when they return to a tab after five minutes or more. On the standalone HTML version, edits stay in the browser.
 
 **Treat every posted field as public**, including DM notes and hidden records. Hiding removes a spell from normal lists. Restoring removes the published override. Sign in again after reloading or when the session expires. Changes use revision checks to avoid overwriting another save. Update the description, short summary and filter metadata together so Beeatrice and the library reflect the same rules.
 

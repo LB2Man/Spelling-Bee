@@ -984,3 +984,28 @@ summary span {
     scroll-behavior: auto !important;
   }
 }
+/* A phone on its side has room for one scrolling area, not for a fixed head and foot around a small one. */
+@media (max-height: 520px) {
+  dialog[open]:not(.beeChat) {
+    overflow: auto;
+  }
+  #root .dialogInner {
+    max-height: none;
+    display: block;
+    overflow: visible;
+  }
+  #root .dialogInner .scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  #root .dialogInner .compareScroll {
+    overflow-x: auto;
+  }
+  #root .dialogFoot {
+    position: sticky;
+    bottom: 0;
+    background: #1c1c1c;
+    z-index: 3;
+    padding-block: 10px;
+  }
+}
