@@ -15,6 +15,7 @@ import {
   CircleCheck,
   X,
   TriangleAlert,
+  Users,
 } from 'lucide-react'
 import { Dialog, Empty, Guide } from '../components/Common'
 import { Filters } from '../components/Filters'
@@ -36,7 +37,8 @@ type Popup =
   | { type: 'create' | 'choose'; spell?: Spell }
   | { type: 'rename' | 'delete' | 'duplicate'; book: Book }
   | { type: 'remove'; book: Book; spell: Spell }
-  | { type: 'guide' }
+  | { type: 'guide' | 'campaigns' }
+  | { type: 'report'; spell: Spell }
   | { type: 'copy' | 'error'; text: string }
 function toggle<T>(arr: T[], item: T) {
   return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item]
@@ -56,7 +58,7 @@ const same = (a?: string[], b?: string[]) => a?.length === b?.length && !!a?.eve
 function initAnswer(spells: Spell[]): Answer | null {
   const ids = (params.get('picks') || '').split(',').filter((id) => spells.some((s) => s.id === id))
   if (!ids.length || params.has('books')) return null
-  const turn = beeHistory().find((t) => t.ids.join() === ids.join())
+  const turn = beeHistory(activeId()).find((t) => t.ids.join() === ids.join())
   return {
     turn: turn || { question: '', ids, note: '', he: false, table: readPref(params).filters },
     only: true,
@@ -72,7 +74,12 @@ function initBooks() {
 }
 import { DM } from '../components/DM'
 import * as scroll from '../services/scroll'
-import { combine, local as offlineCampaign, readChanges, saveChanges, type Changes } from '../services/campaign'
+import { combine, local as offlineCampaign, readChanges, ready as hasCampaigns, saveChanges, type Changes } from '../services/campaign'
+import { Refused, useAccount } from '../services/account'
+import { activeId, forgetActive, leftMessage, load as loadCampaign, readActive, readInvite, report, restart, saveActive, type Active } from '../services/campaigns'
+import { Campaigns } from '../components/Campaigns'
+/** An invitation opened from a link. It is taken out of the address at once. */
+const invitation = local ? null : readInvite(location.hash)
 export function App({
   base,
   initialChanges,
@@ -88,15 +95,40 @@ export function App({
   const [changes, updateCampaign] = useState(initialChanges)
   const [failed, setFailed] = useState(startedWithout)
   const [savedAt, setSavedAt] = useState(startedWithSaved)
+  const account = useAccount()
+  // The last copy shows at once, and the campaign itself follows.
+  const [active, setActive] = useState<Active | null>(readActive)
+  const [stale, setStale] = useState(!!activeId())
+  const [unreached, setUnreached] = useState(false)
+  async function readCampaign() {
+    const id = activeId()
+    if (!id) return
+    try {
+      const fresh = await loadCampaign(id)
+      // The player may have moved on while it loaded.
+      if (activeId() !== id) return
+      saveActive(fresh)
+      setActive(fresh)
+      setStale(false)
+      setUnreached(false)
+    } catch (e) {
+      if (activeId() !== id) return
+      if (!(e instanceof Refused)) return setUnreached(true)
+      forgetActive()
+      restart('You no longer have access to ' + (active?.campaign.name || 'that campaign') + '. Showing the standard library.')
+    }
+  }
+  useEffect(() => void readCampaign(), [])
   // A tab can stay open for a whole session. Coming back to it, or back online, picks up what the DM published.
   const checked = useRef(Date.now())
   useEffect(() => {
     if (offlineCampaign) return
-    const missing = failed || !!savedAt
+    const missing = failed || !!savedAt || unreached
     const refresh = () => {
       // Never under an open spell, book or DM form.
       if (document.hidden || document.querySelector('dialog[open]:not(.beeChat)') || Date.now() - checked.current < (missing ? 5000 : 300000)) return
       checked.current = Date.now()
+      void readCampaign()
       readChanges().then(
         (fresh) => {
           saveChanges(fresh)
@@ -115,8 +147,9 @@ export function App({
       removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [failed, savedAt])
-  const catalog = useMemo(() => combine(base, changes), [base, changes])
+  }, [failed, savedAt, unreached])
+  const shared = useMemo(() => combine(base, changes), [base, changes])
+  const catalog = useMemo(() => (active ? combine(shared, active.changes) : shared), [shared, active])
   const { spells, disabled } = catalog
   const search = useMemo(() => {
     configure(spells)
@@ -129,7 +162,7 @@ export function App({
   const book = shelf
     ? books.find((b) => b.id === current) || books[0]
     : undefined
-  const [modal, open] = useState<Popup | null>(null)
+  const [modal, open] = useState<Popup | null>(invitation ? { type: 'campaigns' } : null)
   const close = () => open(null)
   const [warn, setWarn] = useState(false)
   const [message, notify] = useState('')
@@ -218,6 +251,8 @@ export function App({
       (shelf ? 'My Spellbooks' : 'Spell Library') + ' · Spelling Bee'
   }, [library, shelf, opened, direct, answer])
   useEffect(() => {
+    const message = leftMessage()
+    if (message) tell(message)
     if (params.has('spell') && !direct)
       tell('This spell is unavailable in this campaign.')
     const back = () => location.reload()
@@ -396,6 +431,51 @@ export function App({
     switch (m.type) {
       case 'guide':
         return <Guide close={close} />
+      case 'campaigns':
+        return (
+          <Campaigns
+            active={active}
+            invitation={invitation}
+            close={close}
+            tell={tell}
+            edit={() => {
+              close()
+              document.getElementById('dm-panel')?.click()
+            }}
+          />
+        )
+      case 'report':
+        return (
+          <Dialog title={'Report ' + m.spell.name} close={close}>
+            <form
+              className="editor"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const reason = String(new FormData(e.currentTarget).get('reason')).trim()
+                if (!reason) return
+                report(m.spell, active!.campaign.id, reason).then(
+                  () => {
+                    tell('Reported to the site owner')
+                    close()
+                  },
+                  (error) => tell(error instanceof Refused ? 'You already reported this spell.' : 'That didn’t work. Try again.'),
+                )
+              }}
+            >
+              <p>The site owner will see this report with your campaign’s name. To ask about a ruling, talk to your DM.</p>
+              <label>
+                What is wrong with it?
+                <textarea name="reason" rows={3} maxLength={500} required />
+              </label>
+              <div className="dialogFoot">
+                <button type="button" className="btn" onClick={close}>
+                  Cancel
+                </button>
+                <button className="btn gold">Send report</button>
+              </div>
+            </form>
+          </Dialog>
+        )
       case 'copy':
         return (
           <Dialog title={local ? 'Offline link' : 'Copy link'} close={close}>
@@ -636,6 +716,13 @@ export function App({
           retry.
         </p>
       )}
+      {unreached && (
+        <p role="status" className="offlineWarning">
+          {active
+            ? 'Can’t reach ' + active.campaign.name + '. Showing its spells as of ' + new Date(active.at).toLocaleDateString() + '.'
+            : 'Can’t reach your campaign. Showing the standard library.'}
+        </p>
+      )}
       {!!savedAt && (
         <p role="status" className="offlineWarning">
           Can’t reach the campaign. Showing the rules saved on {new Date(savedAt).toLocaleDateString()}. Reload to retry.
@@ -673,6 +760,12 @@ export function App({
               </button>
             ))}
           </nav>
+          {hasCampaigns && !local && (
+            <button className="help campaign" aria-label={active ? 'Campaign: ' + active.campaign.name : 'Campaigns'} title={active ? active.campaign.name : 'Campaigns'} onClick={() => open({ type: 'campaigns' })}>
+              <Users size={19} />
+              <span>{active ? active.campaign.name : 'Campaigns'}</span>
+            </button>
+          )}
           <button
             className="help"
             aria-label="Quick guide"
@@ -793,9 +886,7 @@ export function App({
             {!!inactive.length && (
               <p className="hint">
                 Unavailable in this campaign ·{' '}
-                {inactive
-                  .map((id) => disabled.find((x) => x.id === id)?.name || id)
-                  .join(', ')}
+                {[...new Set(inactive.map((id) => disabled.find((x) => x.id === id)?.name || 'a spell from another campaign'))].join(', ')}
               </p>
             )}
             {book && book.spells.length === 0 ? (
@@ -872,6 +963,8 @@ export function App({
                       prepared,
                       why: shelf ? undefined : why,
                       looks: shelf ? undefined : looks,
+                      report: active && active.campaign.dm !== account?.uid ? (s: Spell) => open({ type: 'report', spell: s }) : undefined,
+                      ours: active?.changes,
                       compared,
                       compare: (s: Spell) => {
                         if (!compared.includes(s.id) && compared.length >= MAX_COMPARE) return tell('You can compare up to ' + MAX_COMPARE + ' spells.')
@@ -900,9 +993,17 @@ export function App({
       <footer className="wrap">
         <DM
           base={base}
-          changes={changes}
-          update={updateCampaign}
+          library={changes}
+          updateLibrary={updateCampaign}
           failed={failed || !!savedAt}
+          active={active}
+          updateActive={(next) => {
+            const updated = { ...active!, changes: next, at: Date.now() }
+            saveActive(updated)
+            setActive(updated)
+          }}
+          stale={stale}
+          campaigns={() => open({ type: 'campaigns' })}
         />
         <span>Spelling Bee · 5e</span>
         <a href="./credits.txt" target="_blank" rel="noreferrer">
@@ -916,12 +1017,14 @@ export function App({
         ask={(question) => askBee.current(question)}
       />
       <Beeatrice
+        key={active?.campaign.id}
         spells={spells}
         books={books}
         book={book}
         show={showAnswer}
         failed={!!failed}
         control={askBee}
+        campaign={active?.campaign.id || ''}
         addBook={(name, ids) => {
           const names = new Set(books.map((b) => b.name.toLowerCase()))
           let title = name.slice(0, 60)

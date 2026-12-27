@@ -1,5 +1,7 @@
 import config from '../data/firebase.json'
 import type { Spell, Catalog } from '../types'
+import { current } from './account'
+import { Denied, commit, list, type Write } from './firestore'
 
 export type RecordEdit = { spell: Spell; hidden: boolean; version?: string }
 export type Changes = Map<string, RecordEdit>
@@ -7,53 +9,18 @@ export const local =
   location.protocol === 'file:' ||
   (['localhost', '127.0.0.1'].includes(location.hostname) && !config.projectId)
 export const ready = !!(config.projectId && config.apiKey && config.ownerUid)
-const endpoint =
-  'https://firestore.googleapis.com/v1/projects/' +
-  config.projectId +
-  '/databases/(default)/documents/spellChanges'
 const key = 'bee:campaign-local-v1'
-let token = ''
-export function logout() {
-  token = ''
-}
-export async function login(email: string, password: string) {
-  const res = await fetch(
-    'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' +
-      encodeURIComponent(config.apiKey),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, returnSecureToken: true }),
-      signal: AbortSignal.timeout(12000),
-    },
-  )
-  const auth = await res.json()
-  if (!res.ok || auth.localId !== config.ownerUid || !auth.idToken)
-    throw Error('Sign in with the DM account for this library.')
-  token = auth.idToken
-}
-export async function readChanges(): Promise<Changes> {
+/** Where a place keeps its changed spells: the public library, or one private campaign. */
+const home = (campaign = '') => (campaign ? 'campaigns/' + campaign + '/spells' : 'spellChanges')
+export async function readChanges(campaign = ''): Promise<Changes> {
   if (local) return new Map(JSON.parse(localStorage.getItem(key) || '[]'))
   const out: Changes = new Map()
   if (!ready) return out
-  let page = ''
-  do {
-    const response = await fetch(
-      endpoint +
-        '?pageSize=300' +
-        (page ? '&pageToken=' + encodeURIComponent(page) : ''),
-      { cache: 'no-store', signal: AbortSignal.timeout(10000) },
-    )
-    if (!response.ok) throw Error('Library unavailable')
-    const data = await response.json()
-    for (const doc of data.documents || []) {
-      const item = JSON.parse(doc.fields.data.stringValue)
-      if (item.spell.id !== doc.name.split('/').pop())
-        throw Error('Invalid record')
-      out.set(item.spell.id, { ...item, version: doc.updateTime })
-    }
-    page = data.nextPageToken
-  } while (page)
+  for (const { id, version, data } of await list<{ data: string }>(home(campaign), !campaign)) {
+    const item = JSON.parse(data.data)
+    if (item.spell.id !== id) throw Error('Invalid record')
+    out.set(id, { ...item, version })
+  }
   return out
 }
 const savedKey = 'bee:campaign-last-v1'
@@ -85,10 +52,13 @@ export function combine(base: Catalog, edits: Changes): Catalog {
   }
   return { spells: [...rows.values()], disabled }
 }
+/** Saves one spell for everyone in a place, together with its line in the history. */
 export async function publish(
+  name: string,
   id: string,
   edit: RecordEdit | null,
   version?: string,
+  campaign = '',
 ): Promise<RecordEdit | null> {
   if (!/^[a-z0-9-]{1,128}$/.test(id)) throw Error('Invalid spell ID')
   if (local) {
@@ -101,38 +71,20 @@ export async function publish(
     localStorage.setItem(key, JSON.stringify([...edits]))
     return saved
   }
-  if (!ready || !token) throw Error('Sign in as DM first.')
-  const condition = version
-    ? 'updateTime=' + encodeURIComponent(version)
-    : 'exists=false'
-  const response = await fetch(
-    endpoint + '/' + id + '?currentDocument.' + condition,
-    {
-      method: edit ? 'PATCH' : 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-      },
-      body: edit
-        ? JSON.stringify({
-            fields: {
-              data: {
-                stringValue: JSON.stringify({
-                  spell: edit.spell,
-                  hidden: edit.hidden,
-                }),
-              },
-            },
-          })
-        : undefined,
-      signal: AbortSignal.timeout(15000),
-    },
-  )
-  if ([401, 403].includes(response.status))
-    throw Error('Access denied or session expired. Sign in again.')
-  if (!response.ok)
-    throw Error(
-      'Could not save. The spell may have changed elsewhere. Reload and compare before retrying.',
-    )
-  return edit ? { ...edit, version: (await response.json()).updateTime } : null
+  const me = current()
+  if (!me) throw Error('Sign in as DM first.')
+  const data = edit ? JSON.stringify({ spell: edit.spell, hidden: edit.hidden }) : ''
+  if (data.length >= 100000) throw Error('This spell is too long to save.')
+  const change: Write = { path: home(campaign) + '/' + id, data: edit ? { data } : undefined, expect: version || false }
+  const entry: Write = {
+    path: (campaign ? 'campaigns/' + campaign + '/history/' : 'spellHistory/') + crypto.randomUUID(),
+    data: { spell: id, name: name.slice(0, 200), action: edit ? (edit.hidden ? 'hidden' : 'published') : 'restored', data, by: me.uid },
+    stamp: ['at'],
+  }
+  const [saved] = await commit(change, entry).catch((e) => {
+    // The standard library had no history before version 3.1 of the security rules.
+    if (e instanceof Denied && !campaign && me.owner) return commit(change)
+    throw e
+  })
+  return edit ? { ...edit, version: saved } : null
 }

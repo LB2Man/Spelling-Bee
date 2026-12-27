@@ -11,7 +11,7 @@ Read this first when continuing the work. It records what is done, what is left 
 | 5. Advanced filters and metadata | Done |
 | 6. Spell comparison | Done |
 | 7. Design, accessibility, offline | Done. The Tools menu arrives with phases 10 and 11 |
-| 8. Roles, DM approval, campaign isolation | Not started. Needs the owner to publish Firestore rules |
+| 8. Roles, DM approval, campaign isolation | Built and tested. The owner has to [publish the new Firestore rules](campaigns.md#turn-it-on) |
 | 9. Spell editor and homebrew | Not started |
 | 10. Combo Finder and Party Synergy | Not started |
 | 11. Spell Playground | Not started. `average()` in `metadata.mjs` is the start of the dice math |
@@ -57,8 +57,12 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 - **pdf.js loads only when a PDF is opened.** The standalone HTML file leaves it out and asks for pasted text. DOCX needs one XML file from a ZIP, so a few lines replace a library.
 - **Targets are read from the rules text.** The filter says so, and “Not stated” marks spells whose text isn’t clear.
 
+- **Rules before interface.** Every permission is in `firestore.rules` and tested in `tests/rules`. A DM’s role is a record only the owner can write, so no server code or custom claims are needed.
+- **Campaigns restart the page** when switched. That is simpler to trust than clearing every piece of state by hand.
+- **Players need an account to join a campaign.** Anonymous sign-in would lose the campaign with the browser’s data, and a DM couldn’t remove someone reliably.
+
 ## Next steps
 
 1. After the first deployment, ask one question on the real site. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
-2. Phase 8: write rules and tests for the Firestore emulator before any interface. Keep `spellChanges` public and untouched, and store campaigns, members, drafts and private notes in new collections.
+2. Phase 9: the rules already allow drafts and history (`spellDrafts`, `spellHistory`, and `drafts` and `history` in a campaign). Every publish already writes a history entry.
 3. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.

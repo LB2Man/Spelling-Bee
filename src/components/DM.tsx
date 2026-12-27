@@ -1,15 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Dialog } from './Common'
 import { Pencil, Plus, LockKeyhole, ChevronRight } from 'lucide-react'
 import { list, options } from '../utils/library'
-import {
-  local,
-  ready,
-  login,
-  logout,
-  publish,
-  type Changes,
-} from '../services/campaign'
+import { combine, local, ready, publish, type Changes } from '../services/campaign'
+import { useAccount } from '../services/account'
+import { leaveAccount, type Active } from '../services/campaigns'
+import { SignIn } from './Account'
 import type { Spell, Catalog } from '../types'
 
 const fresh = (): Spell => ({
@@ -43,20 +39,39 @@ const split = (t: string) =>
     .map((v) => v.trim())
     .filter(Boolean)
 export function DM({
-  base,
-  changes,
-  update,
+  base: standard,
+  library,
+  updateLibrary,
   failed,
+  active,
+  updateActive,
+  stale,
+  campaigns,
 }: {
   base: Catalog
-  changes: Changes
-  update: (v: Changes) => void
+  /** The owner’s changes, which everyone sees. */
+  library: Changes
+  updateLibrary: (v: Changes) => void
   failed: boolean
+  /** The campaign being played, whose DM edits only that campaign. */
+  active: Active | null
+  updateActive: (v: Changes) => void
+  /** The campaign on screen is an older copy. */
+  stale: boolean
+  campaigns: () => void
 }) {
+  const me = useAccount()
+  const runs = !!active && active.campaign.dm === me?.uid
+  const [shared, share] = useState(false)
+  // The owner can also reach the library that everyone sees while playing in a campaign.
+  const inCampaign = runs && !(me?.owner && shared)
+  const campaign = inCampaign ? active!.campaign.id : ''
+  const changes = inCampaign ? active!.changes : library
+  const update = inCampaign ? updateActive : updateLibrary
+  const base = useMemo(() => (inCampaign ? combine(standard, library) : standard), [inCampaign, standard, library])
   const [open, show] = useState(() =>
       new URLSearchParams(location.search).has('dm'),
     ),
-    [signed, sign] = useState(false),
     [busy, wait] = useState(false)
   const [draft, set] = useState<Spell>(),
     [hidden, hide] = useState(false),
@@ -157,9 +172,11 @@ export function DM({
       s.content = 'Homebrew'
     run(async () => {
       const result = await publish(
+        s.name || s.id,
         s.id,
         reset ? null : { spell: s, hidden },
         revision,
+        campaign,
       )
       const next = new Map(changes)
       if (result) next.set(s.id, result)
@@ -206,7 +223,7 @@ export function DM({
       {name}
     </label>
   )
-  const inside = local || signed
+  const inside = local || inCampaign || !!me?.owner
   return (
     <>
       <button id="dm-panel" className="dmEntry" onClick={() => show(true)}>
@@ -224,51 +241,27 @@ export function DM({
                 Local preview · Changes stay in this browser.
               </p>
             )}
-            {failed ? (
+            {(inCampaign ? stale : failed) ? (
               <p>Campaign changes could not load. Reload before editing.</p>
             ) : !local && !ready ? (
               <p>
                 Owner sign-in has not been connected. Publishing is disabled.
               </p>
+            ) : !me && !local ? (
+              <SignIn>
+                <p>Sign in to edit spells. DMs change only their own campaigns.</p>
+              </SignIn>
             ) : !inside ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const form = e.currentTarget,
-                    data = new FormData(form)
-                  run(async () => {
-                    await login(
-                      String(data.get('email')),
-                      String(data.get('password')),
-                    )
-                    form.reset()
-                    sign(true)
-                  })
-                }}
-              >
-                <p>Sign in to manage the shared spell library.</p>
-                <label>
-                  Email
-                  <input
-                    name="email"
-                    autoComplete="username"
-                    type="email"
-                    required
-                  />
-                </label>
-                <label>
-                  Password
-                  <input
-                    name="password"
-                    autoComplete="current-password"
-                    type="password"
-                    required
-                  />
-                </label>
-                <button disabled={busy} className="btn gold">
-                  Sign in
+              <>
+                <p>
+                  {active
+                    ? 'Only the DM of ' + active.campaign.name + ' can edit its spells.'
+                    : 'Open a campaign you run to edit its spells, or ask to become a DM.'}
+                </p>
+                <button className="btn gold" onClick={() => { close(); campaigns() }}>
+                  Open campaigns
                 </button>
-              </form>
+              </>
             ) : !draft || !c ? (
               <>
                 <div className="editBar">
@@ -280,15 +273,28 @@ export function DM({
                     <button
                       className="btn"
                       onClick={() => {
-                        logout()
-                        sign(false)
                         tell('')
+                        leaveAccount()
                       }}
                     >
                       Sign out
                     </button>
                   )}
                 </div>
+                {!local &&
+                  (runs && me?.owner ? (
+                    <label>
+                      Editing
+                      <select value={shared ? 'all' : 'campaign'} onChange={(e) => { share(e.target.value === 'all'); tell('') }}>
+                        <option value="campaign">{active!.campaign.name}, for its players</option>
+                        <option value="all">Standard library, for everyone</option>
+                      </select>
+                    </label>
+                  ) : (
+                    <p className="hint">
+                      {inCampaign ? 'Changes here reach only the players of ' + active!.campaign.name + '.' : 'Changes here reach everyone who uses the site.'}
+                    </p>
+                  ))}
                 {notice && <p role="status">{notice}</p>}
                 <div className="editBar">
                   <input
@@ -511,7 +517,9 @@ export function DM({
                           ? 'without saving'
                           : local
                             ? 'on this device'
-                            : 'for all players'}
+                            : inCampaign
+                              ? 'for ' + active!.campaign.name
+                              : 'for all players'}
                         ?
                       </p>
                       <div className="editBar">
