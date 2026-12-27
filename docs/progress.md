@@ -81,7 +81,7 @@ Phase 13 added 41 scenarios (`npm run eval:scenarios`), which found three mistak
 
 ## Next steps
 
-1. Publish the new Firestore rules, then the site. Follow [campaigns](campaigns.md#turn-it-on).
+1. Publish the new Firestore rules, then the site. Follow [campaigns](campaigns.md#turn-it-on). Phases 7 to 13 are pull requests 8 to 14, each built on the one before. Merge them in that order with merge commits, not squashed, and add `[skip netlify]` to all but the last, so that only one production deploy is used.
 2. Check the live site: one Gemini question, a follow-up, a rules question, an uploaded document, the filters, a comparison and an existing spellbook. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
 3. Try a DM request and an invitation with real accounts. The tests use the emulator and a simulated sign-in service, so confirmation emails are untested.
 4. Try Safari and a real iPhone.
