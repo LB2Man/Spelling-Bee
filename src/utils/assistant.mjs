@@ -1,7 +1,7 @@
 import {closest,namedSpell,shortlist} from './finder.mjs'
 import {acceptLimits,limitLabels,replyLanguage,satisfies,tableFilters} from './request.mjs'
-import {listen,recall,remembered} from './conversation.mjs'
-import {offTopic} from './topic.mjs'
+import {listen,recall,remembered,wantsOthers} from './conversation.mjs'
+import {offTopic,thanks} from './topic.mjs'
 import {meaning,storyScores} from './search.mjs'
 import {catalogReason,excused,groundedReason} from './claims.mjs'
 
@@ -49,24 +49,32 @@ const vocabulary=spells=>spells.map(s=>s.name+' '+(s.summary||'')).join(' ').toL
  * Answer one question with at most one AI request. Code reads the character and the stated limits, and only
  * spells that pass them are offered. The AI chooses and explains. Code then checks every explanation against
  * the spell's own record. `table` holds the library filters for the request, so results can open in the big table. On-device answers use the same allowed spells. The site and the benchmark share this path.
- * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,history?:string[],forgotten?:string[],character?:any[],story?:string,share?:string,ask?:(body:any)=>Promise<any>}} request
- * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,memory:string[],reasons?:string[],problems?:string[],links?:(string|undefined)[],message?:string,failure?:string}>}
+ * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,history?:string[],forgotten?:string[],character?:any[],switched?:number,shown?:string[],story?:string,share?:string,ask?:(body:any)=>Promise<any>}} request
+ * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,memory:string[],reasons?:string[],problems?:string[],links?:(string|undefined)[],message?:string,failure?:string,kept?:boolean}>}
  */
-export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],character=[],story='',share='',ask}){
+export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],character=[],switched=0,shown=[],story='',share='',ask}){
  // Earlier messages become a short summary. A question that starts a new topic keeps only the character.
  // Asking about a spell by name is answered whoever the character is.
- const before=(history.length||character.length)&&!namedSpell(spells,question)?recall(history,spells,forgotten,character):undefined
+ const before=(history.length||character.length)&&!namedSpell(spells,question)?recall(history,spells,forgotten,character,switched):undefined
  const heard=before&&listen(before,question,spells)
  // A question about the character, or one without a goal of its own, is answered from their story.
  const asked=question.replace(aboutCharacter,' ').replace(/\b(?:fit(?:s|ting)?|suit(?:s|able|ed)?|match(?:es|ing)?|thematic(?:ally)?|theme|flavou?r)\b/gi,' ')
- const suits=story&&isPersonal(question)?storyScores(spells,story):undefined
  const context=heard?.followUp?heard.memory.goal:''
- const pool=shortlist(spells,suits?asked:question,max,caster,exclude,focus,heard?.memory,context,suits)
+ const personal=!!story&&(aboutCharacter.test(question)||!meaning(question).length&&!context)
+ // Without permission to share, even the order of the spells offered to the AI must not hint at the story. A
+ // question that is only about the story is then answered here, and any other question goes without the story.
+ const kept=personal&&!!ask&&!share&&!meaning(asked).length
+ const suits=personal&&(!ask||!!share||kept)?storyScores(spells,story):undefined
+ // "What else?" leaves out the last suggestions, as long as something else fits.
+ const search=(/** @type {string[]} */skip)=>shortlist(spells,suits?asked:question,max,caster,skip,focus,heard?.memory,context,suits)
+ const others=shown.length&&wantsOthers(question)?search([...exclude,...shown]):undefined
+ const pool=others?.eligible.length?others:search(exclude)
  const language=replyLanguage(question,vocabulary(spells)),he=language==='Hebrew'
  const base={memory:heard?remembered(heard.memory):[],eligible:pool.eligible,filters:pool.filters,table:tableFilters(pool),language}
  if(offTopic(question,spells))return {...base,memory:before?remembered(before):[],filters:[],via:'catalog',ids:[],message:he
    ?'אני מכירה רק לחשים. אם זה קשור למשחק, ספרו לי מה הלחש אמור לעשות.'
    :'I only know spells. If this is about your game, tell me what the magic should do.'}
+ if(thanks(question))return {...base,memory:before?remembered(before):[],filters:[],via:'catalog',ids:[],message:he?'בכיף! מה עוד הקסם צריך לעשות?':'You’re welcome! What else should the magic do?'}
  const named=namedSpell(pool.eligible,question)
  if(named)return {...base,via:'catalog',ids:[named.id],reasons:[catalogReason(named,language)],message:''}
  if(pool.direct){
@@ -81,6 +89,7 @@ export async function recommend({spells,question,max=9,caster='',exclude=[],focu
    return {...base,via:/** @type {const} */('local'),ids:hits,reasons:hits.map(id=>catalogReason(allowed.find(s=>s.id===id),language)),failure}
  }
  if(!ask)return local()
+ if(kept)return {...local(),kept}
 
  const reply=await ask({question,...(context&&{earlier:context.slice(0,200)}),...(share&&{story:share.slice(0,STORY)}),character:pool.who,rules:pool.filters.join(' · ').slice(0,300),language,options:pool.options})
  if(reply?.failure==='stopped')return {...base,via:'local',ids:[],failure:'stopped'}

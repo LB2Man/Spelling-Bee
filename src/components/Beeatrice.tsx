@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Copy, FileText, Paperclip, Pencil, Plus, RotateCcw, Trash2, UserRound, X } from 'lucide-react'
 import type { Spell, Book, Filters } from '../types'
 import { STORY, askServer, explain, isPersonal, recommend } from '../utils/assistant.mjs'
-import { recall, remembered } from '../utils/conversation.mjs'
+import { recall, remembered, wantsOthers } from '../utils/conversation.mjs'
 import { blank, caster as casterOf, extract, normalize, story as storyOf, summary, type Character } from '../utils/character.mjs'
 import { clip, passages, type Doc } from '../utils/documents.mjs'
 import { ReadError, readDocument } from '../services/readFile'
@@ -37,6 +37,8 @@ type Conversation = {
   /** Labels the player removed from what Beeatrice remembers. */
   forgotten: string[]
   character: string
+  /** When the character was chosen. It replaces whoever was described in earlier messages. */
+  since?: number
   docs: string[]
   /** The player allowed short passages of their own text to be sent with questions. */
   share: boolean
@@ -80,6 +82,15 @@ function mirror(turns: Turn[]) {
 }
 const spellCount = (n: number) => n + (n === 1 ? ' spell' : ' spells')
 const fresh = (character = ''): Conversation => ({ id: crypto.randomUUID(), title: '', updated: Date.now(), turns: [], forgotten: [], character, docs: [], share: false })
+/** What the last answer suggested, together with the answers it already added to with "What else?". */
+function recentPicks(turns: Turn[]) {
+  const ids: string[] = []
+  for (const t of turns) {
+    ids.push(...t.ids)
+    if (!wantsOthers(t.question)) break
+  }
+  return ids
+}
 const followUps = ['Without concentration', 'Something lower level', 'What else would work?']
 const followUpsHe = ['בלי ריכוז', 'משהו ברמה נמוכה יותר', 'מה עוד יכול לעבוד?']
 
@@ -141,7 +152,9 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
   const files = docs.filter((d) => current.docs.includes(d.id))
   const people = useMemo(() => (character ? casterOf(character, spells) : []), [character, spells])
   const questions = useMemo(() => current.turns.filter((t) => !t.alone).map((t) => t.question).reverse(), [current.turns])
-  const memory = useMemo(() => remembered(recall(questions, spells, current.forgotten, people)), [questions, spells, current.forgotten, people])
+  // Questions from before the character was chosen don't decide who is casting.
+  const switched = useMemo(() => current.turns.filter((t) => !t.alone && (t.at || 0) <= (current.since || 0)).length, [current.turns, current.since])
+  const memory = useMemo(() => remembered(recall(questions, spells, current.forgotten, people, switched)), [questions, spells, current.forgotten, people, switched])
 
   const close = () => panel.current?.close()
   function open(question?: string) {
@@ -209,10 +222,12 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
         history: questions,
         forgotten: current.forgotten,
         character: people,
+        switched,
+        shown: recentPicks(current.turns),
         ask: useAI ? (body: unknown) => askServer(body, fetch, controller.signal) : undefined,
       })
       if (controller.signal.aborted) return
-      const via = { ai: 'Gemini', catalog: 'Catalog', local: result.failure ? 'Local matches' : 'Local' }[result.via]
+      const via = { ai: 'Gemini', catalog: 'Catalog', local: result.kept ? 'Private match, nothing was sent' : result.failure ? 'Local matches' : 'Local' }[result.via]
       const turn: Turn = {
         question,
         ids: result.ids,
@@ -250,8 +265,9 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
   async function attach(doc: Doc) {
     setDocs((d) => [...d, doc])
     void store('documents', doc).then(keep)
-    put({ ...current, docs: [...current.docs, doc.id], title: current.title || doc.name })
-    setNotice(doc.cut ? 'Only the first part of ' + doc.name + ' was read, because it is very long.' : '')
+    // Permission covers what was there when it was given, so new text asks again.
+    put({ ...current, docs: [...current.docs, doc.id], share: false, title: current.title || doc.name })
+    setNotice([doc.cut && 'Only the first part of ' + doc.name + ' was read, because it is very long.', current.share && 'Sharing with Gemini is off again. Turn it on if this document may be used too.'].filter(Boolean).join(' '))
   }
   async function read(picked?: File) {
     if (!picked || work.current) return
@@ -281,13 +297,13 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
   function saveCharacter(next: Character) {
     setCharacters([...characters.filter((c) => c.id !== next.id), next])
     void store('characters', next).then(keep)
-    put({ ...current, character: next.id, forgotten: [] })
+    put({ ...current, character: next.id, share: false, since: Date.now(), forgotten: [] })
     setEditing(null)
   }
   function deleteCharacter(id: string) {
     void remove('characters', id)
     setCharacters(characters.filter((c) => c.id !== id))
-    put({ ...current, character: '' })
+    put({ ...current, character: '', since: Date.now() })
     setEditing(null)
   }
   async function copy(turn: Turn) {
@@ -418,7 +434,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
             value={character ? character.id : ''}
             onChange={(e) => {
               if (e.target.value === 'new') setEditing({ character: blank(crypto.randomUUID()), spells: [] })
-              else put({ ...current, character: e.target.value, forgotten: [] })
+              else put({ ...current, character: e.target.value, share: false, since: Date.now(), forgotten: [] })
             }}
           >
             <option value="">No character · general questions</option>
@@ -497,7 +513,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
           {personal && useAI && (
             <label className="beeShare">
               <input type="checkbox" checked={current.share} onChange={() => put({ ...current, share: !current.share })} /> Send short matching passages
-              of my {files.length ? 'documents' : 'backstory'} to Google Gemini. When this is off, they stay on this device and only guide local matching.
+              of my {files.length ? 'documents' : 'backstory'} to Google Gemini. When this is off, they stay on this device. Class, level and limits are
+              always part of an AI question.
             </label>
           )}
           <div>

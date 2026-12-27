@@ -45,3 +45,6 @@ export function offTopic(question,spells=/** @type {any[]} */([])){
  // One-word names such as "Light" are also everyday words, so they need their capital.
  return !spells.some(s=>words.includes(' '+clean(s.name)+' ')&&(clean(s.name).includes(' ')||question.includes(s.name)))
 }
+
+/** Pure politeness. It asks for nothing, so it shouldn't start a search. */
+export const thanks=question=>/^\W*(?:(?:ok(?:ay)?|great|perfect|awesome|cool|nice|good)\W+)?(?:thanks?(?: you)?|thx|ty|cheers)(?: (?:so much|a lot|very much|bee(?:atrice)?|again))*\W*$|^\W*תודה(?: רבה)?\W*$/i.test(question)

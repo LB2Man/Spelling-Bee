@@ -21,5 +21,5 @@
 ["lonely|alone","companion summon friend"],
 ["stuck|trapped|captured|jail\\w*|prison\\w*","escape prison"],
 ["no (?:damage|harm)|harmless\\w*|hurt(?:s|ing)? nobody|without (?:\\w+ )?hurting","noise sound distract"],
-["hits? harder|more damage|deal more","weapon extra damage smite"]
+["hits? harder|more damage (?:with|per|on|when)|deal more","weapon extra damage smite"]
 ]

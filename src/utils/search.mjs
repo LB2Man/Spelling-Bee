@@ -8,13 +8,14 @@ const stop=new Set(`a an the and or but if so of to in on at by for from with wi
 want wants wanted need needs needed like likes please give gimme show find tell let lets get gets getting got go goes going make makes making made use uses using used cast casts casting spell spells magic magical level lvl class character player play playing party's something someone somebody anything thing things way ways really good best great better nice cool help helps suggest recommend looking look looks idea ideas know think feel feels try trying keep keeps put take takes come comes say says one two three thats theres lot lots bit kind sort maybe actually currently already now im id because while during after before until since against between through instead except besides
 around everything everyone everybody whole big much many main start end own time times first next last new old turn turns round rounds dnd d&d wizard's
 meant sorry cheaper lower higher levelled leveled leveling enemy enemies creature monster maybe instead fight fighting avoids forget hear heard fine okay
+option options other others else alternative alternatives anymore again longer needed necessary matter matters thanks thank please quieter than then work works working worked spend spending too also even just only still sure yes rather rd th st nd
 `.split(/\s+/).filter(Boolean))
 // These carry meaning on their own even though they look like filler.
 for(const word of ['time','old','help'])stop.delete(word)
 
 const classNames=/\b(?:artificer|bard|cleric|druid|paladin|ranger|sorcerer|sorceress|warlock|wizard|fighter|rogue|monk|barbarian)s?\b/g
 // Limits are applied by code before ranking, so their words would only attract spells that mention them.
-const limitWords=/\b(?:concentrat\w+|(?:verbal|somatic|material|costly|expensive) components?|components?|materials?|(?:bonus )?actions?|reactions?|saving throws?|saves?|cantrips?|rituals?|slots?|abjuration|conjuration|divination|enchantment|evocation|transmutation)\b/g
+const limitWords=/\b(?:(?:i |we )?(?:can(?:'t|not)?|can not|unable to) (?:speak|talk)\b(?! (?:to|with))|concentrat\w+|(?:verbal|somatic|material|costly|expensive) components?|components?|materials?|(?:bonus )?actions?|reactions?|saving throws?|saves?|cantrips?|rituals?|slots?|abjuration|conjuration|divination|enchantment|evocation|transmutation)\b/g
 const phrases=everyday.map(([pattern,words])=>/** @type {[RegExp,string]} */([new RegExp('\\b(?:'+pattern+')\\b','g'),words]))
 const irregular={lying:'lie',lies:'lie',dying:'dying',mice:'mouse',booming:'boomblade',wolves:'wolf',undead:'undead',thieves:'thief',knives:'knife',frozen:'freez',broke:'broken',fell:'fall',hid:'hide',ran:'run',flew:'fly',flies:'fly',flight:'fly',spoke:'speak',healer:'heal'}
 
@@ -33,9 +34,11 @@ export const tokens=text=>(text.toLowerCase().normalize('NFD').replace(/[\u0300-
  .map(w=>w.replace(/'/g,'')).filter(w=>w.length>1&&!stop.has(w)).map(stem)
 
 /** Everyday Hebrew words, mapped to the English words spells are indexed under. */
+/** "Without fire" and "forget the ice" in Hebrew. */
+const negatedHebrew=/(?<![א-ת])(?:בלי|ללא|במקום|תשכחי?|תעזבי?|עזבי?|נשכח|שכחי?)\s+(?:את\s+|מ(?=ה))?[א-ת]+(?:\s+(?:או|ו)\s*[א-ת]+)?/g
 export function fromHebrew(question){
  const out=[]
- for(const word of question.match(/[א-ת]+(?:['"׳״][א-ת]+)*/g)||[]){
+ for(const word of question.replace(negatedHebrew,' ').match(/[א-ת]+(?:['"׳״][א-ת]+)*/g)||[]){
    // Hebrew joins "and", "the", "in" and similar to the word. Try the word as written before removing them.
    for(const form of new Set([word,...[1,2,3].filter(n=>word.length-n>=2&&/^[והבכלמש]+$/.test(word.slice(0,n))).map(n=>word.slice(n))])){
      const hit=hebrewTerms.find(([pattern])=>pattern.test(form))
@@ -51,7 +54,9 @@ const weights={name:3,uses:2.6,summary:1.6,facts:1.2,text:0.35}
 const K=1.4,B=0.5,EVEN=0.15
 // Slang counts a little less than the player's own words. Handbook spells are the ones most tables can use.
 // Verbs that say little about the effect on their own.
-const vague=new Map(['control','creat','help','protect','cross','friend','enemy','danger','attack','fight'].map(w=>[stem(w),w==='control'?0.3:0.7]))
+const vague=new Map(['control','creat','help','party','protect','cross','friend','enemy','danger','attack','fight'].map(w=>[stem(w),w==='control'||w==='party'?0.3:0.7]))
+// The topic so far counts for less as soon as the new message says something of its own.
+const EARLIER=0.5
 const SLANG=0.7,CORE=1.2,core=new Set(['XPHB','PHB'])
 export const isCore=s=>core.has(s.source)
 const cache=new WeakMap()
@@ -101,7 +106,7 @@ function oneEdit(a,b){
 const negated=/\b(?:no|not|without|avoid(?:ing)?|instead of|forget(?: about)?|immune to|resistant to|hates?|never|don't (?:want|like|need)|isn't|besides|except)\s+(?:(?:any|the|a|an|using|use|to|be|doing|dealing|raises?|really)\s+)*[\w'-]+(?:\s+(?:or|and)\s+(?:an?\s+)?[\w'-]+(?=\s*(?:$|[.,!?])))?/g
 
 /** The words of a question that carry its goal, without the class, the limits and anything ruled out. */
-const goalText=text=>text.replace(negated,' ').replace(classNames,' ').replace(limitWords,' ')
+const goalText=text=>text.replace(/\bhelp (?:me|us)\b/g,' ').replace(negated,' ').replace(classNames,' ').replace(limitWords,' ')
 export function meaning(question){
  const text=question.toLowerCase().replace(/[’‘]/g,"'")
  const slang=phrases.filter(([pattern])=>text.search(pattern)>=0).map(p=>p[1]).join(' ')
@@ -119,7 +124,7 @@ export function wordScores(spells,question,extra=''){
  const main=tokens(plain),slang=tokens(phrases.filter(([pattern])=>text.search(pattern)>=0).map(p=>p[1]).join(' ')),hebrewWords=tokens(fromHebrew(question)),more=tokens(extra)
  const terms=new Map()
  let known=0,total=0
- for(const [list,weight] of /** @type {[string[],number][]} */([[main,1],[hebrewWords,1],[slang,SLANG],[more,0.9]]))for(const raw of list){
+ for(const [list,weight] of /** @type {[string[],number][]} */([[main,1],[hebrewWords,1],[slang,SLANG],[more,main.length+hebrewWords.length?EARLIER:1]]))for(const raw of list){
    const t=nearest(index,raw)
    if(weight===1)total+=t?idf(index,t):6
    if(!t)continue
@@ -136,6 +141,9 @@ export function wordScores(spells,question,extra=''){
  }
  // Without a stated level a modest spell is more likely to be castable, unless the player asks for the strongest.
  const lean=/\b(?:strongest|biggest|most (?:powerful|devastating)|ultimate|highest)\b|הכי (?:חזק|הרסני|מפחיד)/.test(text)?0.03:-0.02
+ // "Not undead" also means not Summon Undead.
+ const unwanted=new Set([...text.matchAll(negated)].flatMap(m=>tokens(m[0])))
+ if(unwanted.size)for(const s of spells)if(scores.has(s.id)&&tokens(s.name).some(t=>unwanted.has(t)))scores.set(s.id,scores.get(s.id)*0.2)
  for(const s of spells)if(scores.has(s.id))scores.set(s.id,scores.get(s.id)*(core.has(s.source)?CORE:1)*(1+lean*s.level))
  return {scores,seen:total?known/total:0}
 }

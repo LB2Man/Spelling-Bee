@@ -49,10 +49,15 @@ test('the active character sets the rules, and the question can still override t
 test('a story leaves the device only when it is shared', async () => {
   const bodies = []
   const ask = async (body) => (bodies.push(body), { failure: 'outage' })
-  await recommend({ spells, question: 'What fits my character?', story, ask })
+  const quiet = await recommend({ spells, question: 'What fits my character?', story, ask })
+  assert.equal(bodies.length, 0, 'a question about the story alone is answered on the device')
+  assert.ok(quiet.kept && quiet.ids.length)
   await recommend({ spells, question: 'What fits my character?', story, share: story, ask })
-  assert.ok(!JSON.stringify(bodies[0]).includes('hesitation'))
-  assert.match(bodies[1].story, /hesitation/)
+  assert.match(bodies[0].story, /hesitation/)
+  // Even the order of the offered spells must not depend on a story the player keeps private.
+  await recommend({ spells, question: 'Which spells help my character fly?', story, ask })
+  await recommend({ spells, question: 'Which spells help my character fly?', ask })
+  assert.deepEqual(bodies[1], bodies[2])
 })
 test('story links that sound like rules are not shown', async () => {
   const ask = async ({ options }) => ({ kind: 'recommend', message: '', more: [], picks: [['Haste', 'Time bends around him, as if to repay 700 lost years.'], ['Slow', 'Ticking gears fill the air around his enemies.'], ['Blur', 'It gives him a bonus to every attack.']].map(([name, link]) => ({ index: options.findIndex((o) => o[0] === name), why: byId.get(name.toLowerCase()).summary, quote: byId.get(name.toLowerCase()).summary, link })) })
