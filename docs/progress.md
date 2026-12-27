@@ -12,7 +12,7 @@ Read this first when continuing the work. It records what is done, what is left 
 | 6. Spell comparison | Done |
 | 7. Design, accessibility, offline | Done. The Tools menu arrives with phases 10 and 11 |
 | 8. Roles, DM approval, campaign isolation | Built and tested. The owner has to [publish the new Firestore rules](campaigns.md#turn-it-on) |
-| 9. Spell editor and homebrew | Not started |
+| 9. Spell editor and homebrew | Done. Drafts and history in the standard library also need the new Firestore rules |
 | 10. Combo Finder and Party Synergy | Not started |
 | 11. Spell Playground | Not started. `average()` in `metadata.mjs` is the start of the dice math |
 | 12. Rules Assistant | Not started |
@@ -60,9 +60,11 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 - **Rules before interface.** Every permission is in `firestore.rules` and tested in `tests/rules`. A DM’s role is a record only the owner can write, so no server code or custom claims are needed.
 - **Campaigns restart the page** when switched. That is simpler to trust than clearing every piece of state by hand.
 - **Players need an account to join a campaign.** Anonymous sign-in would lose the campaign with the browser’s data, and a DM couldn’t remove someone reliably.
+- **The consistency check hints and never blocks.** `check.mjs` raises a remark on about 14 of the 664 library spells, so a remark usually means something.
+- **An old version goes into the editor, not straight to players.** Publishing it is a normal save with the same conflict check.
 
 ## Next steps
 
 1. After the first deployment, ask one question on the real site. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
-2. Phase 9: the rules already allow drafts and history (`spellDrafts`, `spellHistory`, and `drafts` and `history` in a campaign). Every publish already writes a history entry.
+2. Phase 10: Combo Finder and Party Synergy, behind one Tools menu.
 3. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.

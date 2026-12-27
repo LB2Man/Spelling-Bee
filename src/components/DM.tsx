@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Dialog } from './Common'
-import { Pencil, Plus, LockKeyhole, ChevronRight } from 'lucide-react'
+import { Copy, Pencil, Plus, LockKeyhole, ChevronRight } from 'lucide-react'
 import { list, options } from '../utils/library'
-import { combine, local, ready, publish, type Changes } from '../services/campaign'
+import { combine, local, ready, publish, readDrafts, saveDraft, type Changes, type RecordEdit } from '../services/campaign'
 import { useAccount } from '../services/account'
 import { leaveAccount, type Active } from '../services/campaigns'
 import { SignIn } from './Account'
+import { Checks, Differences, History } from './EditorTools'
+import { SpellSheet } from './SpellRows'
+import { duplicate } from '../utils/check.mjs'
 import type { Spell, Catalog } from '../types'
 
 const fresh = (): Spell => ({
@@ -33,6 +36,7 @@ const fresh = (): Spell => ({
     cost: 0,
   },
 })
+type Tab = 'Edit' | 'Preview' | 'Changes' | 'History'
 const split = (t: string) =>
   t
     .split(',')
@@ -69,6 +73,7 @@ export function DM({
   const changes = inCampaign ? active!.changes : library
   const update = inCampaign ? updateActive : updateLibrary
   const base = useMemo(() => (inCampaign ? combine(standard, library) : standard), [inCampaign, standard, library])
+  const inside = local || inCampaign || !!me?.owner
   const [open, show] = useState(() =>
       new URLSearchParams(location.search).has('dm'),
     ),
@@ -83,9 +88,16 @@ export function DM({
     [dirty, mark] = useState(false)
   const [revision, version] = useState<string>()
   const [fields, inputs] = useState<Record<string, string>>({})
+  const [tab, turn] = useState<Tab>('Edit')
+  // Drafts belong to a place, like the published spells.
+  const [drafts, setDrafts] = useState<{ place: string; rows: Changes }>({ place: '-', rows: new Map() })
+  const [fromDraft, continued] = useState(false)
   const originals = new Map(base.spells.map((s) => [s.id, s]))
   const all = new Map(originals)
   for (const [id, item] of changes) all.set(id, item.spell)
+  const kept = drafts.place === campaign ? drafts.rows : new Map<string, RecordEdit>()
+  // A draft of a new spell exists nowhere else.
+  for (const [id, item] of kept) if (!all.has(id)) all.set(id, item.spell)
   const matches = [...all.values()]
     .filter(
       (s) =>
@@ -95,7 +107,9 @@ export function DM({
             ? changes.get(s.id)?.hidden
             : status === 'Custom'
               ? !originals.has(s.id)
-              : changes.has(s.id))),
+              : status === 'Drafts'
+                ? kept.has(s.id)
+                : changes.has(s.id))),
     )
     .sort(
       (a, b) =>
@@ -103,22 +117,30 @@ export function DM({
           Number(a.name.toLowerCase() === query.toLowerCase()) ||
         a.name.localeCompare(b.name),
     )
-  function edit(s: Spell) {
-    const record = changes.get(s.id)
+  const words = (s: Spell) => ({
+    damage: list(s.damage?.type).join(', '),
+    savingThrow: list(s.savingThrow).join(', '),
+    conditions: list(s.conditions).join(', '),
+    attack: list(s.attack).join(', '),
+    removes: list(s.removes).join(', '),
+  })
+  /** Opens the draft if there is one, because that is the work the DM left. */
+  function edit(s: Spell, published = false) {
+    const record = changes.get(s.id),
+      saved = published ? undefined : kept.get(s.id)
     version(record?.version)
-    hide(!!record?.hidden)
-    set(s)
+    hide(!!(saved || record)?.hidden)
+    put(saved?.spell || (published ? record?.spell || originals.get(s.id) || s : s))
+    continued(!!saved)
     mark(false)
     fail('')
     tell('')
     ask('')
-    inputs({
-      damage: list(s.damage?.type).join(', '),
-      savingThrow: list(s.savingThrow).join(', '),
-      conditions: list(s.conditions).join(', '),
-      attack: list(s.attack).join(', '),
-      removes: list(s.removes).join(', '),
-    })
+    turn('Edit')
+  }
+  function put(s: Spell) {
+    set(s)
+    inputs(words(s))
   }
   function back() {
     set(undefined)
@@ -153,13 +175,12 @@ export function DM({
       wait(false)
     }
   }
-  function save() {
-    if (!draft) return
-    const reset = confirm === 'Restore original' || confirm === 'Remove spell'
+  /** The spell as it would be published, with the comma-separated fields read back. */
+  function built(): Spell {
     const s = {
-      ...draft,
-      name: draft.name.trim(),
-      damage: { dice: draft.damage?.dice?.trim(), type: split(fields.damage) },
+      ...draft!,
+      name: draft!.name.trim(),
+      damage: { dice: draft!.damage?.dice?.trim(), type: split(fields.damage) },
       savingThrow: split(fields.savingThrow),
       attack: split(fields.attack),
       conditions: split(fields.conditions),
@@ -170,6 +191,49 @@ export function DM({
       if (!s[k].length) delete (s as Spell)[k]
     if (s.description !== originals.get(s.id)?.description)
       s.content = 'Homebrew'
+    // These are worked out again for every reader and don't belong in the record.
+    delete (s as Spell).original
+    delete (s as Spell).modified
+    return s
+  }
+  function keep(id: string, saved: RecordEdit | null) {
+    const rows: Changes = new Map(kept)
+    if (saved) rows.set(id, saved)
+    else rows.delete(id)
+    setDrafts({ place: campaign, rows })
+  }
+  function saveForLater() {
+    const s = built()
+    if (!s.name) return fail('Give the spell a name first.')
+    run(async () => {
+      keep(s.id, await saveDraft(s.id, { spell: s, hidden }, kept.get(s.id)?.version, campaign))
+      back()
+      tell('Draft of ' + s.name + ' saved. Players can’t see it.')
+    })
+  }
+  function dropDraft() {
+    const s = draft!
+    run(async () => {
+      await saveDraft(s.id, null, undefined, campaign)
+      keep(s.id, null)
+      if (originals.has(s.id) || changes.has(s.id)) edit(s, true)
+      else back()
+      tell('Draft deleted.')
+    })
+  }
+  useEffect(() => {
+    if (!open || !inside || drafts.place === campaign) return
+    let current = true
+    // Without drafts the editor still works, for example until the owner publishes the new security rules.
+    readDrafts(campaign).catch(() => new Map() as Changes).then((rows) => current && setDrafts({ place: campaign, rows }))
+    return () => {
+      current = false
+    }
+  })
+  function save() {
+    if (!draft) return
+    const reset = confirm === 'Restore original' || confirm === 'Remove spell'
+    const s = built()
     run(async () => {
       const result = await publish(
         s.name || s.id,
@@ -182,6 +246,7 @@ export function DM({
       if (result) next.set(s.id, result)
       else next.delete(s.id)
       update(next)
+      keep(s.id, null)
       back()
       tell(
         s.name +
@@ -223,7 +288,6 @@ export function DM({
       {name}
     </label>
   )
-  const inside = local || inCampaign || !!me?.owner
   return (
     <>
       <button id="dm-panel" className="dmEntry" onClick={() => show(true)}>
@@ -308,7 +372,7 @@ export function DM({
                     value={status}
                     onChange={(e) => filter(e.target.value)}
                   >
-                    {['All', 'Edited', 'Custom', 'Hidden'].map((v) => (
+                    {['All', 'Edited', 'Custom', 'Hidden', 'Drafts'].map((v) => (
                       <option key={v}>{v}</option>
                     ))}
                   </select>
@@ -318,7 +382,9 @@ export function DM({
                     <button key={s.id} onClick={() => edit(s)}>
                       <span>{s.name}</span>
                       <small>
-                        {changes.get(s.id)?.hidden
+                        {kept.has(s.id)
+                          ? 'Draft'
+                          : changes.get(s.id)?.hidden
                           ? 'Hidden'
                           : changes.has(s.id)
                             ? 'Homebrew'
@@ -357,7 +423,83 @@ export function DM({
                   )
                 }}
               >
-                <fieldset disabled={busy || !!confirm}>
+                <div className="tabs" role="group" aria-label="Editor view">
+                  {(['Edit', 'Preview', ...(originals.has(draft.id) || changes.has(draft.id) ? ['Changes'] : []), ...(revision || originals.has(draft.id) ? ['History'] : [])] as Tab[]).map((name) => (
+                    <button key={name} type="button" aria-pressed={tab === name} onClick={() => turn(name)}>
+                      {name}
+                    </button>
+                  ))}
+                  {tab === 'Edit' && (
+                    <button
+                      type="button"
+                      className="textButton copySpell"
+                      onClick={() => {
+                        const copy = duplicate(built(), 'homebrew-' + crypto.randomUUID())
+                        version(undefined)
+                        hide(false)
+                        put(copy)
+                        continued(false)
+                        mark(true)
+                        tell('This is a new spell. The original stays as it is.')
+                      }}
+                    >
+                      <Copy size={15} /> Duplicate
+                    </button>
+                  )}
+                </div>
+                {notice && <p role="status">{notice}</p>}
+                {fromDraft && tab === 'Edit' && (
+                  <p className="localMode">
+                    You are editing a draft that players can’t see.{' '}
+                    <button type="button" className="textButton" disabled={busy} onClick={dropDraft}>
+                      Delete draft
+                    </button>
+                  </p>
+                )}
+                {tab === 'Preview' && (
+                  <div className="details preview">
+                    <SpellSheet s={built()} />
+                  </div>
+                )}
+                {tab === 'Changes' && (
+                  <>
+                    {originals.has(draft.id) && (
+                      <>
+                        <h3>Compared with the original</h3>
+                        <Differences from={originals.get(draft.id)!} to={built()} labels={['Original', 'In the editor']} />
+                      </>
+                    )}
+                    {changes.has(draft.id) && (
+                      <>
+                        <h3>Compared with what players see now</h3>
+                        <Differences from={changes.get(draft.id)!.spell} to={built()} labels={['Published', 'In the editor']} />
+                      </>
+                    )}
+                  </>
+                )}
+                {tab === 'History' && (
+                  <History
+                    id={draft.id}
+                    campaign={campaign}
+                    spell={built()}
+                    use={(v) => {
+                      put(v.edit!.spell)
+                      hide(v.edit!.hidden)
+                      mark(true)
+                      turn('Edit')
+                      tell('That version is in the editor. Publish it to give it to players.')
+                    }}
+                  />
+                )}
+                <fieldset disabled={busy || !!confirm} hidden={tab !== 'Edit'}>
+                  <Checks
+                    spell={built()}
+                    fix={(p) => {
+                      const next = { ...built(), ...p }
+                      put(next)
+                      mark(true)
+                    }}
+                  />
                   <div className="editGrid">
                     {txt('name', 'Spell name', 0, true)}
                     <label>
@@ -554,6 +696,9 @@ export function DM({
                         onClick={() => (dirty ? ask('Discard draft') : back())}
                       >
                         Back
+                      </button>
+                      <button type="button" className="btn" disabled={busy || !dirty} onClick={saveForLater}>
+                        Save draft
                       </button>
                       {revision && (
                         <button

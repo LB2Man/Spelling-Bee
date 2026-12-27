@@ -88,10 +88,9 @@ function Text({ value }: { value: string }) {
     </>
   )
 }
-function Details({ base, props }: { base: Spell; props: Props }) {
+/** Everything a player reads about a spell. The DM's preview shows the same. */
+export function SpellSheet({ s }: { s: Spell }) {
   const [brief, showBrief] = useState(false)
-  const [original, change] = useState(false)
-  const s = original && base.original ? base.original : base
   const c = s.components
   const facts = [
     ['Casting time', s.castingTime + (s.ritual ? ' or Ritual' : '')],
@@ -124,9 +123,8 @@ function Details({ base, props }: { base: Spell; props: Props }) {
     ['Conditions', s.conditions?.join(', ')],
     ['Conditions cleared', s.removes?.join(', ')],
   ].filter((pair) => pair[1])
-  const saved = props.saved.has(s.id)
   return (
-    <div className="details">
+    <>
       <div className="detailTitle">
         <h2>{s.name}</h2>
         <span>
@@ -258,6 +256,16 @@ function Details({ base, props }: { base: Spell; props: Props }) {
           )}
         </details>
       </div>
+    </>
+  )
+}
+function Details({ base, props }: { base: Spell; props: Props }) {
+  const [original, change] = useState(false)
+  const s = original && base.original ? base.original : base
+  const saved = props.saved.has(s.id)
+  return (
+    <div className="details">
+      <SpellSheet key={String(original)} s={s} />
       <div className="detailActions">
         <button
           className={'btn ' + (saved && props.prepared ? 'danger' : '')}
@@ -290,10 +298,7 @@ function Details({ base, props }: { base: Spell; props: Props }) {
         {base.original && (
           <button
             className="btn"
-            onClick={() => {
-              change(!original)
-              showBrief(false)
-            }}
+            onClick={() => change(!original)}
           >
             {original ? 'View DM version' : 'View original'}
           </button>

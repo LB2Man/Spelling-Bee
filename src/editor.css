@@ -303,3 +303,86 @@ footer.wrap {
     grid-template-columns: auto 1fr auto;
   }
 }
+
+/* Spell editor */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid #383734;
+}
+.tabs button:not(.textButton) {
+  min-height: 42px;
+  padding: 6px 14px;
+  color: #cfcbc2;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+.tabs button[aria-pressed='true'] {
+  color: #ffda75;
+  border-color: #ffcd35;
+}
+.tabs .copySpell {
+  margin-left: auto;
+}
+.editor fieldset[hidden] {
+  display: none;
+}
+.checks {
+  background: #24211a;
+  border: 1px solid #5a4a24;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.checks p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #ffdf97;
+}
+.checks .fine {
+  color: #b9d9a5;
+}
+.checks svg {
+  flex: none;
+}
+.checks ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.checks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.45;
+  padding: 4px 0;
+}
+.preview {
+  max-height: none;
+}
+.differences {
+  overflow-x: auto;
+  width: 100%;
+}
+.differences table {
+  width: 100%;
+  min-width: 460px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.differences :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-top: 1px solid #383734;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.differences tbody th {
+  color: #d4ba73;
+  width: 120px;
+}
