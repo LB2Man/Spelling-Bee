@@ -14,11 +14,9 @@ test('everyday descriptions prioritize effects over similar names',()=>{
  assert.deepEqual(find(spells,'level 1 wizard big boom').hits,['thunderwave','thunderclap'])
  assert.ok(!find(spells,'a big boom without fire').hits.includes('fireball'))
 })
-test('AI names must exist and pass campaign, class and level checks',()=>{
- const ai={names:['Invented Blast','Fireball','Shatter'],terms:['explosion']}
- assert.equal(find(spells,'level 3 wizard big boom',ai).hits[0],'shatter')
- assert.ok(!find(spells.filter(s=>s.id!=='fireball'),'big boom',ai).hits.includes('fireball'))
- assert.equal(find(spells,'cross solid stone',{names:['Passwall']}).hits[0],'passwall')
+test('a hidden spell never appears and a paraphrase finds the effect',()=>{
+ assert.ok(!find(spells.filter(s=>s.id!=='fireball'),'big boom').hits.includes('fireball'))
+ assert.ok(find(spells,'dig a tunnel through this wall').hits.includes('passwall'))
 })
 test('English and Hebrew escape requests respect level and focus',()=>{
  for(const q of ['level 5 wizard escape without concentration','אשף רמה 5 רוצה לברוח בלי ריכוז']){
@@ -33,7 +31,7 @@ test('English and Hebrew escape requests respect level and focus',()=>{
 test('only active records, honoring book exclusions and modified concentration',()=>{
  const changed=spells.filter(s=>s.id!=='misty-step').map(s=>({...s,concentration:true}))
  assert.deepEqual(find(changed,'escape without concentration').hits,[])
- assert.ok(!find(spells,'escape',{},9,'',['misty-step']).hits.includes('misty-step'))
+ assert.ok(!find(spells,'escape',9,'',['misty-step']).hits.includes('misty-step'))
 })
 test('character concept',()=>assert.deepEqual(find(spells,'level 5 wizard who controls time').hits.slice(0,2),['haste','slow']))
 test('reject cross-origin queries',async()=>{
@@ -49,7 +47,7 @@ test('AI pool honors DM changes, book exclusions, class, level and concentration
  assert.ok(options.every(row=>row.length===4))
 })
 test('interpretation can choose any eligible effect, never an invented spell',async()=>{
- const {options}=shortlist(spells,'Help me keep a secret')
+ const {options}=shortlist(spells,'Nobody may hear our secret meeting')
  const result=validatedReply({picks:[{name:'Made up',why:'bad'},{name:'Silence',quote:'no sound',why:'Sounds cannot travel through the area.'}]},options)
  assert.equal(result.picks.length,1)
  assert.equal(options[result.picks[0].index][0],'Silence')

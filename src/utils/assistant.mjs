@@ -1,5 +1,6 @@
-import {find,namedSpell,shortlist} from './finder.mjs'
+import {closest,namedSpell,shortlist} from './finder.mjs'
 import {acceptLimits,limitLabels,replyLanguage,satisfies,tableFilters} from './request.mjs'
+import {listen,recall,remembered} from './conversation.mjs'
 import {catalogReason,excused,groundedReason} from './claims.mjs'
 
 /** Turn a failed response into one reason code. The function sends its own; Netlify's rate limiter sends no JSON. */
@@ -42,13 +43,17 @@ const vocabulary=spells=>spells.map(s=>s.name+' '+(s.summary||'')).join(' ').toL
  * Answer one question with at most one AI request. Code reads the character and the stated limits, and only
  * spells that pass them are offered. The AI chooses and explains. Code then checks every explanation against
  * the spell's own record. `table` holds the library filters for the request, so results can open in the big table. On-device answers use the same allowed spells. The site and the benchmark share this path.
- * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,ask?:(body:any)=>Promise<any>}} request
- * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,reasons?:string[],problems?:string[],message?:string,intent?:string,failure?:string}>}
+ * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,history?:string[],forgotten?:string[],ask?:(body:any)=>Promise<any>}} request
+ * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,memory:string[],reasons?:string[],problems?:string[],message?:string,failure?:string}>}
  */
-export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,ask}){
- const pool=shortlist(spells,question,max,caster,exclude,focus)
+export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],ask}){
+ // Earlier messages become a short summary. A question that starts a new topic keeps only the character.
+ const before=history.length?recall(history,spells,forgotten):undefined
+ const heard=before&&listen(before,question,spells)
+ const context=heard?.followUp?heard.memory.goal:''
+ const pool=shortlist(spells,question,max,caster,exclude,focus,heard?.memory,context)
  const language=replyLanguage(question,vocabulary(spells)),he=language==='Hebrew'
- const base={eligible:pool.eligible,filters:pool.filters,table:tableFilters(pool),language}
+ const base={memory:heard?remembered(heard.memory):[],eligible:pool.eligible,filters:pool.filters,table:tableFilters(pool),language}
  const named=namedSpell(pool.eligible,question)
  if(named)return {...base,via:'catalog',ids:[named.id],reasons:[catalogReason(named,language)],message:''}
  if(pool.direct){
@@ -59,12 +64,12 @@ export async function recommend({spells,question,max=9,caster='',exclude=[],focu
    ?'אין בקטלוג לחש שעומד בכל המגבלות: '+pool.filters.join(' · ')+'. אפשר לוותר על אחת מהן?'
    :'No spell in this campaign fits every limit: '+pool.filters.join(' · ')+'. Can you relax one?'}
  const local=(failure,allowed=pool.eligible)=>{
-   const {hits,intent}=find(allowed,question,{},max,caster,exclude,focus,LOCAL)
-   return {...base,via:/** @type {const} */('local'),ids:hits,reasons:hits.map(id=>catalogReason(allowed.find(s=>s.id===id),language)),intent,failure}
+   const hits=closest(spells,allowed,question,LOCAL,context)
+   return {...base,via:/** @type {const} */('local'),ids:hits,reasons:hits.map(id=>catalogReason(allowed.find(s=>s.id===id),language)),failure}
  }
  if(!ask)return local()
 
- const reply=await ask({question,character:pool.who,rules:pool.filters.join(' · ').slice(0,300),language,options:pool.options})
+ const reply=await ask({question,...(context&&{earlier:context.slice(0,200)}),character:pool.who,rules:pool.filters.join(' · ').slice(0,300),language,options:pool.options})
  if(reply?.failure||!Array.isArray(reply?.picks))return local(reply?.failure||'invalid_reply')
  // The AI may notice a limit code missed, but only one it can quote from the question.
  const extra=acceptLimits(reply.limits,question,pool.limits)

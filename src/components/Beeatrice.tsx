@@ -88,7 +88,7 @@ export function Beeatrice({ spells, book, show, failed, control }: {
     const turn: Turn = {
       question,
       ids: result.ids,
-      note: [result.intent, via, ...result.filters].filter(Boolean).join(' · '),
+      note: [via, ...result.filters].filter(Boolean).join(' · '),
       he: /[א-ת]/.test(question),
       reasons: result.reasons,
       message: result.message,

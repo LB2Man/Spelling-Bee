@@ -1,12 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import cases from './eval/cases.mjs'
+import tuning from './eval/cases.mjs'
+import heldout from './eval/heldout.mjs'
 import { broken, campaign, score } from './eval/score.mjs'
 const { spells } = JSON.parse(readFileSync('src/data/catalog.json'))
 
+const cases = [...tuning, ...heldout]
+
 test('the benchmark is large, varied and consistent with the catalog', () => {
-  assert.ok(cases.length >= 120)
+  assert.ok(tuning.length >= 175 && heldout.length >= 100)
+  const asked = new Set(tuning.map((c) => c.q))
+  assert.ok(!heldout.some((c) => asked.has(c.q) && !c.after), 'held-out questions must not be tuned on')
   assert.ok(cases.filter((c) => c.he).length >= 10)
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length)
   for (const c of cases) {

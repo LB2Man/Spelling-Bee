@@ -275,14 +275,14 @@ export function acceptLimits(proposed,question,known=/** @type {any[]} */([])){
  * The rules for one question: form settings, the character and stated limits. Returns the spells that satisfy
  * all of them and labels that show the player what was applied.
  */
-export function readRequest(spells,question,{caster='',max=9,exclude=/** @type {string[]} */([]),focus=false}={}){
- const read=readCharacters(question,spells)
+export function readRequest(spells,question,{caster='',max=9,exclude=/** @type {string[]} */([]),focus=false,memory}=/** @type {{caster?:string,max?:number,exclude?:string[],focus?:boolean,memory?:any}} */({})){
+ const read=memory||readCharacters(question,spells)
  let people=casting(read.characters)
  if(caster){
    const match=people.find(c=>c.class===caster)
    people=[match||{class:caster,level:read.characters.length?undefined:read.level}]
  }
- const limits=readLimits(question)
+ const limits=memory?[...memory.limits]:readLimits(question)
  if(focus&&!limits.some(l=>l.type==='noConcentration'))limits.push({type:'noConcentration',value:true})
  const asked=limits.find(l=>l.type==='maxSpellLevel')?.value??9
  // "Pact slots" excludes Mystic Arcanum, which doesn't use slots.

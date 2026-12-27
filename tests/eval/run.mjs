@@ -1,11 +1,13 @@
 // Benchmark runner.
 //   npm run eval                         On-device search only. Free, repeatable, no network.
+//   npm run eval -- --set=heldout        The held-out questions, or --set=all for both.
 //   npm run eval:live -- --limit=20      Real Gemini calls. Needs GEMINI_API_KEY and uses the free daily quota.
 //   npm run eval:live -- --site=https://deploy-preview-3--example.netlify.app
 //                                        Ask a deployed preview instead. Its own key stays on Netlify.
 // A live run stops at the first quota error. Options: --group=hebrew  --mixed  --fresh  --pace=ms  --save=name  --verbose
 import { readFileSync, writeFileSync } from 'node:fs'
-import cases from './cases.mjs'
+import tuning from './cases.mjs'
+import heldout from './heldout.mjs'
 import { campaign, score, summarize } from './score.mjs'
 import { askServer, recommend } from '../../src/utils/assistant.mjs'
 import { unsupported } from '../../src/utils/claims.mjs'
@@ -13,6 +15,7 @@ import { replyLanguage, writtenIn } from '../../src/utils/request.mjs'
 import handler from '../../netlify/functions/beeatrice.mjs'
 
 const option = (name) => process.argv.find((a) => a.startsWith('--' + name + '='))?.split('=')[1]
+const cases = { heldout, all: [...tuning, ...heldout] }[option('set')] || tuning
 const live = process.argv.includes('--live')
 const { spells: base } = JSON.parse(readFileSync('src/data/catalog.json', 'utf8'))
 const target = option('site') && new URL(option('site')).origin
@@ -73,8 +76,10 @@ const rows = []
 for (const test of selected) {
   const spells = campaign(base, test)
   const started = Date.now()
-  const result = await recommend({ spells, question: test.q, ask: live ? (body) => askServer(body, send) : undefined })
+  const begun = performance.now()
+  const result = await recommend({ spells, question: test.q, history: test.after || [], ask: live ? (body) => askServer(body, send) : undefined })
   const took = Date.now() - started
+  if (!live) stats.perQuestion.push(performance.now() - begun)
   const hit = stats.quota || (quota.includes(result.failure) && result.failure)
   if (hit) {
     stats.failures[hit] = 1
@@ -103,7 +108,9 @@ for (const test of selected) {
 const middle = (values, at) => [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * at))]
 const report = {
   mode: target ? 'preview' : live ? 'live' : 'on-device',
+  set: option('set') || 'tuning',
   overall: summarize(rows),
+  ...(!live && { localMs: { median: Math.round(middle(stats.perQuestion, 0.5) * 10) / 10, p95: Math.round(middle(stats.perQuestion, 0.95) * 10) / 10 } }),
   ...(live && stats.bytes.length && { payloadBytes: { median: middle(stats.bytes, 0.5), max: Math.max(...stats.bytes) },
     reasons: { shown: stats.picks, unsupportedShown: rows.reduce((n, r) => n + r.flagged.length, 0), replacedByCheck: stats.problems?.length || 0 }, wrongLanguage: rows.filter((r) => r.wrongLanguage).length, needlessQuestions: rows.filter((r) => r.needlessQuestion).length, calls: stats.calls,
     geminiRequests: stats.gemini, tokens: { in: stats.tokensIn, out: stats.tokensOut }, retried: stats.retried,
@@ -114,6 +121,7 @@ const report = {
   })),
 }
 console.log(JSON.stringify(report.overall, null, 2))
+if (report.localMs) console.log('Milliseconds per question', report.localMs)
 console.table(report.groups)
 if (live) console.log({ calls: report.calls, payloadBytes: report.payloadBytes, geminiRequests: report.geminiRequests, tokens: report.tokens, retried: report.retried, questionMs: report.questionMs, reasons: report.reasons, wrongLanguage: report.wrongLanguage, needlessQuestions: report.needlessQuestions, failures: report.failures })
 if (option('save')) writeFileSync('tests/eval/results/' + option('save') + '.json', JSON.stringify({ ...report, rows }, null, 1) + '\n')
