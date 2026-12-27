@@ -10,10 +10,10 @@ Read this first when continuing the work. It records what is done, what is left 
 | 4. Documents, backstories, character profiles | Done, except text recognition for scanned PDFs |
 | 5. Advanced filters and metadata | Done |
 | 6. Spell comparison | Done |
-| 7. Design, accessibility, offline | Done. The Tools menu arrives with phases 10 and 11 |
+| 7. Design, accessibility, offline | Done. The Tools menu came with phase 10 |
 | 8. Roles, DM approval, campaign isolation | Built and tested. The owner has to [publish the new Firestore rules](campaigns.md#turn-it-on) |
 | 9. Spell editor and homebrew | Done. Drafts and history in the standard library also need the new Firestore rules |
-| 10. Combo Finder and Party Synergy | Not started |
+| 10. Combo Finder and Party Synergy | Done |
 | 11. Spell Playground | Not started. `average()` in `metadata.mjs` is the start of the dice math |
 | 12. Rules Assistant | Not started |
 | 13. Full regression and documentation | Not started |
@@ -32,11 +32,13 @@ On-device search, no AI, 27 December 2026. The tuning set is the original 175 qu
 
 | | Tuning, before | Tuning, now | Held-out, before | Held-out, now |
 |---|---|---|---|---|
-| Acceptable spell first | 38% | 71% | 22% | 71% |
-| Acceptable spell in the top three | 51% | 82% | 28% | 85% |
+| Acceptable spell first | 38% | 73% | 22% | 71% |
+| Acceptable spell in the top three | 51% | 84% | 28% | 85% |
 | No answer | 19% | 1% | 24% | 2% |
 | Stated limits kept | 96% | 98% | 90% | 100% |
 | Off-topic declined | 17% | 100% | 30% | 100% |
+
+Phase 10 taught local search to suggest partners for a spell named in the question. That moved the 10 combo questions of the tuning set from 50% to 90% in the top three. The held-out set didn’t change.
 
 Read these with care. The same author wrote the held-out questions and the curated search words, so real questions will score lower. Two missed limits in the held-out set were fixed after they were seen. Off-topic questions are recognized by patterns in `topic.mjs`, checked with 44 off-topic questions and 44 creative look-alikes (`tests/eval/offtopic.mjs`): all were sorted correctly, but the same author wrote both. A question takes about 70 ms (95th percentile under 100 ms) in Node on a development machine, most of it building the index, which the browser keeps after the first question. Phones haven’t been measured.
 
@@ -62,9 +64,11 @@ Gemini now receives up to 200 spells instead of up to 664. In the benchmark thos
 - **Players need an account to join a campaign.** Anonymous sign-in would lose the campaign with the browser’s data, and a DM couldn’t remove someone reliably.
 - **The consistency check hints and never blocks.** `check.mjs` raises a remark on about 14 of the 664 library spells, so a remark usually means something.
 - **An old version goes into the editor, not straight to players.** Publishing it is a normal save with the same conflict check.
+- **Combinations come from written rules, not AI.** The same spells always give the same answer, offline and for free. Each recipe carries its own rule text and limits. A spell that a DM changed counts only while its text still supports the recipe.
+- **A party is a list on this device.** Friends join it through a file they export on purpose, and that file never contains a backstory.
 
 ## Next steps
 
 1. After the first deployment, ask one question on the real site. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
-2. Phase 10: Combo Finder and Party Synergy, behind one Tools menu.
+2. Phase 11: Spell Playground, in the Tools menu.
 3. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.

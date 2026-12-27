@@ -1,4 +1,5 @@
 import {classes,clean,limitLabels,readRequest,sourceQuery} from './request.mjs'
+import {partners} from './combos.mjs'
 import {isCore,roles,wordScores} from './search.mjs'
 const classWords=new RegExp('\\b('+classes.join('|')+')s?\\b','gi')
 const removeFilters=q=>q.replace(/\b(abjuration|conjuration|divination|enchantment|evocation|illusion|necromancy|transmutation)\b/i,' ').replace(/\b(?:bonus action|reaction|rituals?|cantrips?|non concentration)\b/g,' ')
@@ -19,14 +20,19 @@ export function namedSpell(spells,question){
 const FAMILIAR=0.25
 // Weaker matches than this share of the best one are left out, so a short honest list beats a full one.
 const CLOSE=0.5
+// A spell that works with the one named in the question counts about as much as the best word match.
+const PARTNER=1.2
 /** Best on-device matches first. Every eligible spell is already allowed; this only orders them. */
 function rank(spells,eligible,question,context='',suits=/** @type {Map<string,number>|undefined} */(undefined)){
  const {scores,seen}=wordScores(spells,question,context)
  const q=' '+question.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' -]/g,' ')+' '
  const hits=[],top=suits?Math.max(1,...scores.values()):1
+ // "What goes well with Web?" asks for partners of Web, not for Web itself.
+ const pair=partners(spells,question),peak=pair?Math.max(1,...scores.values())/top:0
  for(const s of eligible){
+   if(pair?.named.includes(s.id))continue
    const exact=q.includes(' '+s.name.toLowerCase()+' ')&&(s.name.includes(' ')||q.trim().split(' ').length<4)
-   const score=(scores.get(s.id)||0)/top+(suits?.get(s.id)||0)+(exact?100:0)
+   const score=(scores.get(s.id)||0)/top+(suits?.get(s.id)||0)+(exact?100:0)+peak*PARTNER*Math.max(0,pair?.fits.get(s.id)||0)
    if(score>0)hits.push({s,score})
  }
  return {seen,hits:hits.sort((a,b)=>b.score-a.score||a.s.level-b.s.level||a.s.name.localeCompare(b.s.name))}

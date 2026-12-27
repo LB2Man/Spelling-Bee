@@ -39,6 +39,7 @@ type Props = {
   /** Spells chosen for comparison. */
   compared: string[]
   compare: (s: Spell) => void
+  combos: (s: Spell) => void
   /** Tells the site owner about a spell. Only for spells that the campaign changed. */
   report?: (s: Spell) => void
   ours?: ReadonlyMap<string, unknown>
@@ -288,6 +289,10 @@ function Details({ base, props }: { base: Spell; props: Props }) {
         <button className={'btn ' + (props.compared.includes(s.id) ? 'compareOn' : '')} aria-pressed={props.compared.includes(s.id)} onClick={() => props.compare(base)}>
           <Scale size={17} />
           {props.compared.includes(s.id) ? 'Remove from comparison' : 'Compare'}
+        </button>
+        <button className="btn" onClick={() => props.combos(base)}>
+          <Sparkles size={16} />
+          Find combos
         </button>
         {props.report && props.ours?.has(s.id) && (
           <button className="btn" onClick={() => props.report!(base)}>

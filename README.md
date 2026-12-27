@@ -15,6 +15,7 @@ Version 3.0 is in progress. The [progress document](docs/progress.md) lists what
 - **Comparison.** Put up to four spells side by side.
 - **Private campaigns.** Approved DMs run campaigns with their own versions of spells, and players join by invitation.
 - **Spell editor.** DMs can save drafts, preview, compare with the original, duplicate a spell and bring back earlier versions. The editor points out where the text and the filter details disagree.
+- **Tools.** The Combo Finder shows which spells work together. Party Synergy does the same for your whole group and points out what it can’t do.
 - **Offline.** Install the site and keep browsing without a connection.
 
 ## Find a spell
@@ -52,6 +53,15 @@ Files are read on your device: PDF with text or form fields, Word, Markdown and 
 Documents and backstories stay on your device unless you tick **Send short matching passages** in that conversation. Then up to 1,800 characters that match your question go to Gemini, and the answer lists the pages used. Beeatrice asks again when you add a document, choose another character or start a conversation. With the box empty, a question about your story alone is answered on your device and nothing is sent. Your class, level and limits are part of every AI question, also when they come from a saved character. A **Story idea** describes appearance only. It doesn’t change what the spell does.
 
 **Privacy and fallback.** AI search is on by default. A search sends the question, a short summary of the conversation (character, limits and topic), your form settings and the spells your character can use, with their rules text or summary, to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching with the same character limits, and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. Conversations, characters and documents are saved in this browser only. Clearing site data removes them.
+
+## Tools
+
+Open **Tools** at the top of the page.
+
+- **Combo Finder.** Pick a spell, a kind of combination and who casts, or open a spell and choose **Find combos**. Each result gives the benefit, the order to cast in, the slots it takes, what can go wrong and the rule behind it. A combination that needs your DM’s agreement says so.
+- **Party Synergy.** Add up to eight characters by class and level, with the spells they know, from a saved character or from a file a friend shared. It lists what the party can combine, what it lacks and who could learn a spell to fix that. You can also ask, such as “How can we protect our Rogue?”.
+
+Both work without AI and without a connection, and use the spells of the campaign you have open. The combinations come from 11 rules and 20 curated pairs in `src/utils/combos.mjs`, checked against each spell’s record: who concentrates, how long the first spell lasts and what the second one needs. So they miss combinations nobody wrote down, and they don’t know your feats or items. Beeatrice uses the same rules when you ask what goes well with a spell. The party is saved in this browser only, without backstories.
 
 ## Run locally
 
