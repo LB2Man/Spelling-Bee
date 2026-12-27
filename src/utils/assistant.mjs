@@ -1,6 +1,7 @@
 import {closest,namedSpell,shortlist} from './finder.mjs'
 import {acceptLimits,limitLabels,replyLanguage,satisfies,tableFilters} from './request.mjs'
 import {listen,recall,remembered} from './conversation.mjs'
+import {offTopic} from './topic.mjs'
 import {meaning,storyScores} from './search.mjs'
 import {catalogReason,excused,groundedReason} from './claims.mjs'
 
@@ -63,6 +64,9 @@ export async function recommend({spells,question,max=9,caster='',exclude=[],focu
  const pool=shortlist(spells,suits?asked:question,max,caster,exclude,focus,heard?.memory,context,suits)
  const language=replyLanguage(question,vocabulary(spells)),he=language==='Hebrew'
  const base={memory:heard?remembered(heard.memory):[],eligible:pool.eligible,filters:pool.filters,table:tableFilters(pool),language}
+ if(offTopic(question,spells))return {...base,memory:before?remembered(before):[],filters:[],via:'catalog',ids:[],message:he
+   ?'אני מכירה רק לחשים. אם זה קשור למשחק, ספרו לי מה הלחש אמור לעשות.'
+   :'I only know spells. If this is about your game, tell me what the magic should do.'}
  const named=namedSpell(pool.eligible,question)
  if(named)return {...base,via:'catalog',ids:[named.id],reasons:[catalogReason(named,language)],message:''}
  if(pool.direct){

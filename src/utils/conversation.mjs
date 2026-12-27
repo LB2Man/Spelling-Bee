@@ -1,6 +1,7 @@
 // What a conversation is about, worked out by code from the player's own messages. Only this short summary
 // travels with the next question, never the earlier messages themselves.
 import {limitLabels,readCharacters,readLimits,slotLevel} from './request.mjs'
+import {offTopic} from './topic.mjs'
 import {fromHebrew,meaning,tokens} from './search.mjs'
 
 /** @typedef {{characters:any[],level?:number,limits:{type:string,value:any}[],goal:string}} Memory */
@@ -59,7 +60,8 @@ export function listen(/** @type {Memory} */memory,question,spells){
 /** Everything known before the next question. `forgotten` holds labels the player removed by hand. */
 export function recall(questions,spells,forgotten=/** @type {string[]} */([]),characters=/** @type {any[]} */([])){
  let memory={...nothing(),characters}
- for(const q of questions.slice(-12))memory=listen(memory,q,spells).memory
+ // Small talk in between doesn't change what the conversation is about.
+ for(const q of questions.filter(q=>!offTopic(q,spells)).slice(-12))memory=listen(memory,q,spells).memory
  return without(memory,forgotten)
 }
 export const without=(/** @type {Memory} */memory,forgotten)=>!forgotten.length?memory:{
