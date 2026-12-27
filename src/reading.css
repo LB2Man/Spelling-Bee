@@ -174,3 +174,17 @@ body{font-size:17px}
 }
 
 
+
+.filterBody h3{margin:18px 0 2px;color:var(--gold);font-size:14px;font-weight:650}
+.filterBody .hint{margin:10px 0}
+.chips button.excluded,.chips button.excluded[aria-pressed=true]{background:#3a1717;border-color:#a84c4c;color:#ffb9b0;text-decoration:line-through}
+
+/* Each school has its own color, on the icon only. Honey yellow stays the color of the site. */
+.schoolIcon.schoolAbjuration{color:#579dff}
+.schoolIcon.schoolConjuration{color:#a78bfa}
+.schoolIcon.schoolDivination{color:#ffd166}
+.schoolIcon.schoolEnchantment{color:#f48fb1}
+.schoolIcon.schoolEvocation{color:#ff6868}
+.schoolIcon.schoolIllusion{color:#53d8e8}
+.schoolIcon.schoolNecromancy{color:#57c785}
+.schoolIcon.schoolTransmutation{color:#ff9f43}

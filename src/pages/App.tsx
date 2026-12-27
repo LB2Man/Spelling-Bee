@@ -19,6 +19,7 @@ import {
 import { Dialog, Empty, Guide } from '../components/Common'
 import { Filters } from '../components/Filters'
 import { SpellRows } from '../components/SpellRows'
+import { CompareTray, MAX_COMPARE } from '../components/Compare'
 import { Artwork } from '../components/Icons'
 import {
   buildIndex,
@@ -75,10 +76,13 @@ export function App({
   base,
   initialChanges,
   failed,
+  savedAt,
 }: {
   base: Catalog
   initialChanges: Changes
   failed: boolean
+  /** When the campaign rules on screen were saved, if they couldn’t be loaded now. */
+  savedAt: number
 }) {
   const [changes, updateCampaign] = useState(initialChanges)
   const catalog = useMemo(() => combine(base, changes), [base, changes])
@@ -117,6 +121,7 @@ export function App({
     return p
   })
   const [answer, setAnswer] = useState(() => initAnswer(spells))
+  const [compared, setCompared] = useState<string[]>([])
   const askBee = useRef<(question?: string) => void>(() => {})
   const [bookPref, changeBookPref] = useState<Pref>(empty)
   const [view, display] = useState<Mode>(() =>
@@ -583,6 +588,11 @@ export function App({
           retry.
         </p>
       )}
+      {!!savedAt && (
+        <p role="status" className="offlineWarning">
+          Can’t reach the campaign. Showing the rules saved on {new Date(savedAt).toLocaleDateString()}. Reload to retry.
+        </p>
+      )}
       <header>
         <div className="wrap topbar">
           <a
@@ -794,6 +804,11 @@ export function App({
                       prepared,
                       why: shelf ? undefined : why,
                       looks: shelf ? undefined : looks,
+                      compared,
+                      compare: (s: Spell) => {
+                        if (!compared.includes(s.id) && compared.length >= MAX_COMPARE) return tell('You can compare up to ' + MAX_COMPARE + ' spells.')
+                        setCompared(toggle(compared, s.id))
+                      },
                     }}
                     prepare={(id) => {
                       if (book)
@@ -819,13 +834,19 @@ export function App({
           base={base}
           changes={changes}
           update={updateCampaign}
-          failed={failed}
+          failed={failed || !!savedAt}
         />
         <span>Spelling Bee · 5e</span>
         <a href="./credits.txt" target="_blank" rel="noreferrer">
           Sources &amp; credits
         </a>
       </footer>
+      <CompareTray
+        spells={compared.flatMap((id) => spells.find((s) => s.id === id) || [])}
+        remove={(id) => setCompared(compared.filter((x) => x !== id))}
+        clear={() => setCompared([])}
+        ask={(question) => askBee.current(question)}
+      />
       <Beeatrice
         spells={spells}
         books={books}

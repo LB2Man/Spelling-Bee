@@ -17,7 +17,7 @@ function pdf(lines) {
 }
 ;(async () => {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(8000)
   page.on('dialog', (d) => d.accept())
   const errors = [], bodies = []

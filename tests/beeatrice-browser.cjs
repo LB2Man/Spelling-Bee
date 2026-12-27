@@ -4,7 +4,7 @@ const fs = require('node:fs'), path = require('node:path'), assert = require('no
 const base = 'http://localhost:4176/'
 ;(async () => {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true })
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+  const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 375, height: 812 } })
   page.setDefaultTimeout(5000)
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))

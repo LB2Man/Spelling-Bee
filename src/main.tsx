@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { readChanges } from './services/campaign'
+import { local, readChanges, readSaved, saveChanges, type Changes } from './services/campaign'
 import './editor.css'
 import { App } from './pages/App'
 import catalogURL from './data/catalog.json?url'
@@ -18,11 +18,30 @@ fetch(catalogURL)
   })
   .then(async (catalog: Catalog) => {
     let failed = false
-    const changes = await readChanges().catch(() => {
-      failed = true
-      return new Map()
-    })
-    root.render(<App base={catalog} initialChanges={changes} failed={failed} />)
+    let savedAt = 0
+    const changes: Changes = await readChanges().then(
+      (fresh) => {
+        saveChanges(fresh)
+        return fresh
+      },
+      () => {
+        // Without a connection, the last campaign rules this browser saw are better than none.
+        const last = readSaved()
+        if (last) savedAt = last.at
+        else failed = true
+        return last?.changes || new Map()
+      },
+    )
+    root.render(<App base={catalog} initialChanges={changes} failed={failed} savedAt={savedAt} />)
+    if (!local && 'serviceWorker' in navigator) {
+      const files = () => performance.getEntriesByType('resource').map((r) => r.name)
+      navigator.serviceWorker
+        .register('./sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        // Images and fonts may still be loading.
+        .then((worker) => setTimeout(() => worker.active?.postMessage({ files: files() }), 2500))
+        .catch(() => {})
+    }
   })
   .catch(() =>
     root.render(

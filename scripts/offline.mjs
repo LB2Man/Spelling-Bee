@@ -28,6 +28,7 @@ const js = utf('dist/' + utf('dist/index.html').match(/<script type="module"[^>]
 if (js.includes('new URL("catalog-') || !js.includes('data:application/json;base64,'))
   throw Error('Standalone catalog is missing')
 const html = utf('dist/index.html')
+  .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\n?/g, '')
   .replace(/<script type="module" crossorigin[^>]*><\/script>/, '')
   .replace(/<link rel="stylesheet" crossorigin[^>]*>/, () => '<style>' + css + '</style>')
   .replaceAll('./bee.svg', bee)

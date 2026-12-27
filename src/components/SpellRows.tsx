@@ -10,6 +10,7 @@ import {
   MoveHorizontal,
   CircleCheck,
   Link2,
+  Scale,
   NotebookPen,
   Timer,
   Sparkles,
@@ -34,6 +35,9 @@ type Props = {
   why?: Record<string, string>
   /** How a spell could look for the player's character. Never rules. */
   looks?: Record<string, string>
+  /** Spells chosen for comparison. */
+  compared: string[]
+  compare: (s: Spell) => void
 }
 function mark(t: string, q: string) {
   const i = q.trim() ? t.toLowerCase().indexOf(q.trim().toLowerCase()) : -1
@@ -268,6 +272,10 @@ function Details({ base, props }: { base: Spell; props: Props }) {
         >
           <Link2 size={17} />
           Copy spell link
+        </button>
+        <button className={'btn ' + (props.compared.includes(s.id) ? 'compareOn' : '')} aria-pressed={props.compared.includes(s.id)} onClick={() => props.compare(base)}>
+          <Scale size={17} />
+          {props.compared.includes(s.id) ? 'Remove from comparison' : 'Compare'}
         </button>
         {base.original && (
           <button
