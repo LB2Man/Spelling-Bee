@@ -99,7 +99,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
   spells: Spell[]
   books: Book[]
   book?: Book
-  show: (t: Turn) => void
+  /** Opens an answer in the table, with one of its spells open if given. */
+  show: (t: Turn, id?: string) => void
   failed: boolean
   /** Lets the results bar reopen the chat with a question to edit. */
   control: RefObject<(question?: string) => void>
@@ -199,12 +200,13 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
     setCurrent(rest[0] || fresh(current.character))
     pref('conversation', rest[0]?.id || '')
   }
-  function present(turn: Turn) {
+  function present(turn: Turn, id?: string) {
     close()
-    show(turn)
+    show(turn, id)
   }
 
-  async function ask(text = q) {
+  /** `instead` asks the same thing again and leaves out what that answer suggested. */
+  async function ask(text = q, instead?: Turn) {
     const question = text.trim()
     if (!question || work.current || failed || !ready) return
     const controller = (work.current = new AbortController())
@@ -224,7 +226,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
         forgotten: current.forgotten,
         character: people,
         switched,
-        shown: recentPicks(current.turns),
+        shown: instead?.ids || recentPicks(current.turns),
+        again: !!instead,
         ask: useAI ? (body: unknown) => askServer(body, fetch, controller.signal) : undefined,
       })
       if (controller.signal.aborted) return
@@ -453,7 +456,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
           )}
         </div>
         {!!memory.length && (
-          <div className="beeMemory" aria-label="What Beeatrice remembers">
+          <div className="beeMemory" role="group" aria-label="What Beeatrice remembers">
             <small>Remembering</small>
             {memory.map((label) => (
               <button type="button" key={label} disabled={busy} title={'Forget ' + label} aria-label={'Forget ' + label} onClick={() => put({ ...current, forgotten: [...current.forgotten, label] })}>
@@ -624,6 +627,16 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
                         : 'No close match. Can you describe what should happen to the target?')}
                   </p>
                 )}
+                {!!found && (
+                  <div className="beeSpells">
+                    {ids.flatMap((id) => spells.find((s) => s.id === id) || []).slice(0, 4).map((s) => (
+                      <button type="button" key={s.id} disabled={busy} title={'Open ' + s.name} onClick={() => present(turn, s.id)}>
+                        {s.name}
+                      </button>
+                    ))}
+                    {found > 4 && <small>and {found - 4} more</small>}
+                  </div>
+                )}
                 <div className="beeTurn">
                   {!!found && (
                     <button type="button" disabled={busy} onClick={() => present(turn)}>
@@ -636,6 +649,11 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
                   {failure && (
                     <button type="button" disabled={busy} onClick={() => void ask(question)}>
                       <RotateCcw size={14} /> Ask again
+                    </button>
+                  )}
+                  {!failure && !i && found > 0 && found < 40 && !turn.alone && (
+                    <button type="button" disabled={busy || failed} title="Ask the same question and leave out these spells" onClick={() => void ask(question, turn)}>
+                      <RotateCcw size={14} /> Other spells
                     </button>
                   )}
                   {!!found && (

@@ -49,10 +49,10 @@ const vocabulary=spells=>spells.map(s=>s.name+' '+(s.summary||'')).join(' ').toL
  * Answer one question with at most one AI request. Code reads the character and the stated limits, and only
  * spells that pass them are offered. The AI chooses and explains. Code then checks every explanation against
  * the spell's own record. `table` holds the library filters for the request, so results can open in the big table. On-device answers use the same allowed spells. The site and the benchmark share this path.
- * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,history?:string[],forgotten?:string[],character?:any[],switched?:number,shown?:string[],story?:string,share?:string,ask?:(body:any)=>Promise<any>}} request
+ * @param {{spells:any[],question:string,max?:number,caster?:string,exclude?:string[],focus?:boolean,history?:string[],forgotten?:string[],character?:any[],switched?:number,shown?:string[],again?:boolean,story?:string,share?:string,ask?:(body:any)=>Promise<any>}} request
  * @returns {Promise<{via:'ai'|'catalog'|'local',ids:string[],filters:string[],table:Record<string,string[]>,eligible:any[],language:string,memory:string[],reasons?:string[],problems?:string[],links?:(string|undefined)[],message?:string,failure?:string,kept?:boolean}>}
  */
-export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],character=[],switched=0,shown=[],story='',share='',ask}){
+export async function recommend({spells,question,max=9,caster='',exclude=[],focus=false,history=[],forgotten=[],character=[],switched=0,shown=[],again=false,story='',share='',ask}){
  // Earlier messages become a short summary. A question that starts a new topic keeps only the character.
  // Asking about a spell by name is answered whoever the character is.
  const before=(history.length||character.length)&&!namedSpell(spells,question)?recall(history,spells,forgotten,character,switched):undefined
@@ -67,7 +67,7 @@ export async function recommend({spells,question,max=9,caster='',exclude=[],focu
  const suits=personal&&(!ask||!!share||kept)?storyScores(spells,story):undefined
  // "What else?" leaves out the last suggestions, as long as something else fits.
  const search=(/** @type {string[]} */skip)=>shortlist(spells,suits?asked:question,max,caster,skip,focus,heard?.memory,context,suits)
- const others=shown.length&&wantsOthers(question)?search([...exclude,...shown]):undefined
+ const others=shown.length&&(again||wantsOthers(question))?search([...exclude,...shown]):undefined
  const pool=others?.eligible.length?others:search(exclude)
  const language=replyLanguage(question,vocabulary(spells)),he=language==='Hebrew'
  const base={memory:heard?remembered(heard.memory):[],eligible:pool.eligible,filters:pool.filters,table:tableFilters(pool),language}

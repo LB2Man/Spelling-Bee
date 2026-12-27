@@ -22,6 +22,7 @@ Version 3.0 is in progress. The [progress document](docs/progress.md) lists what
 - **Advanced Filters** groups the rest. Tap a value once to include it, again to leave it out. Targets are read from each spell’s text, so check the entry.
 - Open a spell and choose **Compare** to add it to the comparison, up to four.
 - After a first visit, the library, your books and local search also work offline. The campaign’s rules are then the last ones your browser saw.
+- The last spells you opened are listed above the table. Back, a reload and switching pages return to the same place in the list.
 - Copy a spell link or use the chain icon to share a filtered list. Links share the view. Your books stay on your device.
 - Export your books before switching devices, browsers or domains, or clearing site data. Import the backup to restore them.
 
@@ -35,7 +36,7 @@ Beeatrice can suggest **Alarm** and explain why it fits. Her answer opens in the
 
 - **Refine search** reopens the chat with your question, ready to edit.
 - Ask a follow-up, such as “without concentration” or “forget the ice theme”. The labels under **Remembering** show what still applies. Remove any that don’t.
-- Earlier answers stay in the conversation. Each one can be opened in the table again.
+- Earlier answers stay in the conversation. Select a spell’s name to open it, or show the whole answer in the table again. **Other spells** asks the same question and leaves out what she just suggested.
 - The chain icon copies a link to the results. It includes her list of up to 60 spells, but not your question.
 
 The line above the results shows the limits Beeatrice used. Check special class features with your DM. Suggestions can miss exceptions. See [how it works](#how-beeatrice-works) and its [known limits](#known-limits).

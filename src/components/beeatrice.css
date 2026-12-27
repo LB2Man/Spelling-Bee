@@ -83,3 +83,5 @@
 #root footer.wrap a,#root footer.wrap button{min-height:32px;display:inline-flex;align-items:center}
 .beeChat .beeMode{min-height:32px}
 .beeWho{margin-bottom:12px}
+.beeSpells{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:6px 0}
+.beeChat .beeSpells button{min-height:30px;padding:0;border:0;background:none;color:#ffda75;font-weight:600;text-decoration:underline;text-decoration-color:#85703c;text-underline-offset:4px}
