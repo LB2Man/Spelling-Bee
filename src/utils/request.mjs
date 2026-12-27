@@ -89,7 +89,10 @@ export function readCharacters(question,spells=/** @type {any[]} */([])){
      // A class following another of the player's classes belongs to the same character: "Fighter 3 / Wizard 2".
      const joined=i>0&&/^[\s\d/,+&()-]*(?:(?:and|with|plus|levels?|of|an?|dip)[\s\d]*)*$/.test(before)&&kept[i-1].own
      s.own=joined||(s.he?mineHebrew(clause.slice(0,s.at),s.prefix,after):mine(clause.slice(0,s.at),clause.slice(s.end),!!level))
-     if(!s.own||found.some(c=>c.class===s.name))return
+     const same=found.find(c=>c.class===s.name)
+     // "Arcane Trickster Rogue 8" names one class twice.
+     if(s.own&&same&&!same.level)same.level=level
+     if(!s.own||same)return
      found.push({class:s.name,level,...(s.third&&{third:true,list:s.list,subclass:s.subclass}),total:!!lead&&!tail})
    })
  }
@@ -105,7 +108,7 @@ export function readCharacters(question,spells=/** @type {any[]} */([])){
  return {characters:found,level:general}
 }
 function generalLevel(text){
- const rest=text.replace(/\b(?:above|below|under|over|up to|than|cast|spells?(?: of)?|slots?(?: of)?)\s+(?:a |an |my )?(?:level |lvl )?\d(?:st|nd|rd|th)?(?:[ -]level)?/g,' ')
+ const rest=text.replace(/\b(?<!level{1,2}ed )(?:above|below|under|over|up to|than|cast|spells?(?: of)?|slots?(?: of)?)\s+(?:a |an |my )?(?:level |lvl )?\d(?:st|nd|rd|th)?(?:[ -]level)?/g,' ')
    .replace(/\b(?:level|lvl)[ -]*\d(?= (?:spells?|slots?))|\b\d(?:st|nd|rd|th)[ -]level(?= (?:spells?|slots?))|לחש\S*[^,.]{0,6}(?:רמה|דרגה)\s*\d|עד (?:רמה|דרגה)\s*\d/g,' ')
  const m=rest.match(/\b(?:i am|i'm|im|at|as|now|character is)\s+(?:a |an )?(?:level|lvl|lv)\.?[ -]*(\d{1,2})\b|\blevell?ed(?: up)?(?: to)? (?:level )?(\d{1,2})\b|\b(?:i am|i'm|at) (\d{1,2})(?:st|nd|rd|th)[ -]level\b|^\s*(?:level|lvl)\.?[ -]*(\d{1,2})\b|[,;(–—-]\s*(?:now |currently )?(?:level|lvl|lv)\.?[ -]*(\d{1,2})\b(?!\s*(?:spells?|slots?|cantrips?))|(?:אני|אנחנו) ב?(?:רמה|דרגה)\s*(\d{1,2})|,\s*(?:רמה|דרגה)\s*(\d{1,2})/)
  return m?inRange(Number(m.slice(1).find(Boolean))):undefined
@@ -133,6 +136,8 @@ const casting=characters=>characters.filter(c=>c.third||c.subclass||!martial.inc
 /* ---------- Limits ---------- */
 const typeWords={Acid:'acid|חומצה',Bludgeoning:'bludgeoning',Cold:'cold|frost|ice|קור|קרח',Fire:'fire|flames?|אש',Force:'force',Lightning:'lightning|electricity|ברק|חשמל',Necrotic:'necrotic|נקרוטי',
  Piercing:'piercing',Poison:'poison|רעל',Psychic:'psychic|נפשי',Radiant:'radiant|קורן',Slashing:'slashing',Thunder:'thunder|רעם'}
+const conditionWords={Charmed:'charm(?:ed|s|ing)?|enchant(?:ment|ed)',Frightened:'fear|frighten(?:ed|ing)|scared|fright',Paralyzed:'paraly[sz](?:ed|is|ing)',Stunned:'stun(?:ned|ning|s)?',Blinded:'blind(?:ed|ness|ing)?',Prone:'(?:being )?(?:knocked )?prone',Unconscious:'sleep(?:ing)?|put to sleep'}
+const conditionHebrew={Charmed:'קסם|הקסמה',Frightened:'פחד',Paralyzed:'שיתוק',Stunned:'הימום',Blinded:'עיוורון',Prone:'הפלה',Unconscious:'שינה'}
 const schoolPattern=/\b(abjuration|conjuration|divination|enchantment|evocation|illusion|necromancy|transmutation)s?\b/g
 const title=word=>word[0].toUpperCase()+word.slice(1)
 const wordNumbers={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9}
@@ -164,6 +169,7 @@ const kinds={
  noSomatic:[s=>s.components?.somatic===false,()=>'No somatic component'],
  noCost:[s=>!s.components?.cost,()=>'No costly components'],
  noSave:[s=>!s.savingThrow?.length,()=>'No saving throw'],
+ avoidCondition:[(s,v)=>!s.conditions?.includes(v),v=>'No '+v.toLowerCase()+' effects'],
  book:[(s,v)=>(groupsByBook[v]||[v]).some(b=>s.source===b||Object.hasOwn(s.alsoIn||{},b)),v=>sources[v]||v]
 }
 export const limitTypes=['maxSpellLevel','spellLevel','noConcentration','noDamage','avoidDamage','castingTime','avoidTime','school','avoidSchool','ritual','noVerbal','noSomatic','noCost','noSave']
@@ -182,6 +188,9 @@ export function tableFilters({people,cap,limits}){
    if(type==='castingTime')add('Casting time',value)
    if(type==='avoidTime')add('Casting time',...['Action','Bonus Action','Reaction','Longer'].filter(t=>t!==value))
    if(type==='school')add('School',value)
+   if(type==='avoidSchool')add('not.School',value)
+   if(type==='noSave')add('Saving throw','No saving throw')
+   if(type==='noDamage')add('Damage type','No damage')
    if(type==='dealsDamage')add('Damage type',value)
    if(type==='ritual')add('Ritual','Yes')
    if(type==='noVerbal')add('Verbal','Not required')
@@ -210,15 +219,18 @@ export function readLimits(question){
    const exact=q.match(/\bspell[- ]level\s*(\d)|\b(?:level|lvl)[ -]*(\d)(?= spells?\b)|\b(\d)(?:st|nd|rd|th)[ -]level(?= (?:\w+ )?spells?\b)|לחש\S*\s+(?:מ|ב)?(?:רמה|דרגה)\s*(\d)/)
    if(exact)add('spellLevel',Number(exact.slice(1).find(Boolean)))
  }
- if(/(?:without|no|non|avoid|don't want|בלי|ללא)[ -]*(?:requiring |needing |using |any )?(?:concentration|concentrating|ריכוז)|already concentrating|i'm concentrating on|(?:לא (?:צריך|דורש|דורשים)|כבר מ?) ?(?:ריכוז|תרכז|רוכז)/.test(q))add('noConcentration')
+ if(/(?:without|no|non|avoid|don't want|nothing (?:with|that (?:needs|requires|uses))|בלי|ללא)[ -]*(?:requiring |needing |using |any )?(?:concentration|concentrating|ריכוז)|already concentrating|i'm concentrating on|(?:לא (?:צריך|דורש|דורשים)|כבר מ?) ?(?:ריכוז|תרכז|רוכז)/.test(q))add('noConcentration')
  const harmless=/\b(?:no damage|harmless(?:ly)?|without (?:doing |dealing |causing )?(?:any )?damage|(?:without|not) (?:actually |really )?(?:hurting|harming|injuring)|(?:hurts?|harms?) (?:nobody|no one|no-one))\b|בלי (?:לפגוע|נזק|לגרום נזק|להזיק)/.test(q)
  if(harmless)add('noDamage')
  for(const [type,words] of Object.entries(typeWords)){
-   if(new RegExp('\\b'+no+' (?:deal |use |using |be )?(?:'+words+')\\b(?!\\s*(?:resist|immun))|\\b(?:immune|resistant|immunity|resistance|resists)(?: to)? (?:\\w+ and )?(?:'+words+')\\b|(?:בלי|ללא|חסינ?ה? ל|חסין ל|עמיד ל)\\s*(?:'+words+')(?![א-ת])').test(q)&&
+   if(new RegExp('\\b'+no+' (?:deal |use |using |be )?(?:'+words+')\\b(?!\\s*(?:resist|immun))|\\b(?:immune|resistant|immunity|resistance|resists)(?: to)? (?:\\w+ and )?(?:'+words+')\\b|\\b(?:'+words+')(?: damage| spells?)? (?:(?:is|are) (?:useless|pointless|no good|ineffective)|(?:does|do)(?:n\'t| not) work)\\b|(?:בלי|ללא|חסינ?ה? ל|חסין ל|עמיד ל)\\s*(?:'+words+')(?![א-ת])').test(q)&&
      !/\b(?:make|give|grant|become|be|gain|get|need|want)\b.{0,20}\b(?:immune|resistan)/.test(q))add('avoidDamage',type)
  }
  const wanted=q.match(/\b(fire|cold|lightning|thunder|necrotic|radiant|psychic|force|acid|poison|bludgeoning|slashing|piercing) damage\b/)?.[1]
  if(wanted&&!/\b(?:no|avoid|prevent|resist\w*|reduce|protect\w*|immune|without|absorb\w*|against|not)\b.{0,25}damage/.test(q))add('dealsDamage',title(wanted))
+ for(const [name,words] of Object.entries(conditionWords))
+   if(new RegExp('\\b(?:immune|immunity|resistant) to (?:being )?(?:\\w+ (?:and|or) )?(?:'+words+')\\b|\\bcan(?:\'t|not) be (?:'+words+')\\b|(?:חסינ?ה?|חסינים) ל(?:'+conditionHebrew[name]+')').test(q)&&
+     !/\b(?:make|give|grant|become|be|gain|get|need|want)\b.{0,20}\bimmune|\b(?:we|i|my \w+|our \w+) can(?:'t|not) be\b/.test(q))add('avoidCondition',name)
  // Timing they ruled out or already spent, then timing they asked for.
  const spent=t=>new RegExp('\\b(?:no|without|avoid|save|keep|used|spent|spend|using)\\s+(?:up )?(?:a |my |the |any )?'+t+'\\b|\\b'+t+' (?:is |was )?(?:already )?(?:used|spent|gone|taken)\\b').test(q)&&!new RegExp('\\busing (?:a |my )'+t).test(q)
  const bonusHe=/(?:השתמשתי|ניצלתי|בלי|ללא|אין לי)[^,.]{0,8}פעולת ה?בונוס/.test(q)
@@ -275,14 +287,14 @@ export function acceptLimits(proposed,question,known=/** @type {any[]} */([])){
  * The rules for one question: form settings, the character and stated limits. Returns the spells that satisfy
  * all of them and labels that show the player what was applied.
  */
-export function readRequest(spells,question,{caster='',max=9,exclude=/** @type {string[]} */([]),focus=false}={}){
- const read=readCharacters(question,spells)
+export function readRequest(spells,question,{caster='',max=9,exclude=/** @type {string[]} */([]),focus=false,memory}=/** @type {{caster?:string,max?:number,exclude?:string[],focus?:boolean,memory?:any}} */({})){
+ const read=memory||readCharacters(question,spells)
  let people=casting(read.characters)
  if(caster){
    const match=people.find(c=>c.class===caster)
    people=[match||{class:caster,level:read.characters.length?undefined:read.level}]
  }
- const limits=readLimits(question)
+ const limits=memory?[...memory.limits]:readLimits(question)
  if(focus&&!limits.some(l=>l.type==='noConcentration'))limits.push({type:'noConcentration',value:true})
  const asked=limits.find(l=>l.type==='maxSpellLevel')?.value??9
  // "Pact slots" excludes Mystic Arcanum, which doesn't use slots.

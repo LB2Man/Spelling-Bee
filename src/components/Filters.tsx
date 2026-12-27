@@ -6,6 +6,7 @@ import {
   X,
   SlidersHorizontal,
   Check,
+  Ban,
   WandSparkles,
   Shield, Layers,
   ArrowUp,
@@ -14,12 +15,19 @@ import {
   List,
   Link2,
 } from 'lucide-react'
-import { flags, levels, options, sorts, writePref } from '../utils/library'
+import { NOT, filterGroups, flags, levels, options, sorts, writePref } from '../utils/library'
 import type { Pref, Mode } from '../types'
 import { School } from './Icons'
 import { Dialog } from './Common'
 import { MAX_PICKS } from './Beeatrice'
 
+const write = (f: Pref['filters'], k: string, values: string[]) => {
+  const next = { ...f, [k]: values }
+  if (!values.length) delete next[k]
+  return next
+}
+/** Two opposite answers need no "leave out" state. */
+const plain = (k: string) => options[k].length === 2 || k === 'Highest cost'
 export function Filters({
   p,
   set,
@@ -50,11 +58,15 @@ export function Filters({
     all = Object.entries(f).flatMap(([k, v]) => v.map((a) => [k, a]))
   const advanced = all.filter(([k]) => !['Level', 'Class', 'School'].includes(k)).length
   function toggle(k: string, v: string) {
-    const values = f[k] || [],
-      next = { ...f }
-    next[k] = values.includes(v) ? values.filter((t) => t !== v) : [...values, v]
-    if (!next[k].length) delete next[k]
-    set({ ...p, filters: next })
+    const values = f[k] || []
+    set({ ...p, filters: write(f, k, values.includes(v) ? values.filter((t) => t !== v) : [...values, v]) })
+  }
+  /** Off, then included, then left out, then off again. */
+  function cycle(k: string, v: string) {
+    const on = f[k]?.includes(v),
+      off = f[NOT + k]?.includes(v)
+    const next = write(f, k, on ? f[k].filter((t) => t !== v) : off ? f[k] || [] : [...(f[k] || []), v])
+    set({ ...p, filters: write(next, NOT + k, on ? [...(f[NOT + k] || []), v] : (f[NOT + k] || []).filter((t) => t !== v)) })
   }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
@@ -82,11 +94,14 @@ export function Filters({
     <div className={drop ? 'optionList' : 'chips'}>
       {options[key].map((v) => {
         const on = f[key]?.includes(v) ?? false
+        const off = f[NOT + key]?.includes(v) ?? false
+        const name = key==='Level'&&v!=='Cantrip'?'Level '+v:v
         return (
-          <button type="button" key={v} aria-label={key==='Level'&&v!=='Cantrip'?'Level '+v:v} aria-pressed={on} onClick={() => toggle(key, v)}>
+          <button type="button" key={v} className={off ? 'excluded' : undefined} aria-label={off ? 'Without ' + name : name} aria-pressed={on || off} onClick={() => (drop || plain(key) ? toggle(key, v) : cycle(key, v))}>
             {key === 'School' && <School name={v} size={18} />}
             {key==="Level"&&v!=="Cantrip"?"Level "+v:v}
             {on && <Check size={15} />}
+            {off && <Ban size={15} />}
           </button>
         )
       })}
@@ -105,12 +120,14 @@ export function Filters({
     </div>
   )
 
-  const tag = (k: string, v: string) =>
-    k === 'Level'
+  const tag = (k: string, v: string): string =>
+    k.startsWith(NOT)
+      ? 'Without ' + tag(k.slice(NOT.length), v)
+      : k === 'Level'
       ? v === 'Cantrip'
         ? v
         : 'Level ' + v
-      : ['Yes', 'No', 'Free', 'Costly', 'Required', 'Not required'].includes(v)
+      : ['Yes', 'No', 'Free', 'Costly', 'Required', 'Not required', 'Not stated'].includes(v)
         ? k + ' · ' + v
         : v
   const url = writePref(p)
@@ -202,7 +219,7 @@ export function Filters({
         </div>
         <button className="btn gold more" onClick={() => expand(true)}>
           <SlidersHorizontal size={18} />
-          More Filters{advanced ? ' (' + advanced + ')' : ''}
+          Advanced Filters{advanced ? ' (' + advanced + ')' : ''}
         </button>
       </section>
       {!!(all.length || p.desc || bee) && (
@@ -294,27 +311,31 @@ export function Filters({
         </div>
       </div>
       {more && (
-        <Dialog title="Filters" wide close={() => expand(false)}>
+        <Dialog title="Advanced filters" wide close={() => expand(false)}>
           <div className="scroll filterBody">
           <label className="descCheck columnChoice"><input type="checkbox" checked={full} onChange={e=>{showFull(e.target.checked);try{localStorage.setItem('bee:columns',e.target.checked?'yes':'no')}catch{}}}/>Show component and ritual columns in table view</label>
-            {Object.keys(options)
-              .filter((k) => (books ? k !== 'Saved' : k !== 'Prepared'))
-              .map((k) => (
-                <details
-                  key={k}
-                  open={
-                    !!f[k]?.length || ['Casting time', 'Concentration', 'Ritual', 'Level'].includes(k)
-                  }
-                  className={['Class', 'School', 'Level'].includes(k) ? 'mobileGroup' : ''}
-                >
-                  <summary>
-                    {k}
-                    {f[k]?.length ? <span> · {f[k].length}</span> : null}
-                    <ChevronDown size={16} />
-                  </summary>
-                  {opts(k)}
-                </details>
-              ))}
+            <p className="hint">Tap once to include, twice to leave out, three times to clear.</p>
+            {filterGroups.map(([title, keys]) => (
+              <section key={title} className={title === 'Basics' ? 'mobileGroup' : ''}>
+                <h3>{title}</h3>
+                {keys
+                  .filter((k) => (books ? k !== 'Saved' : k !== 'Prepared'))
+                  .map((k) => {
+                    const chosen = (f[k]?.length || 0) + (f[NOT + k]?.length || 0)
+                    return (
+                      <details key={k} open={!!chosen || ['Casting time', 'Effect', 'Level'].includes(k)}>
+                        <summary>
+                          {k}
+                          {chosen ? <span> · {chosen}</span> : null}
+                          <ChevronDown size={16} />
+                        </summary>
+                        {k === 'Targets' && <p className="hint">Read from each spell’s text. “Not stated” means the text doesn’t make it clear.</p>}
+                        {opts(k)}
+                      </details>
+                    )
+                  })}
+              </section>
+            ))}
             <label className="descCheck">
               <input
                 type="checkbox"

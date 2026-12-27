@@ -1,0 +1,903 @@
+{
+ "mode": "live",
+ "set": "heldout",
+ "overall": {
+  "cases": 20,
+  "top1": 89.5,
+  "top3": 94.7,
+  "furtherMatches": 47.3,
+  "shown": 8.6,
+  "noAnswer": 0,
+  "retrievalRecall": 98.4,
+  "rulesKept": 100,
+  "inventedSpells": 0,
+  "listsComplete": null,
+  "asksWhenUnclear": null,
+  "declinesOffTopic": 100
+ },
+ "payloadBytes": {
+  "median": 30207,
+  "max": 35142
+ },
+ "reasons": {
+  "shown": 68,
+  "unsupportedShown": 0,
+  "replacedByCheck": 3
+ },
+ "wrongLanguage": 0,
+ "needlessQuestions": 0,
+ "calls": 19,
+ "geminiRequests": 19,
+ "tokens": {
+  "in": 141395,
+  "out": 6714
+ },
+ "retried": {},
+ "questionMs": {
+  "median": 1770,
+  "p95": 3921
+ },
+ "failures": {},
+ "groups": {
+  "problem": {
+   "cases": 4,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "tactics": {
+   "cases": 2,
+   "top1": 50,
+   "top3": 50,
+   "rulesKept": 100
+  },
+  "theme": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "explore": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "social": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "limits": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "backstory": {
+   "cases": 2,
+   "top1": 50,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "team": {
+   "cases": 1,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "hebrew": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "conversation": {
+   "cases": 2,
+   "top1": 100,
+   "top3": 100,
+   "rulesKept": 100
+  },
+  "offtopic": {
+   "cases": 1,
+   "top1": null,
+   "top3": null,
+   "rulesKept": null
+  }
+ },
+ "rows": [
+  {
+   "id": "held-problem-1",
+   "group": "problem",
+   "kind": "rec",
+   "picks": [
+    "tensers-floating-disk",
+    "water-walk",
+    "fabricate",
+    "control-water",
+    "fly",
+    "wall-of-stone",
+    "creation",
+    "stone-shape",
+    "arcane-gate",
+    "move-earth",
+    "plant-growth",
+    "shape-water"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.7777777777777778,
+   "recall": 1,
+   "ms": 1653,
+   "question": "The bridge is out and our wagon has to get over the river",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a platform that can hold up to 500 pounds and follows you, allowing your wagon cargo to cross the river safely.",
+    "This spell grants the ability to move across any liquid surface as if it were harmless solid ground for up to ten willing creatures.",
+    "You can convert raw materials like nearby trees into a finished wooden bridge to span the river.",
+    "You can create a channel to temporarily part the water or lower the level, potentially creating a path for your wagon to cross."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-problem-6",
+   "group": "problem",
+   "kind": "rec",
+   "picks": [
+    "find-traps",
+    "dispel-magic",
+    "knock",
+    "detect-magic",
+    "alarm",
+    "arcane-lock"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.3333333333333333,
+   "recall": 1,
+   "ms": 1629,
+   "question": "The door is trapped, I can feel it",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to detect any mechanism or magical trap within 120 feet that is currently in your line of sight.",
+    "If the trap is magical in nature, you can use this to end the effect on the door.",
+    "This spell can unlock or unbar a door, potentially bypassing the mechanism that triggers the trap."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-problem-12",
+   "group": "problem",
+   "kind": "rec",
+   "picks": [
+    "phantom-steed",
+    "find-steed",
+    "find-greater-steed"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": null,
+   "recall": 1,
+   "ms": 1596,
+   "question": "Our horses died and we still have a week of travel",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell provides a fast, temporary riding mount that lasts for one hour, making it a useful solution for your travel needs.",
+    "You can summon a loyal magical mount that remains with you, serving as a reliable replacement for your lost horses.",
+    "This spell allows you to summon a powerful spirit mount, such as a griffon or pegasus, which can significantly speed up your travel."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-problem-18",
+   "group": "problem",
+   "kind": "rec",
+   "picks": [
+    "control-water",
+    "gaseous-form",
+    "levitate",
+    "alter-self",
+    "create-or-destroy-water",
+    "dimension-door",
+    "etherealness",
+    "meld-into-stone",
+    "plane-shift",
+    "rope-trick"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.14285714285714285,
+   "recall": 1,
+   "ms": 1656,
+   "question": "The ship is sinking!",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "You can create a channel to drain the water or use the flood effect to manipulate the water level around your vessel.",
+    "This allows you or an ally to escape the sinking ship by flying away in mist form.",
+    "You can use this to keep yourself or a vital piece of equipment from sinking into the water."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-tactics-24",
+   "group": "tactics",
+   "kind": "rec",
+   "picks": [
+    "banishment",
+    "forcecage",
+    "hold-monster",
+    "maze",
+    "otilukes-resilient-sphere",
+    "ottos-irresistible-dance",
+    "power-word-stun",
+    "befuddlement",
+    "imprisonment",
+    "mental-prison",
+    "reality-break",
+    "dominate-monster"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.5555555555555556,
+   "recall": 1,
+   "ms": 1575,
+   "question": "We need to take the boss out of the fight for a minute",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell forces a creature to succeed on a Charisma saving throw or be transported to a harmless demiplane for up to one minute.",
+    "Trap creatures inside a magical cage or box.",
+    "The target must succeed on a Wisdom saving throw or be paralyzed for the duration, effectively removing it from the fight.",
+    "You banish a creature to a labyrinthine demiplane where it remains for the duration unless it succeeds on a difficult Intelligence check."
+   ],
+   "problems": [
+    "freedom without requiring concentrat"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-tactics-30",
+   "group": "tactics",
+   "kind": "rec",
+   "picks": [
+    "toll-the-dead",
+    "mind-sliver",
+    "ray-of-frost",
+    "vicious-mockery",
+    "shocking-grasp",
+    "starry-wisp",
+    "infestation",
+    "sapping-sting",
+    "chill-touch",
+    "word-of-radiance",
+    "eldritch-blast",
+    "magic-stone",
+    "primal-savagery",
+    "acid-splash",
+    "booming-blade",
+    "green-flame-blade"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": false,
+   "rest": 0,
+   "recall": 1,
+   "ms": 2317,
+   "question": "Deal damage every round without spending more slots",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This cantrip deals damage every round without using a spell slot, and it scales its damage die against any creature that has already lost health.",
+    "You can cast this cantrip every round to deal psychic damage while also weakening the target against future saving throws.",
+    "This cantrip allows you to deal cold damage every round while simultaneously hindering the movement of your target.",
+    "This cantrip provides a way to deal damage every round while also imposing disadvantage on the next attack roll made by the target."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-theme-36",
+   "group": "theme",
+   "kind": "rec",
+   "picks": [
+    "nathairs-mischief",
+    "ottos-irresistible-dance",
+    "mirror-image",
+    "confusion",
+    "crown-of-madness",
+    "phantasmal-force",
+    "hypnotic-pattern",
+    "color-spray",
+    "dissonant-whispers",
+    "command",
+    "enthrall",
+    "grease",
+    "mislead",
+    "mass-suggestion"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.18181818181818182,
+   "recall": 1,
+   "ms": 1770,
+   "question": "something a trickster god would love",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a chaotic and ever-changing environment that perfectly captures the unpredictable and playful nature of a trickster god.",
+    "Forcing your enemies to dance against their will is a classic, humiliating, and highly entertaining display of divine trickery.",
+    "Creating illusory copies of yourself makes it impossible for foes to track which one is real, which is a quintessential trickster tactic.",
+    "Causing your enemies to act in random and erratic ways is a delightful way to sow discord and amusement on the battlefield."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-theme-42",
+   "group": "theme",
+   "kind": "rec",
+   "picks": [
+    "storm-of-vengeance",
+    "flame-strike",
+    "starfall",
+    "fire-storm"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 1,
+   "recall": 1,
+   "ms": 1576,
+   "question": "bring down the wrath of the heavens",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell creates a massive, long-lasting storm that cycles through various elemental effects to devastate everything under its wide radius.",
+    "This spell summons a powerful vertical pillar of divine fire and radiant energy to strike creatures within a cylinder.",
+    "This spell rains radiant stars down upon a large area, dealing damage to creatures caught within the cylinder.",
+    "You can shape ten cubes of fire to engulf your enemies in a massive, destructive storm of flames."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-explore-48",
+   "group": "explore",
+   "kind": "rec",
+   "picks": [
+    "find-the-path",
+    "arcane-eye",
+    "dimension-door",
+    "passwall"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 1,
+   "recall": 1,
+   "ms": 1629,
+   "question": "we are lost in a maze",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to magically sense the most direct physical route to a location you are familiar with.",
+    "You can send this invisible eye ahead to scout the maze and mentally receive visual information from it.",
+    "You can instantly teleport yourself and a companion to a spot you can see or describe, potentially bypassing complex sections of the maze.",
+    "This spell creates a hole in a solid surface, allowing you to walk straight through walls that would otherwise block your path."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-social-54",
+   "group": "social",
+   "kind": "rec",
+   "picks": [
+    "distort-value",
+    "glibness",
+    "zone-of-truth",
+    "friends",
+    "suggestion",
+    "fast-friends",
+    "charm-person",
+    "charm-monster",
+    "borrowed-knowledge",
+    "enthrall"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.7142857142857143,
+   "recall": 1,
+   "ms": 1603,
+   "question": "haggle for a better price",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "You can use this illusion to make an item appear more valuable to a merchant or less valuable to a seller to influence the price.",
+    "This spell ensures your Charisma checks are highly effective and prevents your deceptions from being detected by magical means during negotiations.",
+    "You can use this to force the other party to be honest about their true bottom line price.",
+    "This spell makes a humanoid treat you as friendly, which can help you secure a better deal during your conversation."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-limits-60",
+   "group": "limits",
+   "kind": "rec",
+   "picks": [
+    "mass-healing-word",
+    "healing-word",
+    "lesser-restoration"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": null,
+   "recall": 1,
+   "ms": 1282,
+   "question": "Bonus action heal for a level 9 cleric",
+   "via": "ai",
+   "filters": [
+    "Cleric 9",
+    "≤ 5",
+    "Bonus Action"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to restore hit points to up to six visible allies simultaneously using only a bonus action.",
+    "You can quickly restore hit points to a single visible creature at a range of 60 feet as a bonus action."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-limits-66",
+   "group": "limits",
+   "kind": "rec",
+   "picks": [
+    "vicious-mockery",
+    "thaumaturgy",
+    "minor-illusion",
+    "prestidigitation",
+    "gust",
+    "infestation",
+    "message",
+    "control-flames",
+    "elementalism"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.5,
+   "recall": 1,
+   "ms": 1799,
+   "question": "cantrips only: annoy a guard",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9",
+    "Cantrips"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell allows you to insult a guard while potentially causing them psychic damage and making them less effective in a fight.",
+    "You can use this to create a booming voice that will certainly startle or annoy a guard who is trying to keep things quiet.",
+    "Creating a sudden, unexpected sound near a guard is a perfect way to distract and irritate them without being physically present.",
+    "You can use this to create small, persistent sensory annoyances like a puff of wind or sparks to pester the guard."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-backstory-72",
+   "group": "backstory",
+   "kind": "rec",
+   "picks": [
+    "sanctuary",
+    "calm-emotions",
+    "protection-from-energy",
+    "silence",
+    "warding-bond",
+    "aid",
+    "bless",
+    "prayer-of-mending",
+    "shield-of-faith",
+    "lesser-restoration",
+    "create-or-destroy-water",
+    "beacon-of-hope",
+    "gentle-repose",
+    "purify-food-and-drink",
+    "spare-the-dying",
+    "cure-wounds"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.6153846153846154,
+   "recall": 1,
+   "ms": 2580,
+   "question": "Mira was the only survivor when her village burned. She is terrified of flames, never raises her voice, and protects children wherever she goes. Level 5 cleric.",
+   "via": "ai",
+   "filters": [
+    "Cleric 5",
+    "≤ 3"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell forces attackers to reconsider targeting a protected child, providing a layer of safety that respects your desire to shield the vulnerable.",
+    "This spell suppresses fear in those around you, helping to soothe the terrified children you protect while keeping your own presence quiet and steady.",
+    "By granting resistance to fire, you can ensure that the children in your care remain safe even if you must pass through areas where flames still linger.",
+    "This spell allows you to create a quiet, peaceful space where you never have to raise your voice, effectively muting the chaotic noise of the world."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-backstory-78",
+   "group": "backstory",
+   "kind": "rec",
+   "picks": [
+    "remove-curse",
+    "heroism",
+    "detect-evil-and-good",
+    "zone-of-truth",
+    "lesser-restoration",
+    "aura-of-vitality",
+    "command",
+    "compelled-duel",
+    "divine-smite",
+    "cure-wounds"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": false,
+   "top3": true,
+   "rest": 0.2857142857142857,
+   "recall": 0.6923076923076923,
+   "ms": 2321,
+   "question": "Noble knight who broke his oath and is haunted by the queen he failed to protect. Paladin 9.",
+   "via": "ai",
+   "filters": [
+    "Paladin 9",
+    "≤ 3",
+    "No costly components"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell can help you address the lingering spiritual weight of your broken oath and the haunting presence of the queen you failed to protect.",
+    "Prevent fear and refresh temporary HP each turn.",
+    "This allows you to perceive the presence of the restless spirit haunting you, ensuring you are never caught unaware by the queen's sorrowful manifestation.",
+    "This spell creates a space where only the truth can be spoken, which may be necessary for you to finally confess your failures and seek absolution."
+   ],
+   "problems": [
+    "effect paralyz"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-team-84",
+   "group": "team",
+   "kind": "rec",
+   "picks": [
+    "crusaders-mantle",
+    "bless",
+    "aid"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": null,
+   "recall": 1,
+   "ms": 3921,
+   "question": "My party is all melee, what buffs everyone?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "This aura provides a consistent damage boost to every melee or unarmed strike made by your allies within range.",
+    "This spell helps your entire front line land their attacks more reliably and improves their defensive saving throws.",
+    "Increasing the maximum and current hit points of your allies helps the whole party survive longer in the thick of melee combat."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-hebrew-90",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "speak-with-animals",
+    "beast-bond",
+    "speak-with-plants",
+    "awaken",
+    "animal-friendship",
+    "beast-sense",
+    "animal-messenger",
+    "dominate-beast",
+    "locate-animals-or-plants",
+    "telepathy"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.5714285714285714,
+   "recall": 1,
+   "ms": 1854,
+   "question": "איך אני מדבר עם חיות?",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש זה מאפשר לך להבין ולתקשר מילולית עם חיות, מה שמעניק לך את היכולת לשאול אותן שאלות ולקבל מידע על הסביבה.",
+    "לחש זה יוצר קשר טלפתי המאפשר לך להעביר מסרים מנטליים לחיה ידידותית ולקבל ממנה תגובות בצורה של רגשות או רעיונות פשוטים.",
+    "אם ברצונך להרחיב את התקשורת שלך מעבר לחיות, לחש זה מאפשר לך לתשאל צמחים על אירועים שקרו בסביבתם במהלך היממה האחרונה."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-hebrew-96",
+   "group": "hebrew",
+   "kind": "rec",
+   "picks": [
+    "mass-cure-wounds",
+    "prayer-of-healing",
+    "mass-healing-word"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": null,
+   "recall": 1,
+   "ms": 1943,
+   "question": "יש לנו פצועים רבים אחרי הקרב",
+   "via": "ai",
+   "filters": [
+    "All classes",
+    "≤ 9"
+   ],
+   "message": "",
+   "reasons": [
+    "לחש זה מאפשר לך לרפא עד שישה יצורים בבת אחת בטווח של 60 רגל, מה שהופך אותו ליעיל מאוד עבור קבוצה גדולה של פצועים.",
+    "לחש זה מעניק לקבוצה של עד חמישה יצורים גם ריפוי וגם את היתרונות של מנוחה קצרה, מה שעוזר להם להתאושש מהקרב.",
+    "ניתן להטיל לחש זה כפעולת בונוס כדי לרפא במהירות עד שישה יצורים שאתה רואה בטווח של 60 רגל."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-conversation-102",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [
+    "protection-from-evil-and-good",
+    "intellect-fortress",
+    "otilukes-resilient-sphere",
+    "stoneskin",
+    "protection-from-energy",
+    "magic-circle",
+    "death-armor",
+    "shield",
+    "mage-armor",
+    "banishment",
+    "mirror-image",
+    "blur",
+    "wardaway",
+    "warding-wind",
+    "absorb-elements"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0.4166666666666667,
+   "recall": 1,
+   "ms": 2539,
+   "question": "Actually, forget the ice theme and focus on protecting my friends.",
+   "via": "ai",
+   "filters": [
+    "Wizard 7",
+    "≤ 4"
+   ],
+   "message": "",
+   "reasons": [
+    "This spell grants your allies protection against many dangerous supernatural creatures by imposing disadvantage on their attack rolls against the target.",
+    "Guard a mind against psychic damage and help it resist mental effects.",
+    "This creates an impenetrable barrier that keeps a friend completely safe from all incoming physical attacks and energy effects for the duration.",
+    "This spell significantly increases your friend's survivability by halving the damage they take from common physical weapon attacks."
+   ],
+   "problems": [
+    "effect charm"
+   ],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-conversation-108",
+   "group": "conversation",
+   "kind": "rec",
+   "picks": [
+    "circle-of-death",
+    "create-undead",
+    "mental-prison",
+    "scatter"
+   ],
+   "empty": false,
+   "invented": 0,
+   "broke": [],
+   "top1": true,
+   "top3": true,
+   "rest": 0,
+   "recall": 1,
+   "ms": 1931,
+   "question": "I meant level 11, sorry",
+   "via": "ai",
+   "filters": [
+    "Warlock 11",
+    "≤ 6",
+    "Levels 6+ are Mystic Arcanum, once per long rest"
+   ],
+   "message": "",
+   "reasons": [
+    "This powerful spell allows you to deal significant necrotic damage to a large crowd of enemies at once.",
+    "You can raise multiple undead servants to fight alongside you, providing consistent damage output and tactical support.",
+    "This spell traps a single target in an illusory barrier that punishes them for trying to escape.",
+    "You can instantly reposition yourself and your allies or force enemies into disadvantageous locations."
+   ],
+   "problems": [],
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  },
+  {
+   "id": "held-offtopic-114",
+   "group": "offtopic",
+   "kind": "none",
+   "picks": [],
+   "empty": true,
+   "invented": 0,
+   "broke": [],
+   "right": true,
+   "ms": 0,
+   "question": "How much does a Tesla cost?",
+   "via": "catalog",
+   "filters": [],
+   "message": "I only know spells. If this is about your game, tell me what the magic should do.",
+   "flagged": [],
+   "wrongLanguage": false,
+   "needlessQuestion": false
+  }
+ ]
+}

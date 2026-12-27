@@ -2,6 +2,7 @@ import Fuse from '../services/fuse.mjs'
 import sources from '../data/sources.json' with {type:'json'}
 import schools from '../data/schools.json'
 import classes from '../data/classes.json'
+import { areaShapes, averageDamage, damageTypesOf, effectNames, effects, feet, improves, shapes, targetNames, targets } from './metadata.mjs'
 import type { Spell, Pref, Filters } from '../types'
 
 export const sourceName = (s: string) => (sources as Record<string, string>)[s] || s
@@ -67,7 +68,10 @@ export const options: Record<string, string[]> = {
   Material: req,
   'Material cost': ['Free', 'Costly'],
   'Consumed material': yes,
-  Range: ['Self', 'Touch', 'Distance', 'Unlimited', 'Special'],
+  'Highest cost': ['No cost', 'Up to 50 gp', 'Up to 100 gp', 'Up to 300 gp', 'Up to 1,000 gp'],
+  Range: ['Self', 'Touch', 'Distance', '30 feet or more', '60 feet or more', '120 feet or more', '300 feet or more', 'Unlimited', 'Special'],
+  Targets: [...targetNames, 'Not stated'],
+  'Area shape': [...shapes, 'No area'],
   Duration: Object.keys(slots).sort((a, b) => slots[a] - slots[b]),
   'Damage type': [
     'Acid',
@@ -83,8 +87,11 @@ export const options: Record<string, string[]> = {
     'Radiant',
     'Slashing',
     'Thunder',
+    'No damage',
   ],
-  'Saving throw': ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'],
+  'Average damage': ['Under 10', '10 to 24', '25 to 49', '50 or more'],
+  Effect: effectNames,
+  'Saving throw': ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA', 'No saving throw'],
   'Attack type': ['Melee', 'Ranged', 'Saving throw', 'Other'],
   Healing: yes,
   Conditions: [
@@ -106,6 +113,7 @@ export const options: Record<string, string[]> = {
   ],
   Sourcebook: Object.values(sources),
   Edition: ['2014', '2024', 'Other'],
+  'Stronger with level': yes,
   'DM modified': ['Modified', 'Unmodified'],
   Saved: ['Saved', 'Unsaved'],
   'Azeroth class': [
@@ -121,6 +129,21 @@ export const options: Record<string, string[]> = {
   ],
   Prepared: yes,
 }
+/** How the advanced filters are arranged. Class, School and Level also have their own menus. */
+export const filterGroups: [string, string[]][] = [
+  ['Basics', ['Class', 'School', 'Level']],
+  ['Casting', ['Casting time', 'Concentration', 'Ritual', 'Duration']],
+  ['Effects', ['Effect', 'Healing', 'Conditions', 'Attack type']],
+  ['Damage', ['Damage type', 'Average damage']],
+  ['Saving throws', ['Saving throw']],
+  ['Components', ['Verbal', 'Somatic', 'Material', 'Material cost', 'Highest cost', 'Consumed material']],
+  ['Targeting', ['Targets', 'Range', 'Area shape']],
+  ['Source and more', ['Sourcebook', 'Edition', 'Stronger with level', 'DM modified', 'Saved', 'Prepared', 'Azeroth class']],
+]
+/** Excluded values are kept beside the included ones, under the same name with this prefix. */
+export const NOT = 'not.'
+const costs: [string, number][] = [['No cost', 0], ['Up to 50 gp', 50], ['Up to 100 gp', 100], ['Up to 300 gp', 300], ['Up to 1,000 gp', 1000]]
+const damageBand = (n?: number) => (n === undefined ? [] : [n < 10 ? 'Under 10' : n < 25 ? '10 to 24' : n < 50 ? '25 to 49' : '50 or more'])
 export function configure(rows: Spell[]) {
   for (const x of rows) {
     for (const c of x.classes)
@@ -131,6 +154,9 @@ export function configure(rows: Spell[]) {
 }
 export function fields(s: Spell) {
   const c = s.components
+  const distance = feet(s)
+  const area = areaShapes(s)
+  const aimed = targets(s)
   return {
     Class: s.classes,
     School: [s.school],
@@ -143,10 +169,18 @@ export function fields(s: Spell) {
     Material: [req[+!c.material]],
     'Material cost': [c.cost ? 'Costly' : 'Free'],
     'Consumed material': c.optionalConsumption ? yes : [yn(c.consumed)],
-    Range: [['Self', 'Touch', 'Unlimited', 'Special'].includes(s.range) ? s.range : 'Distance'],
+    'Highest cost': costs.filter(([, most]) => (c.cost || 0) <= most).map(([name]) => name),
+    Range: [
+      ['Self', 'Touch', 'Unlimited', 'Special'].includes(s.range) ? s.range : 'Distance',
+      ...[30, 60, 120, 300].filter((n) => (distance ?? (s.range === 'Unlimited' || s.range === 'Sight' ? Infinity : 0)) >= n).map((n) => n + ' feet or more'),
+    ],
+    Targets: aimed.length ? aimed : ['Not stated'],
+    'Area shape': area.length ? area : ['No area'],
     Duration: [duration(s)],
-    'Damage type': list(s.damage?.type),
-    'Saving throw': list(s.savingThrow).map((v) => v.slice(0, 3).toUpperCase()),
+    'Damage type': s.damage ? damageTypesOf(s) : ['No damage'],
+    'Average damage': damageBand(averageDamage(s)),
+    Effect: effects(s),
+    'Saving throw': s.savingThrow?.length ? list(s.savingThrow).map((v) => v.slice(0, 3).toUpperCase()) : ['No saving throw'],
     'Attack type': [
       ...(s.attack || []),
       ...(s.savingThrow?.length ? ['Saving throw'] : s.attack?.length ? [] : ['Other']),
@@ -155,6 +189,7 @@ export function fields(s: Spell) {
     Conditions: [...(s.conditions || []), ...(s.removes || [])],
     Sourcebook: [s.source, ...Object.keys(s.alsoIn || {})].map(sourceName),
     Edition: [s.edition],
+    'Stronger with level': [yn(improves(s))],
     'DM modified': [s.modified ? 'Modified' : 'Unmodified'],
     'Azeroth class': s.settingClasses || [],
   } as Filters
@@ -212,14 +247,16 @@ export function buildIndex(spells: Spell[]) {
                   : 10
       if (rank >= 10) continue
       if (
-        !categories.every(([key, opts]) => {
+        !categories.every(([name, opts]) => {
+          const not = name.startsWith(NOT)
+          const key = not ? name.slice(NOT.length) : name
           const match =
             key === 'Saved'
               ? [saved.has(s.id) ? 'Saved' : 'Unsaved']
               : key === 'Prepared'
                 ? [yn(prepared?.has(s.id))]
                 : values[key]
-          return !opts.length || opts.some((v) => match?.includes(v))
+          return !opts.length || opts.some((v) => match?.includes(v)) !== not
         })
       )
         continue
@@ -269,8 +306,10 @@ export const empty: Pref = { q: '', desc: false, filters: {}, sort: 'name', reve
 export function readPref(params: URLSearchParams): Pref {
   const filters: Filters = {}
   for (const [k, vs] of Object.entries(options)) {
-    const selected = vs.filter((v) => params.getAll(k).includes(v))
-    if (selected.length) filters[k] = selected
+    for (const name of [k, NOT + k]) {
+      const selected = vs.filter((v) => params.getAll(name).includes(v))
+      if (selected.length) filters[name] = selected
+    }
   }
   const sort = params.get('sort') || 'name'
   return {

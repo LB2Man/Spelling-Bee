@@ -21,6 +21,8 @@ const rules = {
   noCost: (s) => !s.components.cost,
   noSave: (s) => !s.savingThrow?.length,
   notTime: (s, v) => s.castingTime !== v,
+  reaction: (s) => s.castingTime === 'Reaction',
+  bonus: (s) => s.castingTime === 'Bonus Action',
   notSchools: (s, v) => !v.includes(s.school),
   notIds: (s, v) => !v.includes(s.id),
 }
@@ -54,6 +56,9 @@ export function score(test, spells, { picks, pool, asked = false }) {
   if (test.kind === 'rec') {
     out.top1 = test.good.includes(picks[0])
     out.top3 = picks.slice(0, 3).some((id) => test.good.includes(id))
+    // Relevance of everything after the explained picks.
+    const rest = picks.slice(3)
+    out.rest = rest.length ? rest.filter((id) => test.good.includes(id)).length / rest.length : null
     out.recall = test.good.filter((id) => pool.includes(id)).length / test.good.length
   }
   if (test.kind === 'list') out.complete = test.good.every((id) => picks.includes(id))
@@ -63,6 +68,7 @@ export function score(test, spells, { picks, pool, asked = false }) {
 }
 
 const share = (rows, test) => (rows.length ? Math.round((rows.filter(test).length / rows.length) * 1000) / 10 : null)
+const average = (values) => (values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 1000) / 10 : null)
 export function summarize(rows) {
   const rec = rows.filter((r) => r.kind === 'rec')
   const shown = rows.filter((r) => r.picks.length && r.kind !== 'none' && r.kind !== 'ask')
@@ -70,6 +76,8 @@ export function summarize(rows) {
     cases: rows.length,
     top1: share(rec, (r) => r.top1),
     top3: share(rec, (r) => r.top3),
+    furtherMatches: average(rec.filter((r) => r.rest !== null).map((r) => r.rest)),
+    shown: rec.length ? Math.round((rec.reduce((n, r) => n + r.picks.length, 0) / rec.length) * 10) / 10 : null,
     noAnswer: share(rec, (r) => r.empty),
     retrievalRecall: rec.length ? Math.round((rec.reduce((n, r) => n + r.recall, 0) / rec.length) * 1000) / 10 : null,
     rulesKept: share(shown, (r) => !r.broke.length),

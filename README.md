@@ -6,30 +6,22 @@ Spelling Bee helps D&D players find spells during a session, build personal spel
 
 ## What’s new
 
-Released in December 2026.
+Version 3.0 is in progress. The [progress document](docs/progress.md) lists what is done, what is left and the measurements.
 
-**In the library**
-
-- Beeatrice’s answers open in the main spell table instead of a small popup, with fitting filters already set.
-- She can suggest up to 16 spells per question instead of 3, and the first ones come with a reason.
-- The chat is larger and closes when you click outside it. It works better on phones, and the first result is no longer highlighted.
-- Reaction and other casting triggers appear before the description.
-
-**In the answers**
-
-- Beeatrice understands class, subclass, level, multiclassing, Pact Magic and Mystic Arcanum, in English and Hebrew. She answers in the language of the question.
-- Code enforces the limits you state and checks each reason against the spell’s entry.
-- Each question needs one Gemini request. A second free model and on-device search step in when the first fails, and a notice explains why.
-- Questions about one named spell, and lists such as a sourcebook’s Warlock spells, are answered without AI.
-
-**For maintainers**
-
-- A 175-question benchmark, automated checks on GitHub, pinned dependencies and a [rollback plan](docs/rollback.md).
+- **Conversations.** Beeatrice remembers your character, limits and topic. You can start, rename and delete conversations, stop a search, and remove anything she remembers.
+- **Characters and documents.** Create a character by hand or from a PDF, Word, Markdown or text file. She can suggest spells that fit a backstory.
+- **Better local search.** It ranks spells by everyday words in English and Hebrew.
+- **Advanced filters.** Filter by effect, target, area, average damage and more. Leave values out as well as in.
+- **Comparison.** Put up to four spells side by side.
+- **Offline.** Install the site and keep browsing without a connection.
 
 ## Find a spell
 
 - Search by name or combine class, school and level filters. Open a result to read the rules and check components, concentration and ritual casting.
 - Click the star to save a spell. In **My Spellbooks**, organize characters and mark prepared spells.
+- **Advanced Filters** groups the rest. Tap a value once to include it, again to leave it out. Targets are read from each spell’s text, so check the entry.
+- Open a spell and choose **Compare** to add it to the comparison, up to four.
+- After a first visit, the library, your books and local search also work offline. The campaign’s rules are then the last ones your browser saw.
 - Copy a spell link or use the chain icon to share a filtered list. Links share the view. Your books stay on your device.
 - Export your books before switching devices, browsers or domains, or clearing site data. Import the backup to restore them.
 
@@ -42,12 +34,21 @@ Describe the situation in your own words. Include your class, level and any rest
 Beeatrice can suggest **Alarm** and explain why it fits. Her answer opens in the spell table, best matches first, so you can open each full entry there. She sets the library filters that fit your question. When filters can’t express the answer, a **Beeatrice’s picks** tag marks her own list. Remove the tag to see everything that matches the filters. **Close results** brings back your earlier view.
 
 - **Refine search** reopens the chat with your question, ready to edit.
-- Earlier searches stay in the chat. Each one can be opened in the table again.
+- Ask a follow-up, such as “without concentration” or “forget the ice theme”. The labels under **Remembering** show what still applies. Remove any that don’t.
+- Earlier answers stay in the conversation. Each one can be opened in the table again.
 - The chain icon copies a link to the results. It includes her list of up to 60 spells, but not your question.
 
 The line above the results shows the limits Beeatrice used. Check special class features with your DM. Suggestions can miss exceptions. See [how it works](#how-beeatrice-works) and its [known limits](#known-limits).
 
-**Privacy and fallback.** AI search is on by default. A search sends the question, your form settings and the spells your character can use, with their rules text or summary, to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching with the same character limits, and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. The last eight searches are saved in this browser. Use **Clear history** to remove them.
+### Characters and documents
+
+Choose **New character** in the chat, or attach a file with the paper clip and select **Make a character**. Check the result before saving, because reading a sheet can go wrong. A character sets the class and level for your questions, and can link to one of your spellbooks. Choose **No character** for general questions.
+
+Files are read on your device: PDF with text or form fields, Word, Markdown and plain text, up to 15 MB and 150 PDF pages. A long pasted text becomes an attachment. Scanned PDFs have no text to read, so paste it instead.
+
+Documents and backstories stay on your device unless you tick **Send short matching passages** in that conversation. Then up to 1,800 characters that match your question go to Gemini, and the answer lists the pages used. Beeatrice asks again when you add a document, choose another character or start a conversation. With the box empty, a question about your story alone is answered on your device and nothing is sent. Your class, level and limits are part of every AI question, also when they come from a saved character. A **Story idea** describes appearance only. It doesn’t change what the spell does.
+
+**Privacy and fallback.** AI search is on by default. A search sends the question, a short summary of the conversation (character, limits and topic), your form settings and the spells your character can use, with their rules text or summary, to Google Gemini through a Netlify Function. Google may use free-tier inputs to improve its products. Leave private information out of the question. Choose **Switch to local only** before searching to keep the request on your device. The browser remembers this choice. Local search uses simpler matching with the same character limits, and also runs if Gemini is unavailable. When that happens, Beeatrice says so and gives the reason, such as a used-up daily allowance or a timeout. Conversations, characters and documents are saved in this browser only. Clearing site data removes them.
 
 ## Run locally
 
@@ -63,9 +64,24 @@ Open the address printed in the terminal. Reload after a rebuild. Run `npm run b
 
 ## How Beeatrice works
 
+```mermaid
+flowchart LR
+  Q[Question] --> R[Read character and limits]
+  M[Conversation memory] --> R
+  C[Character profile] --> R
+  R --> F[Keep allowed spells]
+  F --> S[Rank on the device]
+  D[Documents] -- matching passages --> S
+  S -- best 200 --> G[Gemini]
+  D -- only with consent --> G
+  G --> V[Check picks and reasons]
+  V --> T[Spell table]
+  S -- AI off or failed --> T
+```
+
 1. **Read the question.** Code finds your class, subclass, level and multiclass split, the limits you stated and the language to answer in. It handles Pact Magic and Mystic Arcanum, in English and Hebrew. (`src/utils/request.mjs`)
-2. **Filter the spells.** Code keeps only spells from the active campaign catalog, DM changes included, that your character can use and that pass every limit. (`src/utils/finder.mjs`)
-3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and the rest with one line each. Gemini picks up to four, quotes the entry behind each reason, and may name up to 12 further matches, which appear without a reason. (`netlify/functions/beeatrice.mjs`)
+2. **Filter the spells.** Code keeps only spells from the active campaign catalog, DM changes included, that your character can use and that pass every limit. It then ranks them with BM25 word search and curated everyday words. (`src/utils/finder.mjs`, `src/utils/search.mjs`)
+3. **Ask Gemini once.** The best 40 on-device matches go with their rules text and up to 160 more with one line each. Gemini picks up to four, quotes the entry behind each reason, and may name up to 12 further matches, which appear without a reason. (`netlify/functions/beeatrice.mjs`)
 4. **Check the answer.** Picks must come from the filtered list. Numbers, damage types, conditions and effects that the spell’s entry doesn’t support are rejected, and the catalog’s words are shown instead. A limit suggested by Gemini counts only if it quotes your question. (`src/utils/claims.mjs`)
 
 5. **Show the table.** The app sets the matching library filters and adds the **Beeatrice’s picks** tag when they don’t give exactly the same spells. (`src/pages/App.tsx`)
@@ -83,11 +99,12 @@ A rejected API key goes straight to the local fallback, because both models use 
 ### Known limits
 
 - The explanation check knows common wording. It can miss an unusually phrased false claim, and it sometimes replaces a correct sentence.
-- Local matching is much weaker at vague questions. It puts an acceptable spell in the top three for 51% of the full question set.
+- Local matching is weaker at vague questions and combinations. It puts an acceptable spell in the top three for 81% of the original question set and 85% of a newer one, both written by the maintainers.
 - Further matches after the explained picks have no reason. Code checks that your character can use them and that they pass your limits, but not how well they fit.
-- Some off-topic questions still get spells, such as a question about tomorrow’s weather.
+- Code recognizes common off-topic questions before asking the AI. An unusual one can still get spells.
 - A few answers take 7 to 11 seconds when Gemini stalls.
-- Each question stands alone. Beeatrice doesn’t remember earlier ones.
+- Memory follows common ways of changing your mind. Check the labels under **Remembering** when an answer looks off.
+- Reading a character sheet is a first draft. The tests cover 11 file layouts in English and Hebrew, all made for this project. Other layouts can come out incomplete, and scans can’t be read.
 - Unusual ways of writing a class or level can be missed. Check the limits shown above the results.
 
 ### Staying free
@@ -96,16 +113,17 @@ Google offers both models free of charge. Use a key from a Google project withou
 
 ## Measure Beeatrice
 
-`tests/eval/cases.mjs` holds 175 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow.
+`tests/eval/cases.mjs` holds 175 questions in English and Hebrew, each with acceptable spells and rules that every answer must follow. `tests/eval/heldout.mjs` holds 119 more, written before the search was changed. Two missed limits found there have since been fixed, so it is no longer fully unseen. `tests/eval/offtopic.mjs` holds 88 off-topic questions and creative look-alikes.
 
 ```sh
 npm run eval                        # on-device search only, free and repeatable
+npm run eval -- --set=heldout       # the held-out questions
 npm run eval:live -- --limit=20     # real Gemini calls, uses the free daily quota
 ```
 
 The live run needs `GEMINI_API_KEY` in your environment. To use a deployed preview’s own key instead, add `--site=` and the preview address. The preview must be reachable without a login. A live run counts Gemini requests and tokens and stops at the first quota error, even one the backup model covered. The acceptable lists are broad but not exhaustive, so treat the scores as a comparison between versions, not as absolute accuracy.
 
-Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. A few small wording and off-topic fixes came after these runs, and so did the table view with its further matches. The benchmark hasn’t been run live since.
+Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fresh`) had not been asked live or used for tuning before. The next table compares the version after that.
 
 | | Before the character rules and checks | With the rules and checks |
 |---|---|---|
@@ -115,7 +133,23 @@ Live comparison on 24 December 2026, 84 questions per version. 24 of them (`--fr
 | Input tokens | 2.28 million | 0.99 million |
 | Gemini requests | 92 | 90 |
 
-The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters. Reports are in `tests/eval/results`.
+The accuracy differences are one to three questions, too few to prove a gain. The difference in kept limits is large, mostly for multiclass characters.
+
+Live comparison on 27 December 2026, on the 60 `--mixed` questions both versions were asked:
+
+| | Before 3.0 | 3.0 |
+|---|---|---|
+| Every limit kept | 100% | 100% |
+| Acceptable spell first | 88% | 91% |
+| Acceptable spell in the top three | 98% | 97% |
+| Input tokens | 695,000 | 468,000 |
+| Median request size | 49 KB | 30 KB |
+| Time per question, median | 2.0 s | 2.2 s |
+| Time per question, 95th percentile | 7.2 s | 9.5 s |
+
+The accuracy differences are one or two questions. The slow answers come from the first model stalling for six seconds, which happened seven times in the new run. On 20 held-out questions 3.0 kept every limit, with an acceptable spell first for 89% and in the top three for 95%. Reports are in `tests/eval/results`.
+
+These runs call the function’s code directly with the real Gemini service. They don’t cover Netlify’s hosting of it.
 
 ## Test changes
 
@@ -135,7 +169,7 @@ Set `GEMINI_API_KEY` as a secret in Netlify with Functions access. Never commit 
 
 ## DM panel
 
-Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The DM signs in to publish shared edits through Firebase. Players receive changes on refresh. On the standalone HTML version, edits stay in the browser.
+Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The DM signs in to publish shared edits through Firebase. Players receive changes on refresh, and when they return to a tab after five minutes or more. On the standalone HTML version, edits stay in the browser.
 
 **Treat every posted field as public**, including DM notes and hidden records. Hiding removes a spell from normal lists. Restoring removes the published override. Sign in again after reloading or when the session expires. Changes use revision checks to avoid overwriting another save. Update the description, short summary and filter metadata together so Beeatrice and the library reflect the same rules.
 

@@ -84,3 +84,6 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
+pdfjs-dist (PDF reading, loaded only when a PDF is opened)
+Copyright Mozilla Foundation. Licensed under the Apache License, Version 2.0.
+https://www.apache.org/licenses/LICENSE-2.0

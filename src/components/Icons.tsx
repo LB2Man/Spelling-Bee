@@ -17,7 +17,7 @@ const designs: Record<string, string> = {
 export function School({ name, size = 21 }: { name: string; size?: number }) {
   return (
     <svg
-      className="schoolIcon"
+      className={'schoolIcon school' + name}
       viewBox="0 0 24 24"
       width={size}
       height={size}

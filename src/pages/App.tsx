@@ -19,6 +19,7 @@ import {
 import { Dialog, Empty, Guide } from '../components/Common'
 import { Filters } from '../components/Filters'
 import { SpellRows } from '../components/SpellRows'
+import { CompareTray, MAX_COMPARE } from '../components/Compare'
 import { Artwork } from '../components/Icons'
 import {
   buildIndex,
@@ -70,17 +71,50 @@ function initBooks() {
   }
 }
 import { DM } from '../components/DM'
-import { combine, type Changes } from '../services/campaign'
+import { combine, local as offlineCampaign, readChanges, saveChanges, type Changes } from '../services/campaign'
 export function App({
   base,
   initialChanges,
-  failed,
+  failed: startedWithout,
+  savedAt: startedWithSaved,
 }: {
   base: Catalog
   initialChanges: Changes
   failed: boolean
+  /** When the campaign rules on screen were saved, if they couldn’t be loaded now. */
+  savedAt: number
 }) {
   const [changes, updateCampaign] = useState(initialChanges)
+  const [failed, setFailed] = useState(startedWithout)
+  const [savedAt, setSavedAt] = useState(startedWithSaved)
+  // A tab can stay open for a whole session. Coming back to it, or back online, picks up what the DM published.
+  const checked = useRef(Date.now())
+  useEffect(() => {
+    if (offlineCampaign) return
+    const missing = failed || !!savedAt
+    const refresh = () => {
+      // Never under an open spell, book or DM form.
+      if (document.hidden || document.querySelector('dialog[open]:not(.beeChat)') || Date.now() - checked.current < (missing ? 5000 : 300000)) return
+      checked.current = Date.now()
+      readChanges().then(
+        (fresh) => {
+          saveChanges(fresh)
+          updateCampaign(fresh)
+          setFailed(false)
+          setSavedAt(0)
+        },
+        () => {},
+      )
+    }
+    addEventListener('online', refresh)
+    addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      removeEventListener('online', refresh)
+      removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [failed, savedAt])
   const catalog = useMemo(() => combine(base, changes), [base, changes])
   const { spells, disabled } = catalog
   const search = useMemo(() => {
@@ -117,6 +151,7 @@ export function App({
     return p
   })
   const [answer, setAnswer] = useState(() => initAnswer(spells))
+  const [compared, setCompared] = useState<string[]>([])
   const askBee = useRef<(question?: string) => void>(() => {})
   const [bookPref, changeBookPref] = useState<Pref>(empty)
   const [view, display] = useState<Mode>(() =>
@@ -295,6 +330,10 @@ export function App({
       Object.fromEntries(
         answer.turn.ids.slice(0, answer.turn.reasons?.length || 0).map((id, i) => [id, answer.turn.reasons![i]]),
       ),
+    [answer],
+  ) || undefined
+  const looks = useMemo(
+    () => answer && Object.fromEntries(answer.turn.ids.flatMap((id, i) => (answer.turn.links?.[i] ? [[id, answer.turn.links[i]!]] : []))),
     [answer],
   ) || undefined
   const inactive =
@@ -579,6 +618,11 @@ export function App({
           retry.
         </p>
       )}
+      {!!savedAt && (
+        <p role="status" className="offlineWarning">
+          Can’t reach the campaign. Showing the rules saved on {new Date(savedAt).toLocaleDateString()}. Reload to retry.
+        </p>
+      )}
       <header>
         <div className="wrap topbar">
           <a
@@ -789,6 +833,12 @@ export function App({
                       share,
                       prepared,
                       why: shelf ? undefined : why,
+                      looks: shelf ? undefined : looks,
+                      compared,
+                      compare: (s: Spell) => {
+                        if (!compared.includes(s.id) && compared.length >= MAX_COMPARE) return tell('You can compare up to ' + MAX_COMPARE + ' spells.')
+                        setCompared(toggle(compared, s.id))
+                      },
                     }}
                     prepare={(id) => {
                       if (book)
@@ -814,14 +864,34 @@ export function App({
           base={base}
           changes={changes}
           update={updateCampaign}
-          failed={failed}
+          failed={failed || !!savedAt}
         />
         <span>Spelling Bee · 5e</span>
         <a href="./credits.txt" target="_blank" rel="noreferrer">
           Sources &amp; credits
         </a>
       </footer>
-      <Beeatrice spells={spells} book={book} show={showAnswer} failed={!!failed} control={askBee} />
+      <CompareTray
+        spells={compared.flatMap((id) => spells.find((s) => s.id === id) || [])}
+        remove={(id) => setCompared(compared.filter((x) => x !== id))}
+        clear={() => setCompared([])}
+        ask={(question) => askBee.current(question)}
+      />
+      <Beeatrice
+        spells={spells}
+        books={books}
+        book={book}
+        show={showAnswer}
+        failed={!!failed}
+        control={askBee}
+        addBook={(name, ids) => {
+          const names = new Set(books.map((b) => b.name.toLowerCase()))
+          let title = name.slice(0, 60)
+          for (let n = 2; names.has(title.toLowerCase()); n++) title = name.slice(0, 54) + ' (' + n + ')'
+          const b: Book = { id: crypto.randomUUID(), name: title, spells: ids, prepared: [] }
+          return commit([...books, b]) ? b.id : undefined
+        }}
+      />
       {modal && dialog(modal)}
       {message && (
         <div className="toast" role="status">

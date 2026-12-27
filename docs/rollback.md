@@ -9,7 +9,7 @@ Roll back if the site doesn’t load, spellbooks or the DM panel break, or Beeat
 3. Select **Publish deploy**. This restores the site and its function together.
 4. Lock the restored deploy, so that a later push doesn’t replace it.
 
-Spellbooks stay in each player’s browser and DM changes stay in Firebase, so neither is affected. Reload the page and ask Beeatrice one question to confirm.
+Spellbooks stay in each player’s browser and DM changes stay in Firebase, so neither is affected. Conversations, characters and documents stay in the browser too, and the earlier version ignores them. The offline worker always asks the network for the page first, so players get the restored version on their next visit. Reload the page and ask Beeatrice one question to confirm.
 
 ## 2. Undo the code
 

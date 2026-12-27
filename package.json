@@ -8,22 +8,23 @@
     "build": "node scripts/build-data.mjs && tsc --noEmit && vite build --configLoader native",
     "test": "node scripts/build-data.mjs && node --test tests/*.test.mjs",
     "preview": "vite preview --configLoader native",
-    "test:browser": "node tests/browser.cjs && node tests/beeatrice-browser.cjs",
+    "test:browser": "node tests/browser.cjs && node tests/beeatrice-browser.cjs && node tests/profile-browser.cjs && node tests/privacy-browser.cjs && node tests/phones-browser.cjs && node tests/offline-browser.cjs",
     "eval": "node scripts/build-data.mjs && node tests/eval/run.mjs",
     "eval:live": "node scripts/build-data.mjs && node tests/eval/run.mjs --live",
     "offline": "npm run build && node scripts/offline.mjs"
   },
   "dependencies": {
+    "lucide-react": "0.468.0",
+    "pdfjs-dist": "6.5.438",
     "react": "19.2.7",
-    "react-dom": "19.2.7",
-    "lucide-react": "0.468.0"
+    "react-dom": "19.2.7"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
-    "vite": "7.3.8",
+    "postcss": "8.5.35",
     "tailwindcss": "3.4.19",
-    "postcss": "8.5.35"
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
   }
 }

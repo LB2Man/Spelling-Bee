@@ -56,6 +56,24 @@ export async function readChanges(): Promise<Changes> {
   } while (page)
   return out
 }
+const savedKey = 'bee:campaign-last-v1'
+/** Keep the published rules for a visit without a connection. They are public, like the library itself. */
+export function saveChanges(changes: Changes) {
+  if (local) return
+  try {
+    localStorage.setItem(savedKey, JSON.stringify({ at: Date.now(), changes: [...changes] }))
+  } catch {
+    /* The library still works online. */
+  }
+}
+export function readSaved(): { at: number; changes: Changes } | undefined {
+  try {
+    const { at, changes } = JSON.parse(localStorage.getItem(savedKey) || '')
+    return at > 0 && Array.isArray(changes) ? { at, changes: new Map(changes) } : undefined
+  } catch {
+    return undefined
+  }
+}
 export function combine(base: Catalog, edits: Changes): Catalog {
   const rows = new Map(base.spells.map((s) => [s.id, s]))
   const disabled = [...base.disabled]
