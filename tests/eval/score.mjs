@@ -21,6 +21,8 @@ const rules = {
   noCost: (s) => !s.components.cost,
   noSave: (s) => !s.savingThrow?.length,
   notTime: (s, v) => s.castingTime !== v,
+  reaction: (s) => s.castingTime === 'Reaction',
+  bonus: (s) => s.castingTime === 'Bonus Action',
   notSchools: (s, v) => !v.includes(s.school),
   notIds: (s, v) => !v.includes(s.id),
 }
