@@ -28,8 +28,11 @@ export type Turn = {
   table?: Filters
   /** A search from before conversations existed. It gives later questions no context. */
   alone?: boolean
+  /** The campaign it was asked in. Answers can quote its private spells, so they show only there. */
+  campaign?: string
 }
 type Conversation = {
+  campaign?: string
   id: string
   title: string
   updated: number
@@ -61,28 +64,31 @@ const pref = (name: string, value?: string) => {
   return value || ''
 }
 /** The latest answers, readable at once after a reload. Full conversations are in the browser's database. */
-export function history(): Turn[] {
+export function history(campaign = ''): Turn[] {
+  return mirrored().filter((t) => (t.campaign || '') === campaign)
+}
+function mirrored(): Turn[] {
   try {
     const rows = JSON.parse(localStorage.getItem(key) || '[]')
     return Array.isArray(rows)
       ? rows
           .filter((t) => t && typeof t.question === 'string' && typeof t.note === 'string' && Array.isArray(t.ids))
-          .slice(0, 8)
       : []
   } catch {
     return []
   }
 }
-function mirror(turns: Turn[]) {
+function mirror(own: Turn[], campaign: string) {
   try {
-    if (turns.length) localStorage.setItem(key, JSON.stringify(turns.slice(0, 8)))
+    const turns = [...own.slice(0, 8), ...mirrored().filter((t) => (t.campaign || '') !== campaign)].slice(0, 24)
+    if (turns.length) localStorage.setItem(key, JSON.stringify(turns))
     else localStorage.removeItem(key)
   } catch {
     /* Answers still show without it. */
   }
 }
 const spellCount = (n: number) => n + (n === 1 ? ' spell' : ' spells')
-const fresh = (character = ''): Conversation => ({ id: crypto.randomUUID(), title: '', updated: Date.now(), turns: [], forgotten: [], character, docs: [], share: false })
+const fresh = (character = '', campaign = ''): Conversation => ({ ...(campaign && { campaign }), id: crypto.randomUUID(), title: '', updated: Date.now(), turns: [], forgotten: [], character, docs: [], share: false })
 /** What the last answer suggested, together with the answers it already added to with "What else?". */
 function recentPicks(turns: Turn[]) {
   const ids: string[] = []
@@ -95,7 +101,7 @@ function recentPicks(turns: Turn[]) {
 const followUps = ['Without concentration', 'Something lower level', 'What else would work?']
 const followUpsHe = ['בלי ריכוז', 'משהו ברמה נמוכה יותר', 'מה עוד יכול לעבוד?']
 
-export function Beeatrice({ spells, books, book, show, failed, control, addBook }: {
+export function Beeatrice({ spells, books, book, show, failed, control, addBook, campaign }: {
   spells: Spell[]
   books: Book[]
   book?: Book
@@ -106,6 +112,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
   control: RefObject<(question?: string) => void>
   /** Saves spells found in a character sheet as a spellbook. Returns its ID, or nothing if it wasn't saved. */
   addBook: (name: string, ids: string[]) => string | undefined
+  /** The campaign being played, or nothing for the standard library. */
+  campaign: string
 }) {
   const panel = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -113,7 +121,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
   const pressedOutside = useRef(false)
   const work = useRef<AbortController | null>(null)
   const [talks, setTalks] = useState<Conversation[]>([])
-  const [current, setCurrent] = useState<Conversation>(() => fresh())
+  const [current, setCurrent] = useState<Conversation>(() => fresh('', campaign))
   const [characters, setCharacters] = useState<Character[]>([])
   const [docs, setDocs] = useState<Doc[]>([])
   const [ready, loaded] = useState(false)
@@ -133,10 +141,11 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
 
   useEffect(() => {
     void Promise.all([all<Conversation>('conversations'), all<Character>('characters'), all<Doc>('documents')]).then(([rows, people, files]) => {
-      rows.sort((a, b) => b.updated - a.updated)
-      const old = history()
+      const first = !rows.length
+      rows = rows.filter((r) => (r.campaign || '') === campaign).sort((a, b) => b.updated - a.updated)
+      const old = campaign ? [] : history()
       // Searches saved before conversations existed are kept, but were never one conversation.
-      if (!rows.length && old.length) {
+      if (first && old.length) {
         rows = [{ ...fresh(), title: 'Earlier searches', turns: old.map((t) => ({ ...t, alone: true })) }]
         void store('conversations', rows[0])
       }
@@ -144,7 +153,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
       setCharacters(people.map((c) => normalize(c)))
       setDocs(files)
       const last = pref('conversation')
-      setCurrent(rows.find((r) => r.id === last) || rows[0] || fresh())
+      setCurrent(rows.find((r) => r.id === last) || rows[0] || fresh('', campaign))
       loaded(true)
     })
   }, [])
@@ -182,9 +191,9 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
     for (const id of talk.docs) void remove('documents', id)
     setDocs((d) => d.filter((x) => !talk.docs.includes(x.id)))
   }
-  const unmirror = (gone: Turn[]) => mirror(history().filter((t) => !gone.some((g) => g.question === t.question && g.ids.join() === t.ids.join())))
+  const unmirror = (gone: Turn[]) => mirror(history(campaign).filter((t) => !gone.some((g) => g.question === t.question && g.ids.join() === t.ids.join())), campaign)
   function start() {
-    const next = fresh(current.character)
+    const next = fresh(current.character, campaign)
     setCurrent(next)
     pref('conversation', next.id)
     edit('')
@@ -197,7 +206,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
     unmirror(current.turns)
     const rest = talks.filter((t) => t.id !== current.id)
     setTalks(rest)
-    setCurrent(rest[0] || fresh(current.character))
+    setCurrent(rest[0] || fresh(current.character, campaign))
     pref('conversation', rest[0]?.id || '')
   }
   function present(turn: Turn, id?: string) {
@@ -233,6 +242,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
       if (controller.signal.aborted) return
       const via = { ai: 'Gemini', catalog: 'Catalog', local: result.kept ? 'Private match, nothing was sent' : result.failure ? 'Local matches' : 'Local' }[result.via]
       const turn: Turn = {
+        ...(campaign && { campaign }),
         question,
         ids: result.ids,
         note: [via, ...result.filters].filter(Boolean).join(' · '),
@@ -245,7 +255,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, addBook 
         failure: result.failure,
         table: result.table,
       }
-      mirror([turn, ...history()])
+      mirror([turn, ...history(campaign)], campaign)
       put({
         ...current,
         title: current.title || question.slice(0, 60),

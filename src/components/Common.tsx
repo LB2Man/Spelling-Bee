@@ -94,6 +94,11 @@ export function Guide({ close }: { close: () => void }) {
           After one visit the library, your books and Beeatrice’s local search work offline. Your browser may also offer
           to install Spelling Bee as an app.
         </p>
+        <h3>Campaigns</h3>
+        <p>
+          A DM can invite you to a campaign with its own versions of spells. Open Campaigns at the top to join, switch or go
+          back to the standard library. Only this needs an account.
+        </p>
         <h3>Your spellbooks</h3>
         <p>
           Books stay in this browser on this device. Export a backup before clearing site data or moving

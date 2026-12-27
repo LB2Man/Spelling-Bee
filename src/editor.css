@@ -181,3 +181,125 @@ footer.wrap {
     padding-inline: 10px;
   }
 }
+/* Campaigns */
+.campaigns h3 {
+  color: #ffda75;
+  font-size: 16px;
+  margin: 18px 0 8px;
+}
+.campaigns .hint {
+  color: #bdb9b0;
+  font-size: 14px;
+}
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffda75;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 36px;
+}
+.textButton.red {
+  color: #ff9692;
+}
+.textButton:hover {
+  text-decoration: underline;
+}
+.places {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.placeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.place {
+  flex: 1 1 220px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-width: 0;
+  min-height: 56px;
+  padding: 9px 14px;
+  border: 1px solid #494741;
+  border-radius: 12px;
+  background: #171717;
+}
+.place:hover:not(:disabled) {
+  background: #29261e;
+}
+.place[aria-pressed='true'] {
+  border-color: #d8ab35;
+  background: #302918;
+}
+.place > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.place small {
+  display: block;
+  color: #bdb9b0;
+}
+.sure {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.houseRules {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.people {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 0;
+  border-top: 1px solid #383734;
+  overflow-wrap: anywhere;
+}
+.people li > span:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+  line-height: 1.5;
+}
+.people small {
+  color: #bdb9b0;
+}
+.accountBar {
+  border-top: 1px solid #383734;
+  padding-top: 10px;
+}
+.accountBar small {
+  margin-right: auto;
+  color: #bdb9b0;
+  overflow-wrap: anywhere;
+}
+.campaign span {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.campaign + .help {
+  margin-left: 0;
+}
+@media (max-width: 630px) {
+  .topbar:has(.campaign) {
+    grid-template-columns: auto 1fr auto;
+  }
+}

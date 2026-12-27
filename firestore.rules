@@ -1,17 +1,139 @@
 rules_version = '2';
+// Every permission on this site is decided here. Hiding a button on the page is never the protection.
+// tests/rules checks each rule against the Firestore emulator.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    // The site owner.
+    function owner() { return me("g0iIwOtKFRNZAnPcvpqeKMdXr6C3"); }
+    // Only the owner can write /dms, so nobody can approve themselves.
+    function approved() { return owner() || (signedIn() && exists(/databases/$(database)/documents/dms/$(request.auth.uid))); }
+    function text(value, most) { return value is string && value.size() > 0 && value.size() <= most; }
+    function incoming() { return request.resource.data; }
+    function touched() { return incoming().diff(resource.data).affectedKeys(); }
+    function spellId(id) { return id.matches('[a-z0-9-]{1,128}'); }
+    function spellRecord(id) {
+      return spellId(id) && incoming().keys().hasOnly(['data']) && incoming().data is string && incoming().data.size() < 100000;
+    }
+    function historyRecord() {
+      return incoming().keys().hasOnly(['spell', 'name', 'action', 'data', 'by', 'at'])
+        && spellId(incoming().spell) && text(incoming().name, 200)
+        && incoming().action in ['published', 'hidden', 'restored']
+        && incoming().data is string && incoming().data.size() < 100000
+        && incoming().by == request.auth.uid && incoming().at == request.time;
+    }
+
+    /* The standard library. Everything here is public, and only the owner changes it. */
     match /spellChanges/{id} {
-      function owner() {
-        return request.auth != null && request.auth.uid == "g0iIwOtKFRNZAnPcvpqeKMdXr6C3";
-      }
       allow read: if true;
-      allow create, update: if owner()
-        && id.matches('[a-z0-9-]{1,128}')
-        && request.resource.data.keys().hasOnly(['data'])
-        && request.resource.data.data is string
-        && request.resource.data.data.size() < 100000;
+      allow create, update: if owner() && spellRecord(id);
       allow delete: if owner();
+    }
+    match /spellHistory/{id} {
+      allow read, delete: if owner();
+      allow create: if owner() && historyRecord();
+    }
+    match /spellDrafts/{id} {
+      allow read, delete: if owner();
+      allow create, update: if owner() && spellRecord(id);
+    }
+
+    /* Asking to become a DM. The address has to be confirmed, because the owner decides by it. */
+    match /dmRequests/{uid} {
+      allow get: if owner() || me(uid);
+      allow list: if owner();
+      allow create: if me(uid) && request.auth.token.email_verified == true
+        && incoming().keys().hasOnly(['name', 'email', 'campaign', 'reason', 'status', 'at'])
+        && text(incoming().name, 60) && incoming().email == request.auth.token.email
+        && text(incoming().campaign, 60) && text(incoming().reason, 500)
+        && incoming().status == 'pending' && incoming().at == request.time;
+      allow update: if owner() && touched().hasOnly(['status']) && incoming().status in ['approved', 'rejected', 'revoked'];
+      allow delete: if owner() || (me(uid) && resource.data.status in ['pending', 'rejected']);
+    }
+    match /dms/{uid} {
+      allow get: if owner() || me(uid);
+      allow list, delete: if owner();
+      allow create, update: if owner() && incoming().keys().hasOnly(['name', 'email', 'since'])
+        && text(incoming().name, 60) && incoming().since == request.time;
+    }
+
+    /* A player's own list of campaigns. Being on it gives no access. */
+    match /players/{uid} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid) && incoming().keys().hasOnly(['campaigns'])
+        && incoming().campaigns is list && incoming().campaigns.size() <= 20;
+    }
+
+    match /campaigns/{campaign} {
+      function here() { return /databases/$(database)/documents/campaigns/$(campaign); }
+      function info() { return get(here()).data; }
+      // A DM who loses approval loses this too.
+      function runsIt() { return approved() && info().dm == request.auth.uid; }
+      function manages() { return owner() || runsIt(); }
+      function plays() { return signedIn() && exists(/databases/$(database)/documents/campaigns/$(campaign)/members/$(request.auth.uid)) && info().closed == false; }
+
+      allow get: if signedIn() && (manages() || plays());
+      allow list: if owner() || (signedIn() && resource.data.dm == request.auth.uid);
+      allow create: if approved() && campaign.matches(request.auth.uid + '_[a-z0-9]{12}')
+        && incoming().keys().hasOnly(['name', 'dm', 'dmName', 'closed', 'created'])
+        && text(incoming().name, 60) && text(incoming().dmName, 60)
+        && incoming().dm == request.auth.uid && incoming().closed == false && incoming().created == request.time;
+      allow update: if text(incoming().name, 60) && text(incoming().dmName, 60) && incoming().closed is bool
+        && incoming().get('rules', '') is string && incoming().get('rules', '').size() <= 5000
+        && ((runsIt() && touched().hasOnly(['name', 'dmName', 'rules'])) || (owner() && touched().hasOnly(['name', 'closed'])));
+      allow delete: if manages();
+
+      match /members/{uid} {
+        function invite() { return get(/databases/$(database)/documents/campaigns/$(campaign)/invites/current).data; }
+        allow get: if me(uid) || manages();
+        allow list: if manages();
+        // Joining needs the current code. The code itself is readable only by the DM.
+        allow create: if me(uid) && incoming().keys().hasOnly(['name', 'code', 'joined'])
+          && text(incoming().name, 60) && incoming().joined == request.time
+          && info().closed == false
+          && incoming().code == invite().code && request.time < invite().until
+          && !exists(/databases/$(database)/documents/campaigns/$(campaign)/blocked/$(uid));
+        allow update: if me(uid) && touched().hasOnly(['name']) && text(incoming().name, 60);
+        allow delete: if me(uid) || manages();
+      }
+      match /invites/current {
+        allow read, delete: if manages();
+        allow create, update: if manages() && incoming().keys().hasOnly(['code', 'until'])
+          && incoming().code is string && incoming().code.matches('[a-z0-9]{16}') && incoming().until is timestamp;
+      }
+      match /blocked/{uid} {
+        allow read, delete: if manages();
+        allow create, update: if manages() && incoming().keys().hasOnly(['name']) && text(incoming().name, 60);
+      }
+      match /spells/{id} {
+        allow read: if signedIn() && (manages() || plays());
+        allow create, update: if manages() && spellRecord(id);
+        allow delete: if manages();
+      }
+      match /history/{id} {
+        allow read, delete: if manages();
+        allow create: if manages() && historyRecord();
+      }
+      // Drafts and notes belong to the DM alone. Not even the site owner reads them through the site.
+      match /drafts/{id} {
+        allow read, delete: if runsIt();
+        allow create, update: if runsIt() && spellRecord(id);
+      }
+      match /notes/{id} {
+        allow read, delete: if runsIt();
+        allow create, update: if runsIt() && incoming().keys().hasOnly(['text']) && text(incoming().text, 20000);
+      }
+    }
+
+    /* Members can report a campaign spell to the owner, once per spell. */
+    match /reports/{id} {
+      allow read, delete: if owner();
+      allow create: if signedIn() && id == request.auth.uid + '_' + incoming().spell
+        && incoming().keys().hasOnly(['campaign', 'spell', 'name', 'reason', 'by', 'at'])
+        && spellId(incoming().spell) && text(incoming().name, 200) && text(incoming().reason, 500)
+        && incoming().by == request.auth.uid && incoming().at == request.time
+        && exists(/databases/$(database)/documents/campaigns/$(incoming().campaign)/members/$(request.auth.uid));
     }
   }
 }

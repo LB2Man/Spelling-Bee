@@ -13,6 +13,7 @@ Version 3.0 is in progress. The [progress document](docs/progress.md) lists what
 - **Better local search.** It ranks spells by everyday words in English and Hebrew.
 - **Advanced filters.** Filter by effect, target, area, average damage and more. Leave values out as well as in.
 - **Comparison.** Put up to four spells side by side.
+- **Private campaigns.** Approved DMs run campaigns with their own versions of spells, and players join by invitation.
 - **Offline.** Install the site and keep browsing without a connection.
 
 ## Find a spell
@@ -156,11 +157,12 @@ These runs call the function’s code directly with the real Gemini service. The
 
 ```sh
 npm test               # unit and regression tests
+npm run test:rules     # every database permission, on a local Firestore, needs Java
 npm run build          # type check and production bundle
 npm run test:browser   # browser checks after a build, needs Playwright and Chrome
 ```
 
-GitHub runs the tests, the build, the on-device benchmark and a dependency audit on every pull request and on `main`. It never calls Gemini. The browser checks are run by hand.
+GitHub runs the tests, the permission tests, the build, the on-device benchmark and a dependency audit on every pull request and on `main`. It never calls Gemini. The browser checks are run by hand.
 
 ## Deploy with Netlify
 
@@ -170,13 +172,17 @@ Set `GEMINI_API_KEY` as a secret in Netlify with Functions access. Never commit 
 
 ## DM panel
 
-Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The DM signs in to publish shared edits through Firebase. Players receive changes on refresh, and when they return to a tab after five minutes or more. On the standalone HTML version, edits stay in the browser.
+Open **Quick guide → Open DM panel** or visit [the DM panel](https://spelling-bee-dnd.netlify.app/?dm). Players can browse without an account. The site owner signs in to change the standard library for everyone. An approved DM changes only the campaign they have open. Players receive changes on refresh, and when they return to a tab after five minutes or more. On the standalone HTML version, edits stay in the browser.
 
-**Treat every posted field as public**, including DM notes and hidden records. Hiding removes a spell from normal lists. Restoring removes the published override. Sign in again after reloading or when the session expires. Changes use revision checks to avoid overwriting another save. Update the description, short summary and filter metadata together so Beeatrice and the library reflect the same rules.
+**Treat every field in the standard library as public**, including DM notes and hidden records. Hiding removes a spell from normal lists. Restoring removes the published override. Changes use revision checks to avoid overwriting another save. Update the description, short summary and filter metadata together so Beeatrice and the library reflect the same rules.
 
-### Hosting your own campaign
+### Private campaigns
 
-Create a dedicated Firebase project with email/password authentication, a DM user and a Firestore database. Replace the owner UID in [firestore.rules](firestore.rules) with that user’s UID and publish the rules. Confirm anonymous visitors and other signed-in users cannot write. In `src/data/firebase.json`, replace the web app’s public configuration with your own `projectId`, `apiKey` and `ownerUid`. Never commit passwords, private keys or service account files.
+Open **Campaigns** at the top of the page. A campaign has its own versions of spells and its own homebrew, seen only by its players. DMs ask for access and the site owner approves each one. Players join with an invitation link and can switch back to the standard library at any time. Beeatrice always recommends from the campaign that is open. [How campaigns work](docs/campaigns.md) covers roles, setup, privacy and free limits.
+
+### Hosting your own site
+
+Create a dedicated Firebase project with email/password authentication, a DM user and a Firestore database. Replace the owner UID in [firestore.rules](firestore.rules) with that user’s UID and publish the rules. Run `npm run test:rules` first. In `src/data/firebase.json`, replace the web app’s public configuration with your own `projectId`, `apiKey` and `ownerUid`. Never commit passwords, private keys or service account files.
 
 ### File-based overrides
 
