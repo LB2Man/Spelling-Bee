@@ -95,5 +95,22 @@ for(const doc of documents)for(const s of sections(doc)){
  used.add(id)
  rules.push({id,edition:doc.edition,...tidy(s)})
 }
+// Single passages from other chapters that players often ask about. One may run on to the next page: [edition, page, title, heading above it, first words, last words].
+const singles=[
+ ['2024',89,'Light Weapons','Properties','When you take the Attack action on your turn and attack with a Light weapon','unless that modifier is negative.'],
+ ['2024',90,'Nick','Mastery Properties','When you make the extra attack of the Light property','only once per turn.'],
+ ['2024',90,'Weapon Mastery','Properties','Each weapon has a mastery property','for the character.'],
+ ['2024',99,'Potion of Healing','Adventuring Gear','This potion is a magic item.','regains 2d4 + 2 Hit Points.'],
+ ['2024',125,'Divine Smite','Spell Descriptions','Casting Time: Bonus Action, which you take immediately after hitting','for each spell slot level above 1.'],
+ ['2014',31,'Divine Smite','Paladin','Starting at 2nd level, when you hit a creature','an undead or a fiend.'],
+ ['2014',68,'Potion of Healing','Adventuring Gear','A character who drinks the','takes an action.'],
+]
+for(const [edition,page,title,within,from,to] of singles){
+ const text=execFileSync('pdftotext',['-f',String(page),'-l',String(page+1),documents.find(d=>d.edition===edition).file,'-'],{stdio:['ignore','pipe','ignore']}).toString()
+  .replace(/\s+/g,' ').replace(/-?\u00ad?[\u2010\u2011]+/g,'-').replace(/\s*System Reference Document 5\.\d(?:\.\d)?\s*(?:\d+)?\s*/g,' ').replace(/\s+/g,' ')
+ const start=text.indexOf(from),end=text.indexOf(to,start)
+ if(start<0||end<0)throw Error('Not on page '+page+': '+title)
+ rules.push({id:edition+':'+slug(title),edition,title,page,within,text:text.slice(start,end+to.length)})
+}
 writeFileSync('src/data/rules.json','[\n'+rules.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n')
 console.log(rules.length+' rules, '+Math.round(JSON.stringify(rules).length/1024)+' KB')

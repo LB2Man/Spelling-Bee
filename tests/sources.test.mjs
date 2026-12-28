@@ -66,7 +66,7 @@ test('falls and jumps are worked out by the page, not by the AI', async () => {
 
 test('the AI can’t add a page or a source of its own', async () => {
   for (const [short, explanation] of [['Yes, see page 243.', 'It stands there.'], ['Yes.', 'The Dungeon Master’s Guide says so.'], ['Yes.', 'Jeremy Crawford confirmed it in Sage Advice.']]) {
-    const a = await ask('How does surprise work?', { ask: async () => ({ short, explanation, example: '', exceptions: [], uses: [0], certain: 'clear' }) })
+    const a = await ask('How does the Help action work?', { ask: async () => ({ short, explanation, example: '', exceptions: [], uses: [0], certain: 'clear' }) })
     const part = a.parts[a.edition]
     assert.doesNotMatch(part.short + part.why, /243|Dungeon Master|Crawford/)
     assert.equal(a.source, 'passages')

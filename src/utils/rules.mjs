@@ -22,8 +22,8 @@ export const documentName={2024:'SRD 5.2.1 (2024 rules)',2014:'SRD 5.1 (2014 rul
 const documents={2024:{name:'SRD 5.2.1',link:'https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf'},2014:{name:'SRD 5.1',link:'https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf'}}
 /** Where the free documents' pages stand in the Player's Handbook: the last page of each part and its chapter. */
 const chapters={
- 2024:[[18,'Chapter 1: Playing the Game'],[106,'Chapter 7: Spells'],[175,'Chapter 7: Spells, Spell Descriptions'],[191,'Appendix C: Rules Glossary']],
- 2014:[[83,'Chapter 7: Using Ability Scores'],[89,'Chapter 8: Adventuring'],[99,'Chapter 9: Combat'],[103,'Chapter 10: Spellcasting'],[357,'Chapter 11: Spells'],[359,'Appendix A: Conditions']],
+ 2024:[[18,'Chapter 1: Playing the Game'],[103,'Chapter 6: Equipment'],[106,'Chapter 7: Spells'],[175,'Chapter 7: Spells, Spell Descriptions'],[191,'Appendix C: Rules Glossary']],
+ 2014:[[33,'Chapter 3: Classes'],[75,'Chapter 5: Equipment'],[83,'Chapter 7: Using Ability Scores'],[89,'Chapter 8: Adventuring'],[99,'Chapter 9: Combat'],[103,'Chapter 10: Spellcasting'],[357,'Chapter 11: Spells'],[359,'Appendix A: Conditions']],
 }
 /** @typedef {{key:string,book:string,year:string,edition:string,section:string,note:string,link?:string,page?:number,kind:string}} Source */
 /**
@@ -384,7 +384,7 @@ const topics=[
     quotes:[['2024:long-jump','','costs a foot of movement.'],['2024:high-jump','','costs a foot of movement.']]},
    2014:{short:'A long jump covers up to your Strength score in feet. A high jump reaches 3 feet plus your Strength modifier.',
     why:'You need to move at least 10 feet right before it. From a standstill you jump half as far. Every foot costs a foot of movement.',
-    quotes:[['2014:jumping','','costs a foot of movement.']]}}},
+    quotes:[['2014:jumping','','costs a foot of movement.'],['2014:jumping','High Jump.','costs a foot of movement.']]}}},
  {id:'hide-behind',title:'Hiding behind a creature',
   ask:/\bhid(?:e|es|ing|den)\b.*\bbehind\b.*\b(?:creatures?|ally|allies|friends?|enemy|enemies|fighter|barbarian|monsters?|someone|players?|party|horse|mount)\b/,
   parts:{
@@ -423,6 +423,116 @@ const topics=[
     example:'You can’t choose an invisible mage with Hold Person, but Faerie Fire over the right corner can catch them.',
     except:['The Invisibility spell ends when its target attacks or casts a spell.'],
     quotes:[['2014:invisible','An invisible creature','have advantage.']]}}},
+ {id:'surprise',title:'Surprise',ask:/\bsurpris(?:e|ed|es|ing)\b/,
+  parts:{
+   2024:{short:'A surprised creature has Disadvantage on its Initiative roll. It doesn’t lose its turn.',
+    why:'You are surprised if the start of combat catches you unawares. The rules give surprise no other effect.',
+    example:'You ambush a guard. The guard rolls Initiative with Disadvantage and then acts normally on their turn.',
+    except:[],
+    quotes:[['2024:surprise','','Initiative roll.']]},
+   2014:{short:'A surprised creature can’t move or act on its first turn, and can’t take a reaction until that turn ends.',
+    why:'The DM compares the Stealth checks of whoever hides with the passive Perception of each creature on the other side. Whoever notices no threat is surprised.',
+    example:'You ambush a guard. The guard still rolls initiative, but their first turn passes without moving or acting.',
+    except:['Each creature is checked separately, so one member of a group can be surprised while the others aren’t.'],
+    quotes:[['2014:surprise','Otherwise, the GM compares','members aren’t.']]}},
+  changed:'In 2014 a surprised creature lost its first turn. In 2024 it only rolls Initiative with Disadvantage.'},
+ {id:'grapple',title:'Grappling',ask:/\bgrappl(?:e|es|ing)\b/,
+  parts:{
+   2024:{short:'Use an Unarmed Strike. The target makes a Strength or Dexterity save, and if it fails it is Grappled.',
+    why:'The DC is 8 plus your Strength modifier and Proficiency Bonus. You need a free hand, and the target can be at most one size larger than you.',
+    example:'With Strength 16 and a Proficiency Bonus of +3, the DC is 8 + 3 + 3 = 14.',
+    except:['To escape, the target uses its action for a Strength (Athletics) or Dexterity (Acrobatics) check against the same DC.','You can let go at any time without an action.'],
+    quotes:[['2024:unarmed-strike','Grapple.','free to grab it.'],['2024:grappling','Ending a Grapple.','(no action required).']]},
+   2014:{short:'Replace one attack of your Attack action with a grapple: your Strength (Athletics) check against the target’s Athletics or Acrobatics check.',
+    why:'The target chooses which of the two it uses. You need a free hand, and it can be at most one size larger than you.',
+    example:'You roll Athletics 17 and the ogre rolls 12, so it is grappled and its speed is 0.',
+    except:['To escape, the target uses its action for another contested check against your Athletics.','You can let go at any time without an action.'],
+    quotes:[['2014:grappling','When you want to grab','Strength (Athletics) check.']]}},
+  changed:'In 2014 both sides rolled a check against each other. In 2024 the target makes a saving throw against a fixed DC.'},
+ {id:'shove',title:'Shoving',ask:/\bshov(?:e|es|ing)\b/,
+  parts:{
+   2024:{short:'Use an Unarmed Strike. If the target fails a Strength or Dexterity save, you push it 5 feet away or knock it Prone.',
+    why:'The DC is 8 plus your Strength modifier and Proficiency Bonus. An Unarmed Strike is an attack, so it can be one of the attacks of your Attack action.',
+    example:'With two attacks you can shove a target Prone first and then hit it with your weapon.',
+    except:['The target can be at most one size larger than you.'],
+    quotes:[['2024:unarmed-strike','Shove.','one size larger than you.']]},
+   2014:{short:'Replace one attack of your Attack action with a shove: your Strength (Athletics) check against the target’s Athletics or Acrobatics check.',
+    why:'If you win, you push the target 5 feet away or knock it prone.',
+    example:'With two attacks you can shove a target prone first and then hit it with your weapon.',
+    except:['The target can be at most one size larger than you.'],
+    quotes:[['2014:shoving-a-creature','Using the Attack action','5 feet away from you.']]}},
+  changed:'In 2014 both sides rolled a check against each other. In 2024 the target makes a saving throw against a fixed DC.'},
+ {id:'potion',title:'Drinking a potion',ask:/\bpotions?\b.*\b(?:actions?|drink|drinking|use|using|give|giving|administer|feed|turn)\b|\b(?:drink|drinking|use|using|give|giving|administer|feed)\b.*\bpotions?\b/,
+  parts:{
+   2024:{short:'Drinking a Potion of Healing takes a Bonus Action. So does giving it to a creature within 5 feet.',
+    why:'Drinking isn’t casting a spell, so you can still cast one with your action on the same turn.',
+    example:'You cast Fireball with your action and drink a Potion of Healing as a Bonus Action.',
+    except:[],
+    quotes:[['2024:potion-of-healing','As a Bonus Action','feet of yourself.']]},
+   2014:{short:'Drinking a potion takes an action, and so does giving it to someone else.',
+    why:'A bonus action isn’t enough by the rules. Many groups allow it as a house rule, so ask your DM.',
+    example:'You can’t cast a spell with your action and also drink a potion on the same turn.',
+    except:[],
+    quotes:[['2014:potion-of-healing','Drinking or administering','an action.']]}},
+  changed:'In 2014 a potion took an action. In 2024 it takes a Bonus Action.'},
+ {id:'two-weapons',title:'Fighting with two weapons',ask:/\b(?:two|2|dual|second|off)[- ]?(?:weapons?|wield\w*|hand(?:ed)? (?:attack|weapon))\b(?!.*\bcast)|\bdual[- ]wield\w*\b/,
+  parts:{
+   2024:{short:'After attacking with a Light weapon, you can make one extra attack with a different Light weapon as a Bonus Action.',
+    why:'The extra attack leaves out your ability modifier on the damage, unless the modifier is negative.',
+    example:'You attack with a Shortsword and then with a Dagger as a Bonus Action.',
+    except:['With the Nick mastery property, the extra attack is part of the Attack action, so your Bonus Action stays free. Using a mastery property needs a feature that allows it.'],
+    quotes:[['2024:light-weapons','','is negative.'],['2024:nick','','per turn.'],['2024:weapon-mastery','','character.']]},
+   2014:{short:'After attacking with a light melee weapon in one hand, you can attack with a different light melee weapon in the other hand as a bonus action.',
+    why:'The bonus attack leaves out your ability modifier on the damage, unless the modifier is negative.',
+    example:'You attack with a shortsword and then with the dagger in your other hand.',
+    except:['You can throw either weapon instead, if it has the thrown property.'],
+    quotes:[['2014:two-weapon-fighting','','melee attack with it.']]}},
+  changed:'The Nick property, which frees your Bonus Action, is new in 2024.'},
+ {id:'smite',title:'Divine Smite',ask:/(?<!\b(?:blinding|searing|thunderous|wrathful|staggering|banishing|shining|branding|eldritch) )\bsmit(?:e|es|ing)\b/,
+  parts:{
+   2024:{short:'Divine Smite is a spell. You cast it as a Bonus Action right after a hit with a Melee weapon or an Unarmed Strike, so once per turn at most.',
+    why:'It adds 2d8 Radiant damage, and 1d8 more for each slot level above 1. Because it is a spell, it has a Verbal component and can be stopped by Counterspell or Silence.',
+    example:'You hit twice in one turn. You can smite with one of the hits, because you have only one Bonus Action.',
+    except:['A Fiend or an Undead takes 1d8 more.'],
+    quotes:[['2024:divine-smite','','level above 1.'],['2024:one-spell-with-a-spell-slot-per-turn','On a turn,','cast a spell.']]},
+   2014:{short:'Divine Smite is a class feature, not a spell. After a hit with a melee weapon you can spend a slot, without using an action.',
+    why:'It adds 2d8 radiant damage for a 1st-level slot and 1d8 more for each higher level, up to 5d8. The rule names no limit per turn, so every hit can carry one.',
+    example:'You hit twice in one turn and can smite both times, if you have two slots.',
+    except:['An undead or a fiend takes 1d8 more.','It isn’t a spell, so Counterspell and Silence don’t stop it.'],
+    quotes:[['2014:divine-smite','','a fiend.']]}},
+  changed:'In 2014 it was a feature that worked on every hit. In 2024 it is a spell that takes your Bonus Action.'},
+ {id:'rest',title:'What a Long Rest gives back',ask:/\blong rests?\b.*\b(?:give|gives|restor\w*|regain\w*|recover\w*|heal|heals|hit|work|works|interrupt\w*|exhaustion|fight|often|day|rules?|twice|how)\b|\b(?:how|hit dice|hit point dice|regain|recover|restore|interrupt\w*|two|what)\b.*\blong rests?\b/,
+  parts:{
+   2024:{short:'All your Hit Points and all spent Hit Point Dice, and one level of Exhaustion goes away.',
+    why:'It takes at least 8 hours, 6 of them asleep. Then you must wait 16 hours before the next one.',
+    example:'You used 5 Hit Point Dice yesterday. After the rest you have all of them again.',
+    except:['Rolling Initiative, taking damage, casting a spell other than a cantrip or 1 hour of exertion interrupts it. You can go on resting, but each interruption adds 1 hour.'],
+    quotes:[['2024:long-rest','During a Long Rest','another one.'],['2024:long-rest','You regain all lost','Hit Point Dice.'],['2024:long-rest','Exhaustion Reduced.','decreases by 1.'],['2024:long-rest','A Long Rest is stopped','to finish.']]},
+   2014:{short:'All your hit points, and spent Hit Dice up to half of your total.',
+    why:'It takes at least 8 hours, and you can benefit from only one in 24 hours.',
+    example:'With 8 Hit Dice you get back up to 4.',
+    except:['At least 1 hour of walking, fighting, casting or similar activity means starting over.'],
+    quotes:[['2014:long-rest','If the rest is interrupted','gain its benefits.']]}},
+  changed:'In 2014 you got back only half of your Hit Dice. In 2024 you get back all of them.'},
+ {id:'hide',title:'Hiding',ask:/\b(?:hid(?:e|es|ing)|(?:stay|staying|remain|am i|are you|still|while) hidden)\b(?!.*\b(?:cast|spell|blindsight|truesight)\b)/,
+  parts:{
+   2024:{short:'Take the Hide action and roll a DC 15 Dexterity (Stealth) check. On a success you count as Invisible while hidden.',
+    why:'You must be Heavily Obscured or behind Three-Quarters or Total Cover, and out of every enemy’s line of sight. Your total is the DC for anyone who searches for you.',
+    example:'You roll 19 behind a wall. An enemy needs a Wisdom (Perception) check of 19 to find you.',
+    except:['Dim Light only makes a place Lightly Obscured, which isn’t enough by itself.','You stop being hidden after a sound louder than a whisper, an attack roll or a spell with a Verbal component.'],
+    quotes:[['2024:hide','','Verbal component.'],['2024:light','Dim Light.','Lightly Obscured area.']]},
+   2014:{short:'Make a Dexterity (Stealth) check. Whoever searches for you rolls Wisdom (Perception) against it.',
+    why:'The DM decides when hiding is possible. You can’t hide from a creature that sees you clearly. Creatures that aren’t searching use their passive Perception.',
+    example:'You roll 15. A guard with a passive Perception of 13 doesn’t notice you.',
+    except:['Noise gives your position away, and so does coming out into the open in most fights.'],
+    quotes:[['2014:hiding','The GM decides','knocking over a vase.'],['2014:hiding','In combat,','usually sees you.'],['2014:hiding','To determine whether','(Perception) score']]}},
+  changed:'2024 sets a DC of 15, says which cover you need and gives you the Invisible condition while hidden.'},
+ {id:'dying',title:'Dropping to 0 Hit Points',ask:/\bdeath sav(?:e|es|ing)\b|\b(?:at|to|with|have|on|reach|hit) (?:0|zero) (?:hp|hit points?)\b/,
+  parts:Object.fromEntries(['2024','2014'].map(e=>[e,{short:'You fall unconscious. At the start of each of your turns, roll a d20: 10 or higher is a success. Three successes make you stable, three failures kill you.',
+    why:'The successes and failures don’t have to come in a row. Any healing ends it and wakes you up.',
+    example:'You roll 14, 6 and 11. That is two successes and one failure, so you keep rolling.',
+    except:['A 1 counts as two failures. A 20 gives you 1 Hit Point back.','Damage while you are at 0 Hit Points is a failure, and a critical hit is two.','If the damage from one hit at 0 Hit Points equals or exceeds your Hit Point maximum, you die.'],
+    quotes:[[e+':falling-unconscious','','regain any '+(e==='2024'?'Hit Points':'hit points')],[e+':death-saving-throws','Roll'+(e==='2024'?' 1d20.':' a d20.'),'']]}]))},
 ]
 
 /** Cut a quote out of a rule. Returns undefined if the words aren't there, so a citation can't be invented. */
@@ -636,7 +746,7 @@ export async function answerRules({rules,spells,question,before='',shown,house='
   const target=named.find(s=>s.name!=='Counterspell')
   if(compares.test(q)&&!target)found=answer('Counterspell, 2014 and 2024',make(e=>({...counterspell(rules,e),short:'In 2014 the level of the spell decided. In 2024 the caster makes a Constitution save and keeps the slot if they fail.'})))
   else found=answer(target?'Counterspell against '+target.name:'Counterspell',cleared('counterspell',e=>counterspell(rules,e,target,/\bsubtle\b/.test(q))),{changed:'In 2014 the level of the spell decided. In 2024 the caster makes a Constitution save.'})
- }else if((forced.test(q)||carried(named,q))&&!/opportunity|provok/.test(q))found=answer('Forced movement into an area',cleared('forced',e=>pushedInto(rules,e,named,q)),{sure:edition==='2014'?'intent':carried(named,q)?'rules':'common'})
+ }else if((forced.test(q)||carried(named,q))&&!/opportunity|provok/.test(q)&&(named.length||!names(own).some(t=>t.id==='shove'||t.id==='grapple')))found=answer('Forced movement into an area',cleared('forced',e=>pushedInto(rules,e,named,q)),{sure:edition==='2014'?'intent':carried(named,q)?'rules':'common'})
  else{
   const topic=id?topics.find(t=>t.id===id):names(own)[0]||names(generic(own,named))[0]||(short?names(q)[0]:undefined)||bySpells(q,named)
   if(ruled&&(!topic||topic.id!==ruled.topic))found=answer(ruled.title,make(e=>e===edition?{short:ruled.text,why:ruled.more,quotes:[],clear:[ruled],led:true}:{short:'',why:'',quotes:searchRules(rules,q,e).slice(0,2).map(whole)}),{sure:ruled.kind})
@@ -644,6 +754,8 @@ export async function answerRules({rules,spells,question,before='',shown,house='
    const {quotes,...part}=topic.parts[e],line=verdict(topic.id,e,named,question)
    return {...part,...(line&&{short:line,why:(topic.id==='cast-concentrating'&&!named.length?'':part.short+' ')+part.why}),quotes:quotes.map(x=>cite(rules,x)).filter(Boolean)}
   }),{sure:topic.sure||'rules',changed:topic.changed})
+  // Whether one spell needs Concentration stands in its own entry, if the library has that edition.
+  else if(named.length===1&&!change&&/\bconcentration\b/.test(own)&&/^(?:does|is|do)\b/.test(own)&&!/\b(?:break|end|lose|while|when|if|save)\b/.test(own)&&(named[0].edition||'2024')===edition)found=answer('Does '+named[0].name+' need Concentration?',make(e=>e===edition?{short:named[0].concentration?'Yes. '+named[0].name+' needs Concentration and lasts '+named[0].duration.toLowerCase().replace(/^concentration, /,'')+'.':'No. '+named[0].name+' doesn’t need Concentration.',why:'',quotes:[spellText(named[0])]}:{short:'',why:'',quotes:[]}))
   else if(change&&named.length)found=answer('Changes to '+named[0].name,make(()=>({short:'I can’t compare the two versions of '+named[0].name+'. This library has one text for each spell, and the free documents I search cover the general rules.',why:'',quotes:[spellText(named[0])]})),{sure:'unknown'})
   else if(id==='changes'||change&&!named.length&&!defined.test(q)&&!searchable(q))found=answer('What changed from 2014 to 2024',make(e=>changes(rules,e)))
  }
@@ -662,8 +774,17 @@ export async function answerRules({rules,spells,question,before='',shown,house='
  // In Hebrew the AI mostly translates the written answer.
  const written=found&&found.parts[edition],guide=written?[/** @type {Quote} */({rule:'guide',title:'',page:0,edition,text:[written.short,written.why,written.example&&'Example: '+written.example,...(written.except||[])].filter(Boolean).join('\n').slice(0,1600)})]:[]
  const passages=[...guide,...near[edition].quotes,...(both?near[edition==='2024'?'2014':'2024'].quotes.slice(0,3):[]),...texts].slice(0,9)
- const bare=make(e=>({...near[e],short:(both||defined.test(q))&&near[e].quotes.length&&words(near[e].quotes[0].title).some(w=>words(q).includes(w))?both?'Compare the wording of both editions below.':'This is what the '+e+' rules say about '+near[e].quotes[0].title.replace(/ \[.*/,'')+'.':near[e].quotes.length?vague(e)?'I didn’t find a reliable official answer in the free '+e+' rules. These passages come closest.':'These passages from the '+e+' rules cover it.':'I couldn’t find this in the free '+e+' rules.',quotes:[...near[e].quotes.slice(0,3).filter((p,i,all)=>!i||!about(all[0])||about(p)),...texts]}))
- const plain=found||answer(near[edition].quotes[0]?.title||'Rules',bare,{sure:near[edition].quotes.length&&!vague(edition)?'rules':'unknown',source:'passages',edition,...(older&&{older})})
+ // Without an explanation a passage counts as the answer only if the question asks about just that heading.
+ const asked=words(named.reduce((t,s)=>t.replace(s.name.toLowerCase().replace(/[’‘`]/g,"'"),' '),q)),head=(/** @type {Quote} */p)=>words(p.title.replace(/ \[.*/,''))
+ const filler=new Set(words('action actions condition conditions rule rules property properties attack throw throws saving spell spells turn turns do does work'))
+ const exact=(/** @type {string} */e)=>named.length?undefined:near[e].quotes.find(p=>head(p).length&&head(p).every(w=>asked.includes(w))&&asked.every(w=>head(p).includes(w)||filler.has(w)))
+ const close=(/** @type {string} */e)=>near[e].quotes.filter(p=>{const text=new Set(words(p.title+' '+p.text)),known=asked.filter(w=>text.has(w)||text.has(stem(same[w]||w))).length;return known&&(named.length?head(p).length&&head(p).every(w=>asked.includes(w)):head(p).some(w=>asked.includes(w)||asked.some(a=>same[a]&&stem(same[a])===w))||known>asked.length/2)}).slice(0,named.length?1:3)
+ const bare=make(e=>{
+  const hit=exact(e),rows=hit?[hit]:close(e)
+  return {...near[e],quotes:[...texts,...rows],short:both&&rows.length?'Compare the wording of both editions below.':hit?'This is what the '+e+' rules say about '+hit.title.replace(/ \[.*/,'')+'.':rows.length&&texts.length?'I have no written answer to this. Read the text of '+named[0].name+' and the passage below.':rows.length?'I have no written answer to this. These passages from the free '+e+' rules come closest.':texts.length?'I couldn’t find this in the free '+e+' rules. The text of '+named[0].name+' may answer it.':'I couldn’t find this in the free '+e+' rules.'}
+ })
+ const lead=exact(edition)||close(edition)[0]
+ const plain=found||answer(named[0]?.name||lead?.title.replace(/ \[.*/,'')||'Rules',bare,{sure:exact(edition)?'rules':'unknown',source:'passages',edition,...(older&&{older})})
  if(!ask||!passages.length)return plain
  const reply=await ask({mode:'rules',question:question.slice(0,600),...(before&&{earlier:before.slice(0,200)}),language,edition:both?'both':edition,passages:passages.map(p=>[p.rule==='guide'?'Reviewed answer. Follow it closely and give it in the player’s language':(p.page?documentName[/** @type {'2024'} */(p.edition)]:p.guide?'Summary of a spell, not the full rules':'Spell text')+': '+p.title,p.text.slice(0,1600)])})
  if(reply?.failure)return {...plain,failure:reply.failure}
