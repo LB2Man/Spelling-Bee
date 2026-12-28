@@ -175,3 +175,8 @@ test('Beeatrice suggests partners for a spell instead of the spell itself', () =
   assert.ok(!hits.includes('spike-growth'))
   assert.ok(find(spells, 'Can I cast Fireball underwater?').hits.includes('fireball'))
 })
+
+test('a combination that needs a class feature says so on its face', () => {
+  const pushes = all({}).filter((c) => c.recipe === 'push' && c.spells[1] === 'eldritch-blast')
+  assert.ok(pushes.length && pushes.every((c) => /^With Repelling Blast: /.test(c.benefit)))
+})

@@ -118,9 +118,9 @@ export const recipes=[
  {id:'push',purpose:'Forced movement',weight:9,ask:'Does being pushed count as entering an area?',first:s=>has(s,'entered')||placed(s),second:s=>has(s,'pushes')||has(s,'pulls')||id('eldritch-blast')(s),
   // Pushing a creature away from yourself can't put it into an area around you.
   fits:(a,b,two)=>!(a.range==='Self'&&!two&&!has(b,'pulls'))&&!has(b,'entered')&&!has(b,'stayed'),
-  benefit:(a,b)=>a.id==='spike-growth'&&library(a)?(has(b,'pulls')&&!has(b,'pushes')?'Pull':has(b,'pulls')?'Move':'Push')+' enemies over the spikes for '+said(a)+' damage every 5 feet.'
+  benefit:(a,b)=>(b.id==='eldritch-blast'?'With Repelling Blast: ':'')+(a.id==='spike-growth'&&library(a)?(has(b,'pulls')&&!has(b,'pushes')?'Pull':has(b,'pulls')?'Move':'Push')+' enemies over the spikes for '+said(a)+' damage every 5 feet.'
    :has(a,'entered')?b.name+' forces an enemy into '+a.name+', which deals '+(said(a)||'its')+' damage.'
-   :'When an enemy gets out of '+a.name+', '+b.name+' puts it back before its next turn.',
+   :'When an enemy gets out of '+a.name+', '+b.name+' puts it back before its next turn.'),
   rules:['Being moved against its will still counts as entering an area.'],
   limits:(a,b)=>[a.id!=='spike-growth'&&has(a,'entered')&&'The area hurts a creature only once per turn, so moving it in and out again adds nothing.',b.id==='gust'&&'Gust moves only a Medium or smaller creature, and only 5 feet.',b.id==='eldritch-blast'&&'It needs the Warlock’s Repelling Blast invocation. Without it, Eldritch Blast doesn’t push.',b.id==='thorn-whip'&&'Thorn Whip pulls only Large or smaller creatures.']},
  {id:'march',purpose:'Forced movement',weight:8.5,ask:'What can Command make a creature do?',first:s=>s.id==='spike-growth'||has(s,'entered'),second:s=>id('command')(s)&&/\bApproach\b/.test(s.description),
