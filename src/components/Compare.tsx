@@ -33,8 +33,7 @@ const facts: [string, (s: Spell) => string][] = [
 ]
 
 /** Floats at the bottom while at least one spell is chosen. */
-export function CompareTray({ spells, remove, clear, ask }: { spells: Spell[]; remove: (id: string) => void; clear: () => void; ask: (question: string) => void }) {
-  const [open, show] = useState(false)
+export function CompareTray({ open, show, spells, remove, clear, ask }: { open: boolean; show: (open: boolean) => void; spells: Spell[]; remove: (id: string) => void; clear: () => void; ask: (question: string) => void }) {
   const [differences, only] = useState(false)
   if (!spells.length) return null
   const rows = facts
@@ -62,7 +61,7 @@ export function CompareTray({ spells, remove, clear, ask }: { spells: Spell[]; r
         </button>
       </section>
       {open && spells.length > 1 && (
-        <Dialog title="Compare spells" wide close={() => show(false)}>
+        <Dialog title="Compare spells" icon={<Scale size={21} />} wide close={() => show(false)}>
           <label className="descCheck">
             <input type="checkbox" checked={differences} onChange={() => only(!differences)} /> Show differences only
           </label>

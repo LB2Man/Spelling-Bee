@@ -124,6 +124,7 @@ function pdf(lines) {
     assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), 'Orin')
     assert.equal(await page.locator('.profileClass select').first().inputValue(), 'Wizard')
     assert.equal(await page.getByLabel('Level', { exact: true }).inputValue(), '6')
+    await page.getByText('Ability scores and spell numbers').click()
     await page.getByLabel('INT', { exact: true }).fill('18')
     assert.equal(await page.getByLabel('Save DC').getAttribute('placeholder'), '15')
     await snap('character-1280')

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { RotateCcw, RotateCw } from 'lucide-react'
+import { ChevronDown, RotateCcw, RotateCw } from 'lucide-react'
 import type { Spell } from '../types'
 import { affects, aimOf, angleTo, areaOf, inside, mapScale, mapShapes, reach, snap, squares, type Area, type Point, type Rule } from '../utils/area.mjs'
 import { feet } from '../utils/metadata.mjs'
@@ -84,6 +84,13 @@ export function AreaMap({ spell, use }: { spell?: Spell; use?: (enemies: number)
   return (
     <div className="areaMap">
       {spell && !given && <p className="hint">{spell.name} has no measured area in its record. Choose a shape and size yourself.</p>}
+      <details key={spell?.id} open={!given}>
+        <summary>
+          <span>
+            Shape and size <small>{area.size ? area.size + '-foot ' : ''}{area.shape}</small>
+          </span>
+          <ChevronDown size={17} aria-hidden="true" />
+        </summary>
       <div className="editGrid fields">
         <label>
           Shape
@@ -110,6 +117,7 @@ export function AreaMap({ spell, use }: { spell?: Spell; use?: (enemies: number)
           </label>
         )}
       </div>
+      </details>
       <div className="chips" role="group" aria-label="What a tap on the map does">
         {modes.map(([id, name]) => (id !== 'aim' || area.aim !== 'self') && (
           <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>
@@ -179,7 +187,9 @@ export function AreaMap({ spell, use }: { spell?: Spell; use?: (enemies: number)
         </button>
       )}
       <details>
-        <summary>How squares are counted</summary>
+        <summary>
+          How squares are counted <ChevronDown size={17} aria-hidden="true" />
+        </summary>
         <label>
           A square is affected when the area covers
           <select value={rule} onChange={(e) => setRule(e.target.value as Rule)}>

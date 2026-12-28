@@ -2,7 +2,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .editor.tool .fields label:has(.pick) {
-  grid-column: span 2;
+  grid-column: 1 / -1;
 }
 .playground ul {
   padding-left: 20px;

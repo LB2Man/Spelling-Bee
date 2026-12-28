@@ -1012,3 +1012,7 @@ summary span {
     padding-block: 10px;
   }
 }
+
+.dialogHead h2 {
+  color: #ffda75;
+}

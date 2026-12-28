@@ -88,3 +88,18 @@
 .profile .note{margin-bottom:14px}
 .profileClass:not(:has(.icon)){grid-template-columns:minmax(0,1.3fr) minmax(64px,.6fr) minmax(0,1.3fr)}
 @media(max-width:630px){.profileClass:not(:has(.icon)){grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}}
+.beeChat .beeLimits{border:1px solid #3d3a33;border-radius:12px;padding:0 14px}
+.beeChat .beeLimits summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;color:#ffda75;cursor:pointer}
+.beeChat .beeLimits[open]{padding-bottom:12px}
+.beeChat .beeLimits[open]>summary svg{transform:rotate(180deg)}
+.profile details{border-top:1px solid #33312b}
+.profile details:last-of-type{border-bottom:1px solid #33312b;margin-bottom:12px}
+.profile summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;color:#ffda75;cursor:pointer}
+.profile summary small{color:#bdb9b0;font-size:13px;margin-left:6px}
+.profile details[open]{padding-bottom:12px}
+.profile details[open]>summary svg{transform:rotate(180deg)}
+.profile .row{display:flex;flex-wrap:wrap;gap:10px}
+.profile details:first-of-type{margin-top:14px}
+.profile .dialogFoot{border-top:1px solid #33312b;padding-top:14px}
+.profile .hint{margin-top:4px}
+.profile .profileClass ~ .link + label{margin-top:10px}
