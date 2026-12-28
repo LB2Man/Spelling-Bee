@@ -8,12 +8,21 @@ The aim: more intelligence behind the scenes, less complexity on the screen.
 
 | Part | State |
 |---|---|
-| Combination engine: 2,112 combinations, up from 1,064 | Done. See [combos](combos.md) |
+| Combination engine: 131 ideas for 328 spells, one card per idea | Done. See [combos](combos.md) |
 | Combo Finder and Party Synergy, new windows | Done |
 | Rules Assistant: source order, official rulings, own window | Done |
 | Simpler Playground, area map, chat, characters and filters | Done |
 | Shared characters and links between the tools | Done |
+| Quality check before the merge | Done, 28 December 2026. See below |
 | Merge and publish | Waiting for Yoni’s approval |
+
+### What the quality check found
+
+- **Combinations.** The 2,112 pairs and trios came from 131 ideas. They are now folded into one card per idea. Every written pair and trio was read again, and samples of every rule.
+- **Character sheets.** Of 160 real D&D Beyond characters only one was read correctly. Now class, level, abilities and species are right in all 160. `boxes.mjs` reads printed sheets by position. The files themselves belong to Wizards and aren’t in the repository.
+- **Rules.** Passages that only came close were presented as the answer. Nine topics and 27 weapon, armor and inspiration passages were added. All 70 links to the two compendiums were compared with their text.
+- **Gemini.** The benchmark stopped at 15 requests a minute, the free limit for each model. It wasn’t the daily limit.
+- **Saved data.** Books, conversations, characters, documents and a party made in 3.0 were opened in 3.1 and again in 3.0. Nothing changed.
 
 ## Version 3.0
 
@@ -93,7 +102,7 @@ Phase 13 added 41 scenarios (`npm run eval:scenarios`), which found three mistak
 - **Gemini can’t name an authority.** An explanation that mentions a book, a page or a designer that isn’t in its passages is dropped.
 - **Exact chances instead of simulated rolls.** `damage.mjs` adds up distributions, so results never wobble and tests can compare them with hand calculations. A test also checks that the lowest slot of every hand-written entry matches the library.
 - **Refuse rather than guess.** Spells whose damage depends on the DM, a random table or another attack are refused or marked.
-- **Rules answers are written by hand first.** 25 topics have a reviewed answer for each edition, and each one names the passages it rests on. The AI explains only what isn’t covered, or translates the written answer into Hebrew.
+- **Rules answers are written by hand first.** 38 topics have a reviewed answer for each edition, and each one names the passages it rests on. The AI explains only what isn’t covered, or translates the written answer into Hebrew.
 - **Quotes come from a file, never from a model.** `rules.json` is extracted from the two CC BY documents. The model returns passage numbers, and the site shows the text and page.
 - **“Not found” isn’t “not allowed”.** The free documents leave rules out. One example is the 2014 rule on stacking the same spell, and the answer says so.
 - **Rules questions stay out of conversation memory**, so “Can I cast while grappled?” doesn’t turn later suggestions into escapes.

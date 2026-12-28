@@ -8,7 +8,7 @@ Spelling Bee helps D&D players find spells during a session, build personal spel
 
 Version 3.1, December 2026: more happens behind the scenes, and less is on the screen. The [progress document](docs/progress.md) records the decisions and measurements behind it.
 
-- **Combo Finder.** About 2,100 checked combinations, up from 1,064, including plans with three spells. Short cards show the idea first and the details when you ask. It also lists popular ideas that don’t work.
+- **Combo Finder.** 131 distinct ideas for 328 spells, including plans with three spells. Each card shows one idea, and the other spells that work the same way are inside it. It also lists popular ideas that don’t work.
 - **Party Synergy.** Add party members by hand, from your saved characters or from a character sheet. It explains who does what and what the party lacks. There are no files to exchange any more.
 - **Rules Assistant.** It has its own window, starts with the 2024 rules and names the source of every answer, with a link to the page. Official clarifications and common interpretations are labelled as such.
 - **One set of characters.** A saved character works in Beeatrice, the Combo Finder, Party Synergy and the Spell Playground.
@@ -69,8 +69,8 @@ The answer comes first, then the reason. Exceptions and the exact words are one 
 
 **A label says how firm the answer is:** rules as written, an official clarification, the designers’ stated intent, an optional rule, a common interpretation that isn’t official, up to your DM, or no official answer found. Spells your DM changed and your campaign’s house rules are pointed out separately.
 
-- 28 common topics, plus Counterspell, forced movement and “what changed”, have written answers. They work offline and use the records of the spells you name. 73 official rulings are paraphrased, each with the address of the original.
-- Other questions search the rulebook. With AI on, Gemini explains the passages found, and the question and passages are sent to Google. With AI off, you see the passages themselves.
+- 38 common topics, plus Counterspell, forced movement and “what changed”, have written answers. They include the rules that differ most between 2014 and 2024, such as surprise, hiding, grappling, potions and Divine Smite. They work offline and use the records of the spells you name. 73 official rulings are paraphrased, each with the address of the original.
+- Other questions search the rulebook. With AI on, Gemini explains the passages found, and the question and passages are sent to Google. With AI off, you see the passages themselves. If they only come close, the page says that it has no answer.
 - Page numbers are those of the free documents, because the text stands there and can be checked. The Player’s Handbook gets a chapter or section, without a page. The Dungeon Master’s Guide, the Monster Manual and other paid books can’t be read or quoted.
 
 ## Tools
@@ -179,7 +179,7 @@ flowchart LR
   K --> A
 ```
 
-`src/utils/rules.mjs` recognizes them and holds the written answers. `src/utils/rulings.mjs` holds the paraphrased official rulings. `src/data/rules.json` has 437 passages taken word for word from both documents, with their pages. `scripts/build-rules.mjs` rebuilds it from the PDF files. Quotes are always cut from that file, so neither a written answer nor Gemini can make up a citation, and a test checks every one. A Gemini explanation is dropped if it names no passage or contains a number, page or book that isn’t in the passages or the question. House rules are matched on the device and never sent.
+`src/utils/rules.mjs` recognizes them and holds the written answers. `src/utils/rulings.mjs` holds the paraphrased official rulings. `src/data/rules.json` has 471 passages taken word for word from both documents, with their pages. `scripts/build-rules.mjs` rebuilds it from the PDF files. Quotes are always cut from that file, so neither a written answer nor Gemini can make up a citation, and a test checks every one. A Gemini explanation is dropped if it names no passage or contains a number, page or book that isn’t in the passages or the question. House rules are matched on the device and never sent.
 
 | Role | What runs | When |
 |---|---|---|
@@ -197,14 +197,14 @@ A rejected API key goes straight to the local fallback, because both models use 
 - Code recognizes common off-topic questions before asking the AI. An unusual one can still get spells.
 - A few answers take 7 to 11 seconds when Gemini stalls.
 - Memory follows common ways of changing your mind. Check the labels under **Remembering** when an answer looks off.
-- Reading a character sheet is a first draft. The tests cover 11 file layouts in English and Hebrew, all made for this project. Other layouts can come out incomplete, and scans can’t be read.
+- Reading a character sheet is a first draft. It was checked with Wizards’ official 2014 and 2024 sheets, filled in or printed, five starter characters, 160 ready-made D&D Beyond characters and one third-party sheet. Spells can be incomplete, and a printed sheet gives no backstory. A player’s own D&D Beyond export has only been tested with an imitation. Scans can’t be read, and a sheet without a readable class is refused.
 - A rules question in unusual words can still be taken for a spell search. The check sorts all 52 rules questions and 382 other questions in the tests correctly, but it was adjusted after its first run, where it recognized 21 of the 28 it hadn’t seen.
 - Gemini can misread a rules passage without using a wrong number. Compare its explanation with the quotes below it.
 - Unusual ways of writing a class or level can be missed. Check the limits shown above the results.
 
 ### Staying free
 
-Google offers both models free of charge. Use a key from a Google project without billing, so nothing can be charged. Quotas are counted per model. When they run out, Google refuses requests and the local fallback takes over. The function allows six requests a minute per visitor. Netlify’s free plan pauses the site when its monthly credits run out. Each production deploy uses credits, while previews and rollbacks don’t.
+Google offers both models free of charge. Use a key from a Google project without billing, so nothing can be charged. Quotas are counted per model. In December 2026 Google’s own refusal named 15 requests a minute for each of the two models, shared by all visitors. A refusal moves the question to the second model, and then to the local answer. Google also has daily limits, shown only in [AI Studio](https://aistudio.google.com/docs/rate-limits). Written rules answers and all the tools need no request. The function allows six requests a minute per visitor. Netlify’s free plan pauses the site when its monthly credits run out. Each production deploy uses credits, while previews and rollbacks don’t.
 
 ## Measure Beeatrice
 
