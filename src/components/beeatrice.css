@@ -102,3 +102,4 @@
 .profile details:first-of-type{margin-top:14px}
 .profile .dialogFoot{border-top:1px solid #33312b;padding-top:14px}
 .profile .hint{margin-top:4px}
+.profile .profileClass ~ .link + label{margin-top:10px}

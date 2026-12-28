@@ -5,7 +5,8 @@
 @keyframes trayIn{from{opacity:0;transform:translate(-50%,14px)}}
 :root:has(.compareTray) .beeLaunch{bottom:86px}
 :root:has(.compareTray) #root footer.wrap{padding-bottom:160px}
-.compareScroll{margin-right:0;padding-right:0;border-block:1px solid #383838;margin-top:10px}
+.compareScroll{margin-right:0;padding-right:0;border-block:1px solid #383838;margin-top:4px}
+.descCheck:has(+ .compareScroll){padding-block:8px}
 .compareScroll table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .compareScroll th,.compareScroll td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid #303030;min-width:140px;overflow-wrap:anywhere}
 .compareScroll thead th,.compareScroll thead td{position:sticky;top:0;background:#1c1c1c;color:var(--gold);z-index:1}

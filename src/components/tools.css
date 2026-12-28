@@ -527,3 +527,12 @@
 .editor.tool .rulesAnswer .combo > .hint {
   margin: 14px 0 10px;
 }
+/* A fold that stands between two parts of a tool keeps the same distance to both. */
+.editor.tool > details {
+  margin-block: 14px 0;
+  padding-block: 2px;
+}
+.editor.tool .areaMap > details {
+  margin-block: 14px 0;
+  padding-block: 2px;
+}
