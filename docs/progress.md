@@ -14,7 +14,7 @@ The aim: more intelligence behind the scenes, less complexity on the screen.
 | Simpler Playground, area map, chat, characters and filters | Done |
 | Shared characters and links between the tools | Done |
 | Quality check before the merge | Done, 28 December 2026. See below |
-| Merge and publish | Waiting for Yoni’s approval |
+| Merge and publish | Approved and merged on 28 December 2026. Yoni publishes the deploy by hand in Netlify |
 
 ### What the quality check found
 
