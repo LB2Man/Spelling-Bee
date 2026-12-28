@@ -23,7 +23,13 @@ export type Links = {
 const either = (names: string[]) => names.slice(0, 4).join(', ') + (names.length > 4 ? ' and more' : '')
 
 /** The idea first. Everything needed to cast it opens underneath. */
-export function ComboCard({ combo: c, spells, links }: { combo: Combo; spells: Spell[]; links: Links }) {
+export function ComboCard({ combo, spells, links }: { combo: Combo; spells: Spell[]; links: Links }) {
+  // Other spells that do the same share one card. Picking one shows its own steps and limits.
+  const [other, swap] = useState('')
+  const all = [combo, ...(combo.also || [])]
+  const c = all.find((x) => x.id === other) || combo
+  // The spell that stays the same in all of them.
+  const same = combo.spells.find((id: string) => all.every((x) => x.spells.includes(id)))
   const parts = c.spells.map((id: string) => spells.find((s) => s.id === id)).filter((s: Spell | undefined): s is Spell => !!s)
   const caster = (i: number) => c.who[c.by[i]] || (c.casters === 1 ? '' : ['First caster', 'Second caster'][c.by[i]])
   const careful = [...c.weaknesses, ...c.limits]
@@ -39,8 +45,20 @@ export function ComboCard({ combo: c, spells, links }: { combo: Combo; spells: S
       <p>{c.benefit}</p>
       <details>
         <summary>
-          How it works <ChevronDown size={17} aria-hidden="true" />
+          How it works{all.length > 1 && ' · ' + (all.length - 1) + ' more ' + (all.length > 2 ? 'spells' : 'spell')} <ChevronDown size={17} aria-hidden="true" />
         </summary>
+        {all.length > 1 && (
+          <label className="swap">
+            Works the same way with
+            <select value={c.id} onChange={(e) => swap(e.target.value)}>
+              {all.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.names.filter((_: string, i: number) => x.spells[i] !== same).join(' + ')}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <ol>
           {c.order.map((t: string) => (
             <li key={t}>{t}</li>
@@ -124,7 +142,7 @@ export function ComboFinder({ spells, books, start, close, links }: { spells: Sp
     return { name: nameOf(m), spells: repertoire(m, spells, m.known.length ? 'known' : 'all'), guessed: !m.known.length }
   }, [who, own, spells, books])
   const { combos, total } = useMemo(
-    () => findCombos(spells, { spell: spell || undefined, kind: kind || undefined, purpose: purpose || undefined, casters, max, each: spell ? 6 : undefined, mine: mine?.spells, people: mine && [mine.name, 'Another caster'], limit }),
+    () => findCombos(spells, { spell: spell || undefined, kind: kind || undefined, purpose: purpose || undefined, casters, max, each: 2, mine: mine?.spells, people: mine && [mine.name, 'Another caster'], limit }),
     [spells, spell, kind, purpose, casters, max, mine, limit],
   )
   const wrong = useMemo(() => (spell ? misleading(spells, spell) : []), [spells, spell])
@@ -143,7 +161,7 @@ export function ComboFinder({ spells, books, start, close, links }: { spells: Sp
           ))}
         </div>
         <div className="between">
-          <span role="status">{chosen || set || kind ? total + (total === 1 ? ' combination' : ' combinations') : 'Example combinations'}</span>
+          <span role="status">{chosen || set || kind ? total + (total === 1 ? ' idea' : ' ideas') : 'Example combinations'}</span>
           <button type="button" className="textButton" aria-expanded={advanced} onClick={() => unfold(!advanced)}>
             Advanced filters{set ? ' (' + set + ')' : ''} <SlidersHorizontal size={15} />
           </button>

@@ -81,7 +81,22 @@ test('spells with real interactions offer several ideas, and the best known come
   assert.equal(all({ spell: 'hex' })[0].name, 'Hex + Eldritch Blast')
   for (const purpose of Object.keys(purposes)) assert.ok(all({ purpose }).length >= 5, purpose)
   assert.ok(all({ count: 3 }).every((c) => c.spells.length === 3) && all({ count: 3 }).length === trios.length)
-  assert.ok(findCombos(spells, { spell: 'web', each: 6, limit: 500 }).total < 60)
+})
+test('interchangeable spells share one card, and none is lost', () => {
+  const single = (c) => !['pair', 'trio'].includes(c.recipe)
+  for (const id of ['web', 'hold-person', 'fireball', 'cloudkill', 'fire-bolt', 'spike-growth']) {
+    const { combos, total } = findCombos(spells, { spell: id, each: 2, limit: 500 })
+    assert.equal(total, combos.length)
+    assert.ok(total <= 20, id + ' ' + total)
+    const shown = combos.flatMap((c) => [c, ...(c.also || [])]).map((c) => c.id)
+    assert.equal(new Set(shown).size, shown.length)
+    assert.deepEqual(shown.sort(), all({ spell: id }).map((c) => c.id).sort())
+    for (const c of combos) for (const x of c.also || []) assert.ok(x.recipe === c.recipe && x.spells.indexOf(id) === c.spells.indexOf(id), x.id)
+  }
+  assert.ok(findCombos(spells, { spell: 'spike-growth', each: 2 }).combos.some((c) => c.spells.includes('telekinesis')))
+  // Without a spell, every rule counts once. This is the number the documents give.
+  const ideas = findCombos(spells, { each: 1, limit: 500 })
+  assert.equal(ideas.total, new Set(ideas.combos.filter(single).map((c) => c.recipe)).size + pairs.length + trios.length)
 })
 test('spells that undo each other are never paired', () => {
   const found = names({ casters: 2 }).concat(names({}))

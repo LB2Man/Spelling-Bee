@@ -184,6 +184,9 @@
 .editor.tool :is(.combo, .chart) details[open] {
   padding-bottom: 14px;
 }
+.editor.tool .combo .swap {
+  margin: 0 0 12px;
+}
 .combo ol {
   padding-left: 20px;
   margin: 0 0 12px;
