@@ -1,6 +1,6 @@
 # How combinations are found and checked
 
-The Combo Finder lists about 2,100 combinations of 328 spells. No AI is involved, so the same spells always give the same answer, offline and for free.
+The Combo Finder knows 131 distinct ideas for 328 spells: 38 written rules, 80 checked pairs and 13 plans with three spells. A rule such as “restrain the target, then cast a spell with an attack roll” fits many spells, so the ideas cover 2,112 sets of spells. Interchangeable spells share one card. No AI is involved, so the same spells always give the same answer, offline and for free.
 
 ## Where they come from
 
@@ -43,5 +43,5 @@ Fourteen are kept in `myths`, and the Combo Finder shows them under “Often sug
 ## Limits
 
 - Feats, class features and items aren’t known, except where a card names one.
-- Many combinations of one kind, such as a condition with a spell that profits from it, resemble each other. That is why similar ones are held back until you choose **Show more**.
+- Interchangeable spells share a card. **Works the same way with** lists the others, and choosing one shows its own steps and limits.
 - 325 library entries are written summaries. A rule that depends on their exact words can be missed.

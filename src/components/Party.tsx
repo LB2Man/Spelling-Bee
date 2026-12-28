@@ -274,9 +274,9 @@ function AddMember({ spells, characters, back, start, choose }: { spells: Spell[
     try {
       const doc = await readDocument(picked, setReading, controller.signal)
       const { character, spellIds } = extract(doc.pages.map((p) => p.text).join('\n\n'), doc.fields, spells)
+      if (!character.classes[0].class) throw new ReadError('I couldn’t find a class in ' + picked.name + ', so this layout can’t be read. Enter the details yourself instead.')
       const m = party.member({ id: crypto.randomUUID(), profile: character, known: spellIds, prepared: [] })
-      const missing = [!m.profile.classes[0].class && 'a class', !spellIds.length && 'any spells'].filter(Boolean).join(' or ')
-      start({ member: m, isNew: true, note: 'Read from ' + picked.name + '. Check every field before you add them.' + (missing ? ' I didn’t find ' + missing + ', so please add that yourself.' : '') })
+      start({ member: m, isNew: true, note: 'Read from ' + picked.name + '. Check every field before you add them.' + (spellIds.length ? '' : ' I didn’t find any spells, so please add them yourself.') })
     } catch (e) {
       if (!controller.signal.aborted) fail(e instanceof ReadError ? e.message : 'This file could not be read. Enter the details yourself instead.')
     } finally {

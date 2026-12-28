@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { clip, docxText, pdfPages } from '../src/utils/documents.mjs'
 import { abilities, spellNumbers, summary } from '../src/utils/character.mjs'
+import { readBoxes } from '../src/utils/boxes.mjs'
 import { extract } from '../src/utils/sheet.mjs'
 const { spells } = JSON.parse(readFileSync('src/data/catalog.json'))
 const file = (name) => new Uint8Array(readFileSync('tests/fixtures/sheets/' + name))
@@ -49,6 +50,30 @@ test('a story about other people doesn’t make up a character', async () => {
 test('a scan has no text and a locked file says so', async () => {
   assert.equal((await read('scan.pdf')).pages.length, 0)
   await assert.rejects(open('locked.pdf'), { name: 'PasswordException' })
+})
+test('a printed sheet is read by position, and an empty one gives nothing', () => {
+  // Boxes the way the official sheets print them: the label under its value, abilities in a column of their own.
+  const at = (str, x, y, w = str.length * 5) => ({ str, width: w, height: 8, transform: [8, 0, 0, 8, x, y], hasEOL: true })
+  const labels = [at('character', 30, 700, 38), at('N', 70, 700, 5), at('ame', 75, 700, 14), at('class & level', 270, 722), at('Player Name', 480, 722), at('race', 270, 696), at('Acrobatics (Dex)', 130, 480), at('Spell Save DC', 330, 90), at('Spellcasting Ability', 200, 90),
+    ...['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'].map((t, i) => at(t, 40, 640 - i * 72))]
+  const box = (values) => extract(values.map((i) => i.str).join('\n'), readBoxes([[...values, ...labels].reverse()]), spells)
+  const scores = [8, 14, 13, 18, 12, 10].flatMap((n, i) => [at(String(n), 55, 595 - i * 72), at((n < 10 ? '−' : '+') + Math.abs(Math.floor((n - 10) / 2)), 50, 618 - i * 72), at('+5', 110, 618 - i * 72)])
+  const { character: c, spellIds } = box([at('Ilsa Thorn', 30, 712), at('Wizard', 270, 732, 32), at('5', 302, 732, 5), at('Gnome', 270, 706), at('INT', 210, 102), at('15', 340, 102), at('Light', 40, 60), ...scores])
+  assert.deepEqual([c.name, c.species, summary(c), c.saveDC, c.spellAbility, abilities.map((a) => c.abilities[a]).join(' '), spellIds.join()], ['Ilsa Thorn', 'Gnome', 'Wizard 5', 15, 'int', '8 14 13 18 12 10', 'light'])
+  assert.deepEqual(readBoxes([labels]), {})
+  const { character: empty } = extract('ATK BONUS DAMAGE/TYPE\nNAME\nCLASS & LEVEL PLAYER NAME\nRACE\nAcrobatics (Dex)\nARMOR\nPERSONALITY TRAITS\nARMOR\nEQUIPMENT\nCOINS', {}, spells)
+  assert.deepEqual([empty.name, empty.species, summary(empty), empty.personality, empty.equipment, empty.backstory], ['', '', '', '', '', ''])
+})
+test('a ready-made character in the style of a stat block', () => {
+  const { character: c } = extract('High Elf Traits\nTrance. You don’t sleep.\nElf Wizard 5\nMedium humanoid (high elf), lawful good\nSTR DEX CON\n10 (+0) 16 (+3) 12 ( +1)\nINT WIS CHA\n18 (+4) 13 (+1) 8 ( − 1)\nSpell Save DC: 15', {}, spells)
+  assert.deepEqual([c.name, c.species, summary(c), abilities.map((a) => c.abilities[a]).join(' '), c.saveDC], ['', 'High Elf', 'Wizard 5', '10 16 12 18 13 8', 15])
+})
+test('fields in other styles', () => {
+  const { character: c, spellIds } = extract('', { Class: 'Cleric', Subclass: 'Life Domain', Level: '5', WIS_Score: '18', WIS_Mod: '+4', Spell_DC: '15', Spell_Attack: '+7', Spell_Ability: 'Wisdom', Spell1_Name: 'Light', Spell1_Notes: 'Aid the party' }, spells)
+  assert.deepEqual([summary(c), c.abilities.wis, c.saveDC, c.attackBonus, c.spellAbility, spellIds.join()], ['Life Domain Cleric 5', 18, 15, 7, 'wis', 'light'])
+  // The modifier in the big box and the score in the small one.
+  const { character: d } = extract('', { ClassLevel: 'Lvl 7 Wizard', STR: '-1', STRmod: '8', INT: '+4', INTmod: '18' }, spells)
+  assert.deepEqual([summary(d), d.abilities.str, d.abilities.int], ['Wizard 7', 8, 18])
 })
 test('pasted sheets and stories are read too', () => {
   const read = (text) => {

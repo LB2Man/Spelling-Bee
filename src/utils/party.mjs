@@ -75,7 +75,7 @@ export function partyCombos(party,spells,{mode='ready',about='',kind,limit=8}={}
  const sets=party.map(m=>repertoire(m,spells,mode)),out=new Map()
  for(let i=0;i<party.length;i++)for(let j=i;j<party.length;j++){
   if(about&&![party[i].id,party[j].id].includes(about))continue
-  const {combos}=findCombos(spells,{kind,mine:sets[i],theirs:i===j?undefined:sets[j],casters:i===j?1:2,people:[nameOf(party[i]),nameOf(party[j])],limit})
+  const {combos}=findCombos(spells,{kind,mine:sets[i],theirs:i===j?undefined:sets[j],casters:i===j?1:2,people:[nameOf(party[i]),nameOf(party[j])],each:1,limit})
   for(const c of combos)if(!out.has(c.spells.join('+'))||out.get(c.spells.join('+')).score<c.score)out.set(c.spells.join('+'),c)
  }
  // Working together comes first, because that is what a party is for.

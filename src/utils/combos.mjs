@@ -370,11 +370,32 @@ export function buildTrio(entry,by,people=['The first caster','The second caster
 }
 
 /**
+ * A rule such as "anything that restrains, then any spell with an attack roll" fits dozens of spells, and that is one
+ * idea, not dozens. Only its best cards stay, and the first of them carries the others in `also`.
+ * @template T @param {T[]} rows @param {number} each @param {string|undefined} spell @returns {(T&{also?:T[]})[]}
+ */
+function fold(rows,each,spell){
+ if(each===Infinity)return rows
+ const cards=new Map(),perRule={}
+ return rows.filter((/** @type {any} */ c)=>{
+  if(c.recipe==='pair'||c.recipe==='trio')return true
+  const idea=c.recipe+(spell?c.spells.indexOf(spell):c.spells[0]),first=cards.get(idea)
+  // The best known combinations always keep their own card.
+  if(first&&!(spell&&(perRule[idea]<each||classics.has(c.spells.join('+'))))){first.also.push(c);return false}
+  if(!spell&&perRule[c.recipe]>=each)return false
+  const key=spell?idea:c.recipe
+  perRule[key]=(perRule[key]||0)+1
+  if(!first)cards.set(idea,c)
+  c.also=[]
+  return true
+ })
+}
+/**
  * @param {import('../types').Spell[]} spells the catalog of the active campaign
  * @param {{spell?:string,kind?:string,purpose?:string,casters?:0|1|2,max?:number,count?:0|2|3,each?:number,mine?:Set<string>,theirs?:Set<string>,people?:string[],limit?:number}} options
  *   `mine` is what the first person can cast and `theirs` what a second one can, with their names in `people`.
  *   Without them, one caster means a class that has all the spells. `count` asks for two or three spells, and `each` is the most
- *   combinations one rule may add.
+ *   cards one rule may add. The rest of its spells are then in `also` of its best card.
  */
 export function findCombos(spells,{spell,kind,purpose,casters=0,max=9,count=0,each=Infinity,mine,theirs,people,limit=12}={}){
  const usable=spells.filter(s=>s.level<=max),found=new Map(),by=new Map(usable.map(s=>[s.id,s]))
@@ -433,8 +454,8 @@ export function findCombos(spells,{spell,kind,purpose,casters=0,max=9,count=0,ea
   const names=people&&(straight?people:[people[1],people[0]]),combo=buildTrio(entry,by,names)
   if(combo)keep({...combo,who:!people?[]:alone?[people[0]]:names},9.5-(alone||casters?0:1)-(combo.dm?1:0)-(spell?1.2:0))
  }
- // The best first, without ten variations of one idea in a row. What barely helps is left out.
- const counts={},rows=[...found.values()].filter(c=>c.score>=3.5).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).filter(c=>['pair','trio'].includes(c.recipe)||(counts[c.recipe]=(counts[c.recipe]||0)+1)<=each)
+ // The best first. What barely helps is left out.
+ const rows=fold([...found.values()].filter(c=>c.score>=3.5).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)),each,spell)
  const used={},wide=purpose?.length||kind?.length
  for(const c of rows)for(const [key,cost] of [[c.recipe==='pair'||c.recipe==='trio'?'':c.recipe,0.9],[c.purpose,wide?0:0.35],...c.spells.filter(id=>id!==spell).map(id=>[id,spell?0.4:0.9])])
   if(key)c.score-=(used[key]=(used[key]||0)+1)*Number(cost)

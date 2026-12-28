@@ -1,5 +1,6 @@
 // Reading and searching uploaded text on the device. A document is split into passages, and only the few that
 // match a question are ever offered to the AI, after the player agrees.
+import {readBoxes} from './boxes.mjs'
 import {tokens} from './search.mjs'
 
 export const MAX_BYTES=15*1024*1024,MAX_PAGES=150,MAX_TEXT=400000
@@ -77,16 +78,21 @@ export function suiting(docs,question,most=12000){
 
 /** Text and form fields of an opened PDF. `each` hears about every page before it is read. */
 export async function pdfPages(/** @type {any} */doc,each=/** @type {(page:number,count:number)=>void} */(()=>{})){
- const pages=[],/** @type {Record<string,string>} */fields={},count=Math.min(doc.numPages,MAX_PAGES)
+ const pages=[],printed=[],/** @type {Record<string,string>} */fields={},count=Math.min(doc.numPages,MAX_PAGES)
  for(let n=1;n<=count;n++){
    each(n,count)
    const page=await doc.getPage(n),{items}=await page.getTextContent()
-   for(const a of await page.getAnnotations())
+   for(const a of await page.getAnnotations()){
+     // Text typed on top of a sheet with a browser or a PDF reader.
+     if(a.subtype==='FreeText')(a.contentsObj?.str||'').split(/\r\n?|\n/).forEach((str,i)=>items.push({str,width:a.rect[2]-a.rect[0],height:9,transform:[9,0,0,9,a.rect[0],a.rect[3]-10-11*i],hasEOL:true}))
      if(a.fieldName&&typeof a.fieldValue==='string'&&a.fieldValue.trim()&&Object.keys(fields).length<600)fields[String(a.fieldName).slice(0,80)]=a.fieldValue.slice(0,20000)
+   }
+   if(n<=8)printed.push(items)
    pages.push({page:n,text:pageText(items)})
    page.cleanup()
  }
- return {pages,fields,more:doc.numPages>count}
+ // A sheet that was printed or typed on has no fields, so its boxes are read by position.
+ return {pages,fields:Object.keys(fields).length>3?fields:{...readBoxes(printed),...fields},more:doc.numPages>count}
 }
 // Wide gaps on a line are kept as tabs, so columns of a sheet stay apart.
 function pageText(items){

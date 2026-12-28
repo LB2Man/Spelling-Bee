@@ -80,7 +80,7 @@ function section(text,key,max,all=false){
 const pickField=(fields,...patterns)=>{for(const p of patterns){const key=Object.keys(fields).find(k=>p.test(k.trim())&&String(fields[k]).trim());if(key)return String(fields[key]).trim()}return ''}
 const wellKnown={Wizard:['Bladesinger','Bladesinging','Chronurgy','Graviturgy','Order of Scribes','War Magic'],Rogue:['Assassin','Thief','Swashbuckler','Mastermind','Soulknife','Phantom','Scout','Arcane Trickster'],Fighter:['Champion','Battle Master','Echo Knight','Samurai','Cavalier','Rune Knight','Eldritch Knight'],Ranger:['Gloom Stalker','Beast Master','Hunter'],Warlock:['Hexblade','Archfey','Fathomless']}
 // Most classes name their subclasses in one style.
-const styles={Bard:/\bCollege of (?:the )?[A-Z]\w+/,Druid:/\bCircle of (?:the )?[A-Z]\w+/,Paladin:/\bOath of (?:the )?[A-Z]\w+/,Cleric:/\b[A-Z]\w+ Domain\b/,Monk:/\b(?:Way|Warrior) of (?:the )?[A-Z]\w+(?: [A-Z]\w+)?/,Barbarian:/\bPath of (?:the )?[A-Z]\w+(?: [A-Z]\w+)?/}
+const styles={Bard:/\bCollege of (?:the )?[A-Z]\w+/,Druid:/\bCircle of (?:the )?[A-Z]\w+/,Paladin:/\bOath of (?:the )?[A-Z]\w+/,Cleric:/\b(?!Divine)[A-Z]\w+ Domain\b/,Monk:/\b(?:Way|Warrior) of (?:the )?[A-Z]\w+(?: [A-Z]\w+)?/,Barbarian:/\bPath of (?:the )?[A-Z]\w+(?: [A-Z]\w+)?/}
 function subclassIn(name,text,spells){
  const lower=' '+simple(text)+' ',has=n=>lower.includes(' '+simple(n)+' ')
  const entry=[...new Set(spells.flatMap(s=>s.subclasses||[]))].filter(e=>e.startsWith(name+' · ')).map(e=>e.split(' · ')[1]).find(has)
@@ -107,13 +107,35 @@ function namedIn(text){
    {const name=text.match(new RegExp(p,'u'))?.[1];if(name&&!allClasses.includes(name)&&!species.includes(name)&&!/^(?:The|There|He|She|It|They|This|My)\b/.test(name))return name}
  return text.match(/(?:קוראים לי|שמי|השם שלי(?: הוא)?) ([א-ת]{2,}(?:[ -][א-ת]{2,})?)(?= ו?אני|[,.\n]|$)/)?.[1]
 }
+// Words that are printed on empty sheets. They are never someone's name, species or story.
+const printed=/\b(?:class|levels?|player name|character name|background|alignment|experience points|faction|race|subclass|saving throws?|proficiency|(?:atk|attack) bonus|atk|damage|max|current|failures|successes|acrobatics|athletics|arcana|investigation|sleight of hand|copper|cp|gp|attunement|humanoid|name)\b/i
+const clean=values=>Object.fromEntries(Object.entries(values).filter(([k,v])=>!['name','species','subclass'].includes(k)||!printed.test(v=v.split(/[.,;(|]\s/)[0])&&!(k==='name'&&/[/()+\d]/.test(v))))
+const stock=/^(?:history|nature|religion|insight|medicine|perception|survival|deception|intimidation|performance|persuasion|stealth|animal handling|light|medium|heavy|shields)(?: \((?:str|dex|con|int|wis|cha)\))?$/i
+/** Mostly headings and printed words: the sheet itself, not what someone wrote on it. */
+const template=text=>{const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);return lines.filter(l=>l.length<60&&(printed.test(l)||labelOf(l)||stock.test(l)||/^\P{Ll}*$/u.test(l)&&!/[א-ת]/.test(l))).length>lines.length/2}
+/**
+ * Ready-made characters, such as those on D&D Beyond, look like a stat block: "Elf Wizard 5" as the title,
+ * "Medium humanoid (high elf)", and two rows of scores such as "10 (+0)".
+ */
+function statBlock(text){
+ const out=/** @type {Record<string,string>} */({}),pairs=[...text.matchAll(/(?<!\d)(\d{1,2}) ?\( ?([+−–-]?) ?(\d) ?\)/g)].map(m=>({at:m.index,score:m[1],fits:Math.floor((Number(m[1])-10)/2)===Number((/[−–-]/.test(m[2])?'-':'')+m[3])}))
+ const from=text.search(/\bSTR\s+DEX\s+CON\b/i),six=pairs.filter(p=>p.at>from).slice(0,6)
+ // Some of the official ones have a wrong modifier, so one is forgiven.
+ if(from<0||six.length<6||six.filter(p=>p.fits).length<5)return out
+ abilities.forEach((a,i)=>{out[a]=six[i].score})
+ const title=[...text.matchAll(new RegExp('^((?:\\p{Lu}[\\p{L}\'’-]+\\s+){0,3})('+allClasses.join('|')+') (\\d{1,2})\\s*$','gmu'))]
+ if(new Set(title.map(m=>m[2]+m[3])).size===1)out.class=title[0][2]+' '+title[0][3]
+ const kind=text.match(/\b(?:Tiny|Small|Medium|Large) \w+ \(([^)\n]{3,40})\)/)?.[1]
+ if(kind)out.species=kind.replace(/(^|[\s-])\p{Ll}/gu,l=>l.toUpperCase())
+ return out
+}
 /**
  * A first draft of a profile from a document. Form fields of a fillable sheet are the most reliable, then
  * labelled values, then prose.
  */
-export function extract(source,fields={},spells=/** @type {any[]} */([])){
- const text=unmark(source)
- const c=blank(),found=[],known=labelled(text),everything=text+'\n'+Object.values(fields).join('\n')
+export function extract(source,filled={},spells=/** @type {any[]} */([])){
+ const text=unmark(source),fields=/** @type {Record<string,string>} */(Object.fromEntries(Object.entries(filled).map(([k,v])=>[k.replace(/_/g,' '),v])))
+ const c=blank(),found=[],known=fields.Printed?{}:{...clean(labelled(text)),...statBlock(text)},everything=text+'\n'+Object.values(fields).join('\n')
  const set=(name,value)=>{if(value!==undefined&&value!==''){c[name]=value;found.push(name)}}
  const level=pickField(fields,/^class ?(?:&|and|\/)? ?level/i,/^class/i)||known.class||''
  const total=whole((pickField(fields,/^(?:character )?level$/i)||known.level||'').match(/^\d+/)?.[0],1,20)
@@ -123,30 +145,37 @@ export function extract(source,fields={},spells=/** @type {any[]} */([])){
  if(rows.length){
    const stated=pickField(fields,/^(?:sub ?class|archetype)$/i)||known.subclass||''
    // "Warlock (Hexblade) 7" names the subclass beside the class.
-   c.classes=rows.slice(0,5).map((r,i)=>({class:r.class,level:r.level||(rows.length===1&&total)||1,subclass:!i&&stated||r.subclass?.split(' · ')[1]||subclassIn(r.class,level,spells)||subclassIn(r.class,everything,spells)}))
+   const alone=rows.length===1&&(total||whole(level.match(/\d{1,2}/)?.[0],1,20))
+   c.classes=rows.slice(0,5).map((r,i)=>({class:r.class,level:r.level||alone||1,subclass:!i&&stated||r.subclass?.split(' · ')[1]||subclassIn(r.class,level,spells)||subclassIn(r.class,everything,spells)}))
    found.push('classes')
  }
  // A title on its own counts as the name only when the text describes a character.
- const first=text.split('\n').map(l=>l.trim()).find(Boolean)||'',title=rows.length&&/^\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){0,3}$/u.test(first)&&!labelOf(first)&&!/\b(?:sheet|character|story|chapter|the|my|journal|campaign)\b/i.test(first)?first:''
+ const first=text.split('\n').map(l=>l.trim()).find(Boolean)||'',title=rows.length&&/^\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){0,3}$/u.test(first)&&!labelOf(first)&&!/\b(?:sheet|character|story|chapter|the|my|journal|campaign|traits|features)\b/i.test(first)?first:''
  set('name',short(pickField(fields,/^character ?name/i,/^name$/i)||(known.name||'').split(/[.,;(|]\s/)[0]||namedIn(text)||title,60))
  const race=pickField(fields,/^(?:race|species)\b/i)||known.species||''
  set('species',short(hebrewSpecies[race]||race,60)||(rows.length?species.filter(s=>new RegExp('\\b'+s+'\\b','i').test(text)).sort((a,b)=>b.length-a.length)[0]:'')||'')
  for(const a of abilities){
    const long={str:'ength',dex:'terity',con:'stitution',int:'elligence',wis:'dom',cha:'risma'}[a]
-   const n=whole(pickField(fields,new RegExp('^'+a+'(?:'+long+')?(?: ?score)?$','i'))||known[a]?.match(/^\d{1,2}/)?.[0]||text.match(new RegExp('\\b'+a+'(?:'+long+')?\\b\\s*(?:score)?\\s*[:=]?\\s*(\\d{1,2})\\b(?!\\s*(?:/|feet|ft))','i'))?.[1],1,30)
+   const main=pickField(fields,new RegExp('^'+a+'(?:'+long+')?(?: ?score)?$','i')),small=pickField(fields,new RegExp('^'+a+'(?:'+long+')? ?mod(?:ifier)?$','i'))
+   // Many people write the modifier in the big box and the score in the small one.
+   const swapped=/^\d{1,2}$/.test(small)&&Number(main)===Math.floor((Number(small)-10)/2)&&Number(small)!==Math.floor((Number(main)-10)/2)
+   const n=whole((swapped?small:main)||known[a]?.match(/^\d{1,2}/)?.[0]||!fields.Printed&&text.match(new RegExp('\\b'+a+'(?:'+long+')?\\b\\s*(?:score)?\\s*[:=]?\\s*(\\d{1,2})\\b(?!\\s*(?:/|feet|ft))','i'))?.[1]||undefined,1,30)
    if(n!==undefined){c.abilities[a]=n;if(!found.includes('abilities'))found.push('abilities')}
  }
  const number=v=>v?.match(/^[+-]?\d{1,2}(?!\d)/)?.[0].replace('+','')
- set('saveDC',whole(number(pickField(fields,/spell ?save ?dc/i))??number(known.dc)??text.match(/spell save dc\s*(?:is|of|[:=])?\s*(\d{1,2})/i)?.[1],1,40))
- set('attackBonus',whole(number(pickField(fields,/spell ?(?:atk|attack) ?bonus/i))??number(known.attack)??text.match(/spell attack(?: bonus| modifier)?\s*(?:is|of|[:=])?\s*\+?(\d{1,2})/i)?.[1],-5,30))
- const ability=simple(pickField(fields,/^spell ?casting ?ability/i)||known.ability||'').slice(0,3)
+ set('saveDC',whole(number(pickField(fields,/spell ?(?:save ?)?dc/i))??number(known.dc)??text.match(/spell save dc\s*(?:is|of|[:=])?\s*(\d{1,2})/i)?.[1],1,40))
+ set('attackBonus',whole(number(pickField(fields,/spell ?(?:atk|attack)(?: ?bonus)?(?: ?\d+)?$/i))??number(known.attack)??text.match(/spell attack(?: bonus| modifier)?\s*(?:is|of|[:=])?\s*\+?(\d{1,2})/i)?.[1],-5,30))
+ const ability=simple(pickField(fields,/^spell ?(?:casting ?)?ability/i)||known.ability||'').slice(0,3)
  if(abilities.includes(ability))set('spellAbility',ability)
  for(const [name,pattern] of /** @type {[string,RegExp][]} */([['feats',/^feats?$/i],['features',/^feat\+?traits|^features/i],['equipment',/^equipment/i],['personality',/^personality/i],['backstory',/^back ?story/i]]))
-   set(name,short(pickField(fields,pattern)||section(text,name,longFields[name]),longFields[name]))
+{const own=section(text,name,longFields[name]);set(name,short(pickField(fields,pattern)||(template(own)?'':own),longFields[name]))}
  // Prose without any labels is a backstory.
- if(!c.backstory&&text.trim().length>80&&!found.includes('abilities'))set('backstory',short(text.replace(/\t/g,' '),longFields.backstory))
+ if(!c.backstory&&text.trim().length>80&&!found.includes('abilities')&&!template(text))set('backstory',short(text.replace(/\t/g,' '),longFields.backstory))
  // Short everyday words such as "light" or "aid" need a labelled spell list to count.
- const plain=' '+simple(everything)+' ',list=' '+simple(Object.entries(fields).filter(([k])=>/^spells?\b|^spell ?name/i.test(k)).map(([,v])=>v).join(' | ')+' '+section(text,'spells',3000,true))+' '
- const spellIds=spells.filter(s=>{const n=' '+simple(s.name)+' ';return list.includes(n)||s.name.includes(' ')&&plain.includes(n)}).map(s=>s.id)
+ const plain=' '+simple(everything)+' ',list=' '+simple(Object.entries(fields).filter(([k])=>/^spells?\b|^spell ?\d* ?name/i.test(k)&&k!=='Spell boxes').map(([,v])=>v).join(' | ')+' '+section(text,'spells',3000,true))+' '
+ const boxes=new Set((fields['Spell boxes']||'').split('\n').map(simple))
+ // Printed sheets describe later levels too, so a spell mentioned in passing has to be within reach.
+ const reach=Math.min(9,Math.ceil((c.classes.reduce((n,r)=>n+(r.class?r.level:0),0)||20)/2))
+ const spellIds=spells.filter(s=>{const n=' '+simple(s.name)+' ';return list.includes(n)||boxes.has(n.trim())||s.name.includes(' ')&&s.level<=reach&&plain.includes(n)}).map(s=>s.id)
  return {character:c,found,spellIds}
 }
