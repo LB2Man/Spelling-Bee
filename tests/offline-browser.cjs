@@ -122,7 +122,7 @@ const server = http.createServer((req, res) => {
     await page.locator('.beeChat').getByRole('button', { name: 'Close' }).click()
     await page.getByRole('button', { name: 'Tools', exact: true }).first().click()
     await page.getByRole('button', { name: /Rules Assistant/ }).click()
-    await page.getByLabel('Your rules question').fill('How does surprise work?')
+    await page.getByLabel('Your rules question').fill('What does the prone condition do?')
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
     await page.locator('.ruling blockquote').first().waitFor()
     // Back online, the open page returns to the live rules by itself.

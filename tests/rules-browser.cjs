@@ -96,7 +96,7 @@ const base = 'http://localhost:4179/'
       await snap(page, 'rules-' + viewport.width)
 
       // Without the AI, the closest passages are shown as they stand.
-      await ask('How does surprise work?')
+      await ask('What does the prone condition do?')
       await last.getByText(/temporarily unavailable/).waitFor()
       await last.locator('blockquote').first().waitFor()
       assert.equal(sent.at(-1).mode, 'rules')
