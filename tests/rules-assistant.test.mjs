@@ -95,13 +95,13 @@ test('the AI is asked only when nothing is written, and can’t invent rules', a
   const ask = async (body) => (sent.push(body), reply)
   await answer('Can I cast two spells in one turn?', { ask, house: 'secret house rule about spells per turn' })
   assert.equal(sent.length, 0)
-  const good = await answer('How does surprise work?', { ask })
+  const good = await answer('How does the Help action work?', { ask })
   assert.equal(good.source, 'gemini')
   assert.equal(sent[0].mode, 'rules')
   assert.ok(good.parts[2024].quotes.every((q) => rules.some((r) => r.text === q.text && r.page === q.page)))
   assert.equal(good.parts[2024].example, undefined, 'an example with a number of its own is left out')
   for (const bad of [{ ...reply, short: 'You lose 7 turns.' }, { ...reply, uses: [44] }, { ...reply, uses: [] }, { failure: 'outage' }, null]) {
-    const plain = await answer('How does surprise work?', { ask: async () => bad })
+    const plain = await answer('How does the Help action work?', { ask: async () => bad })
     assert.equal(plain.source, 'passages')
     assert.ok(plain.failure && plain.parts[2024].quotes.length)
   }
@@ -137,4 +137,39 @@ test('the function accepts rules questions and checks what comes back', async (t
   assert.match(body.systemInstruction.parts[0].text, /ONLY the numbered passages/)
   for (const bad of [{ mode: 'other' }, { edition: '3e' }, { passages: [] }, { passages: [['a', 'x'.repeat(1601)]] }, { passages: Array(10).fill(['a', 'b']) }]) assert.equal((await post(bad)).status, 400, JSON.stringify(bad).slice(0, 40))
   assert.equal(validatedRuling({ short: 'x', explanation: '', uses: [], certain: 'clear' }, [['a', 'b']]), null)
+})
+
+test('the rules that changed most have an answer of their own in each edition', async () => {
+  const both = async (q) => { const a = await answer(q); assert.equal(a.source, 'guide', q); assert.ok(a.changed, q); return a.parts }
+  for (const [q, now, then] of [
+    ['How does surprise work?', /Disadvantage on its Initiative/, /can’t move or act on its first turn/],
+    ['How do I grapple someone?', /Strength or Dexterity save/, /Athletics\) check against/],
+    ['Can I shove someone as part of my attack?', /Prone/, /Athletics\) check against/],
+    ['Can I hide in dim light?', /DC 15/, /Whoever searches/],
+    ['Can I drink a potion as a bonus action?', /takes a Bonus Action/, /takes an action/],
+    ['How does two-weapon fighting work?', /Light weapon/, /other hand/],
+    ['Can I smite twice in one turn?', /once per turn/, /class feature/],
+    ['Does a long rest restore all hit dice?', /all spent Hit Point Dice/, /up to half/],
+  ]) {
+    const parts = await both(q)
+    assert.match(parts[2024].short, now, q)
+    assert.match(parts[2014].short, then, q)
+  }
+  assert.equal((await answer('What happens at 0 hit points?')).title, 'Dropping to 0 Hit Points')
+  // Neighbours keep the answers they had.
+  for (const [q, title] of [['Can I cast a spell while grappled?', /grappled/], ['Can I hide behind a larger creature?', /cover|behind/i], ['Can I shove an enemy into Spirit Guardians?', /Forced movement/], ['Does Blinding Smite need concentration?', /Blinding Smite/]])
+    assert.match((await answer(q)).title, title, q)
+})
+
+test('passages that only come close are never called the answer', async () => {
+  for (const q of ['Does Mage Armor last until a long rest?', 'Does True Strike give advantage?', 'Does Healing Word heal 2d4?', 'Can I swap weapons during an attack?', 'Can I use Inspiration to reroll?']) {
+    const a = await answer(q)
+    assert.equal(a.sure, 'unknown', q)
+    assert.match(a.parts[a.edition].short, /no written answer|couldn’t find/, q)
+  }
+  const exact = await answer('What does the prone condition do?')
+  assert.equal(exact.sure, 'rules')
+  assert.match(exact.parts[2024].quotes[0].title, /Prone/)
+  assert.match((await answer('Does Spiritual Weapon need concentration?')).parts[2024].short, /^Yes\./)
+  assert.match((await answer('Does Magic Missile need concentration?')).parts[2024].short, /^No\./)
 })

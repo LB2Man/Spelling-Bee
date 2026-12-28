@@ -94,6 +94,7 @@ const Beeatrice = later(
   <Launch onClick={() => (early = [])}>🐝 Ask Beeatrice</Launch>,
   () => <Launch onClick={() => location.reload()}>🐝 Reload to ask Beeatrice</Launch>,
 )
+const RulesAssistant = later(() => import('../components/Rules').then((m) => m.RulesAssistant))
 const ComboFinder = later(() => import('../components/Combos').then((m) => m.ComboFinder))
 const Playground = later(() => import('../components/Playground').then((m) => m.Playground))
 const PartySynergy = later(() => import('../components/Party').then((m) => m.PartySynergy))
@@ -207,6 +208,8 @@ export function App({
   const [answer, setAnswer] = useState(() => initAnswer(spells))
   const [compared, setCompared] = useState<string[]>([])
   const [comparing, openCompare] = useState(false)
+  /** The question the Rules Assistant opens with. It opens over a tool, so closing it leads back there. */
+  const [consulting, consultRules] = useState<string | null>(null)
   const askBee = useRef<(question?: string, rules?: boolean) => void>((...asked) => {
     early = asked
   })
@@ -480,10 +483,7 @@ export function App({
   const links: Links = {
     show: reveal,
     ask: consult,
-    rule: (question) => {
-      close()
-      askBee.current(question, true)
-    },
+    rule: consultRules,
     compare: (ids) => {
       setCompared(ids.slice(0, MAX_COMPARE))
       openCompare(true)
@@ -505,7 +505,7 @@ export function App({
         return <ToolsMenu close={close} choose={(type) => {
           if (type !== 'rules') return open({ type })
           close()
-          askBee.current(undefined, true)
+          consultRules('')
         }} />
       case 'combos':
         return <ComboFinder spells={spells} books={books} start={m.spell?.id || ''} close={close} links={links} />
@@ -1124,6 +1124,22 @@ export function App({
         addBook={addBook}
       />
       {modal && dialog(modal)}
+      {consulting !== null && (
+        <RulesAssistant
+          spells={spells}
+          house={active?.campaign.rules || ''}
+          start={consulting}
+          close={() => consultRules(null)}
+          show={(id) => {
+            consultRules(null)
+            reveal(id)
+          }}
+          ask={(question) => {
+            consultRules(null)
+            consult(question)
+          }}
+        />
+      )}
       {message && (
         <div className="toast" role="status">
           <Check size={17} />

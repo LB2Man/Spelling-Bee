@@ -1,18 +1,27 @@
-.ruling{margin-top:8px}
-.ruling .short{font-size:18px;color:#ffe7a8}
-.ruling p{margin:8px 0}
-.ruling ul{margin:4px 0 10px;padding-inline-start:20px;list-style:disc}
-.ruling li{margin:4px 0}
-.ruling b{color:#ffda75}
-.ruling .editions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ruling .editions button,.beeKind button{font-size:14px;min-height:40px;border-radius:20px;padding:6px 14px}
-.ruling .editions button[aria-pressed=true],.beeKind button[aria-pressed=true]{background:#3a2f16;border-color:#d9a93c;color:#ffe7a8}
-.ruling .editions span{margin-inline-start:auto;color:#ccc1ab;font-size:14px}
-.ruling .tableRule{border-inline-start:3px solid #d9a93c;padding-inline-start:12px}
-.ruling details{margin:10px 0;border:1px solid #51472c;border-radius:12px;padding:0 14px}
-.ruling summary{cursor:pointer;padding:11px 0;color:#ffda75}
-.ruling figure{margin:0 0 14px}
-.ruling blockquote{margin:0;white-space:pre-line;color:#f6f0e2;font-size:15px}
-.ruling figcaption{color:#ccc1ab;font-size:14px;margin-top:5px}
-.ruling a{color:#ffda75;text-decoration:underline}
-.beeChat .beeKind{display:flex;gap:6px;margin:12px 0}
+.ruling { overflow-wrap: anywhere; }
+.ruling :where(p, h3, ul, figure, blockquote) { margin: 0; }
+.ruling > * + *, .ruling details > * + * { margin-top: 10px; }
+.ruling h3 { color: #ffcd35; font-size: 18px; line-height: 1.35; }
+.ruling > .standing { margin-top: 2px; color: #bdb9b0; font-size: 14px; }
+.ruling p { line-height: 1.55; }
+.ruling .short { font-size: 17px; font-weight: 600; color: #f6f0e2; }
+.ruling ul { padding-inline-start: 20px; list-style: disc; line-height: 1.5; }
+.ruling li + li { margin-top: 4px; }
+.ruling .note { border-inline-start: 3px solid #d9a93c; padding: 0 0 0 12px; background: none; }
+.ruling .hint { color: #bdb9b0; font-size: 14px; }
+.ruling details { border-top: 1px solid #33312b; padding: 0; }
+.ruling details[open] { padding-bottom: 6px; }
+.ruling summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; cursor: pointer; color: #ffda75; }
+.ruling summary svg { flex: none; transition: transform .15s; }
+.ruling details[open] > summary svg { transform: rotate(180deg); }
+.ruling details > summary + * { margin-top: 0; }
+.ruling blockquote { white-space: pre-line; color: #f6f0e2; font-size: 15px; line-height: 1.55; }
+.ruling figcaption { color: #d4ba73; font-size: 14px; font-weight: 600; }
+.ruling .sources { display: flex; gap: 12px; border-top: 1px solid #33312b; padding-top: 12px; font-size: 14px; }
+.ruling .sources > svg { flex: none; margin-top: 1px; color: #ffcd35; }
+.ruling .sources > div { display: grid; gap: 10px; min-width: 0; }
+.ruling .sources b { font-size: 15px; }
+.ruling .sources p { margin-top: 3px; color: #d8d4ca; line-height: 1.5; }
+.ruling .sources :is(a, small) { display: block; width: fit-content; font-size: 14px; color: #bdb9b0; }
+.ruling .sources a svg { display: inline; vertical-align: -1px; }
+.ruling .sources a { color: #ffda75; text-decoration: underline; text-underline-offset: 3px; padding-block: 3px; }

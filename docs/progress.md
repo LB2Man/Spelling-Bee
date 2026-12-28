@@ -1,6 +1,32 @@
-# Spelling Bee 3.0 progress
+# Spelling Bee progress
 
-Read this first when continuing the work. It records what is done, what is left and why things are the way they are. The full brief is Yoni’s “Spelling Bee 3.0” text. Update this file in the same commit as the work.
+Read this first when continuing the work. It records what is done, what is left and why things are the way they are. The full briefs are Yoni’s “Spelling Bee 3.0” and “3.1” texts. Update this file in the same commit as the work.
+
+## Version 3.1
+
+The aim: more intelligence behind the scenes, less complexity on the screen.
+
+| Part | State |
+|---|---|
+| Combination engine: 131 ideas for 328 spells, one card per idea | Done. See [combos](combos.md) |
+| Combo Finder and Party Synergy, new windows | Done |
+| Rules Assistant: source order, official rulings, own window | Done |
+| Simpler Playground, area map, chat, characters and filters | Done |
+| Shared characters and links between the tools | Done |
+| Quality check before the merge | Done, 28 December 2026. See below |
+| Merge and publish | Approved and merged on 28 December 2026. Yoni publishes the deploy by hand in Netlify |
+
+### What the quality check found
+
+- **Combinations.** The 2,112 pairs and trios came from 131 ideas. They are now folded into one card per idea. Every written pair and trio was read again, and samples of every rule.
+- **Character sheets.** Of 160 real D&D Beyond characters only one was read correctly. Now class, level, abilities and species are right in all 160. `boxes.mjs` reads printed sheets by position. The files themselves belong to Wizards and aren’t in the repository.
+- **Rules.** Passages that only came close were presented as the answer. Nine topics and 27 weapon, armor and inspiration passages were added. All 70 links to the two compendiums were compared with their text.
+- **Gemini.** The benchmark stopped at 15 requests a minute, the free limit for each model. It wasn’t the daily limit.
+- **Saved data.** Books, conversations, characters, documents and a party made in 3.0 were opened in 3.1 and again in 3.0. Nothing changed.
+
+## Version 3.0
+
+All of it is live since 27 December 2026.
 
 | Phase | State |
 |---|---|
@@ -11,12 +37,12 @@ Read this first when continuing the work. It records what is done, what is left 
 | 5. Advanced filters and metadata | Done |
 | 6. Spell comparison | Done |
 | 7. Design, accessibility, offline | Done. The Tools menu came with phase 10, and phase 11 added the playground to it |
-| 8. Roles, DM approval, campaign isolation | Built and tested. The owner has to [publish the new Firestore rules](campaigns.md#turn-it-on) |
-| 9. Spell editor and homebrew | Done. Drafts and history in the standard library also need the new Firestore rules |
+| 8. Roles, DM approval, campaign isolation | Done. The new Firestore rules are published |
+| 9. Spell editor and homebrew | Done |
 | 10. Combo Finder and Party Synergy | Done |
 | 11. Spell Playground | Done |
 | 12. Rules Assistant | Done |
-| 13. Full regression and documentation | Done, except checks on the live site and on real phones |
+| 13. Full regression and documentation | Done, except checks on real phones |
 
 ## Rules for this work
 
@@ -67,10 +93,16 @@ Phase 13 added 41 scenarios (`npm run eval:scenarios`), which found three mistak
 - **The consistency check hints and never blocks.** `check.mjs` raises a remark on about 14 of the 664 library spells, so a remark usually means something.
 - **An old version goes into the editor, not straight to players.** Publishing it is a normal save with the same conflict check.
 - **Combinations come from written rules, not AI.** The same spells always give the same answer, offline and for free. Each recipe carries its own rule text and limits. A spell that a DM changed counts only while its text still supports the recipe.
-- **A party is a list on this device.** Friends join it through a file they export on purpose, and that file never contains a backstory.
+- **A party is a list on this device.** Members are entered, taken from saved characters or read from a sheet. The JSON file that friends could exchange in 3.0 is gone, because nobody should need to know what that is. Characters can still move to another device through a file, folded away in the character form.
+- **A sheet never joins a party unchecked.** What was read opens in the same form as a member entered by hand, with a note about what is missing.
+- **Party advice counts only spells a member has.** A class alone says nothing. Questions with “could” or “learn” look at the whole class list and say so.
+- **2024 first, and one edition per answer.** 2014 answers a question only when it is asked for, or when the 2024 text has nothing on it. The answer then says so.
+- **Pages only where the text is.** The free documents’ pages are checked by a test. The handbook’s own pages can’t be checked here, so the answer names its section.
+- **Only the Sage Advice Compendium counts as an official clarification.** It says itself that what staff write elsewhere is advice. The rulings are short paraphrases with the address of each original.
+- **Gemini can’t name an authority.** An explanation that mentions a book, a page or a designer that isn’t in its passages is dropped.
 - **Exact chances instead of simulated rolls.** `damage.mjs` adds up distributions, so results never wobble and tests can compare them with hand calculations. A test also checks that the lowest slot of every hand-written entry matches the library.
 - **Refuse rather than guess.** Spells whose damage depends on the DM, a random table or another attack are refused or marked.
-- **Rules answers are written by hand first.** 25 topics have a reviewed answer for each edition, and each one names the passages it rests on. The AI explains only what isn’t covered, or translates the written answer into Hebrew.
+- **Rules answers are written by hand first.** 38 topics have a reviewed answer for each edition, and each one names the passages it rests on. The AI explains only what isn’t covered, or translates the written answer into Hebrew.
 - **Quotes come from a file, never from a model.** `rules.json` is extracted from the two CC BY documents. The model returns passage numbers, and the site shows the text and page.
 - **“Not found” isn’t “not allowed”.** The free documents leave rules out. One example is the 2014 rule on stacking the same spell, and the answer says so.
 - **Rules questions stay out of conversation memory**, so “Can I cast while grappled?” doesn’t turn later suggestions into escapes.
@@ -82,8 +114,8 @@ Phase 13 added 41 scenarios (`npm run eval:scenarios`), which found three mistak
 
 ## Next steps
 
-1. Publish the new Firestore rules, then the site. Follow [campaigns](campaigns.md#turn-it-on). Phases 7 to 13 are pull requests 8 to 14, each built on the one before. Merge them in that order with merge commits, not squashed, and add `[skip netlify]` to all but the last, so that only one production deploy is used.
-2. Check the live site: one Gemini question, a follow-up, a rules question, an uploaded document, the filters, a comparison and an existing spellbook. Only that covers Netlify’s runtime, its stored key, the origin check behind its proxy and the visitor rate limit.
+1. Merge the 3.1 pull requests in order with merge commits, with `[skip netlify]` on all but the last. Then publish one production deploy. The Firestore rules don’t change.
+2. Check the live site: a combination, a party, a rules question with its source and an existing spellbook.
 3. Try a DM request and an invitation with real accounts. The tests use the emulator and a simulated sign-in service, so confirmation emails are untested.
 4. Try Safari and a real iPhone.
-5. Text recognition for scans (tesseract.js) needs a download of several megabytes. Decide after seeing whether players upload scans.
+5. Text recognition for scans and photos (tesseract.js) needs a download of several megabytes. Offered to Yoni, not decided.

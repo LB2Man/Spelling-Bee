@@ -1,17 +1,50 @@
-// The Rules Assistant. It answers from two published documents only: SRD 5.2.1 for the 2024 rules and SRD 5.1 for
-// the 2014 rules, both CC BY 4.0. Common questions have a written answer. Each one names the passages it rests on,
-// and those are quoted from the documents word for word, with their page. Everything else shows the closest passages,
-// or lets Gemini explain them without ever writing a citation itself.
+// The Rules Assistant. Sources have a fixed order: the 2024 core rules, then the 2014 core rules, then other official
+// books. The core rules are quoted from the two free documents that Wizards of the Coast publishes under CC BY 4.0,
+// SRD 5.2.1 for 2024 and SRD 5.1 for 2014, and official clarifications come from rulings.mjs. Common questions have a
+// written answer that names the passages it rests on. Everything else shows the closest passages, or lets Gemini
+// explain them. Gemini never writes a citation: every source on the page is put together here.
+import {clarify,direct,rulings} from './rulings.mjs'
 
 /**
  * @typedef {{id:string,edition:string,title:string,page:number,within:string,text:string}} Rule
+ * @typedef {import('./rulings.mjs').Clarification} Clarification
  * A quote from the library's own spell text has no page. `guide` marks a summary that isn't the official text.
- * @typedef {{rule:string,title:string,page:number,edition:string,text:string,guide?:boolean}} Quote
- * @typedef {{short:string,why:string,example?:string,except?:string[],quotes:Quote[]}} Part
- * @typedef {{title:string,edition:'2024'|'2014',parts:Record<string,Part>,changed?:string,sure:'rules'|'dm'|'unknown',notes?:string[],source:'guide'|'gemini'|'passages',spells:string[],asked:string,failure?:string}} RulesAnswer
+ * @typedef {{rule:string,title:string,page:number,edition:string,text:string,guide?:boolean,from?:string}} Quote
+ * `clear` holds official clarifications. The answer rests on the first one if `led` is set.
+ * @typedef {{short:string,why:string,example?:string,except?:string[],quotes:Quote[],clear?:Clarification[],led?:boolean}} Part
+ * What an answer is: the rule itself, an official clarification, the designers' stated intent, an optional rule from another official book, a common reading, the DM's call, or nothing found.
+ * @typedef {'rules'|'official'|'intent'|'optional'|'common'|'dm'|'unknown'} Standing
+ * @typedef {'2024'|'2014'|'both'} Preference
+ * @typedef {{title:string,edition:'2024'|'2014',parts:Record<string,Part>,changed?:string,sure:Standing,notes?:string[],source:'guide'|'gemini'|'passages',spells:string[],asked:string,failure?:string,compare?:boolean,older?:boolean}} RulesAnswer
  */
 export const documentName={2024:'SRD 5.2.1 (2024 rules)',2014:'SRD 5.1 (2014 rules)'}
-export const documentLink={2024:'https://www.dndbeyond.com/srd',2014:'https://dnd.wizards.com/resources/systems-reference-document'}
+/** The PDFs themselves, so that a link opens the page that was quoted. */
+const documents={2024:{name:'SRD 5.2.1',link:'https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf'},2014:{name:'SRD 5.1',link:'https://media.wizards.com/2023/downloads/dnd/SRD_CC_v5.1.pdf'}}
+/** Where the free documents' pages stand in the Player's Handbook: the last page of each part and its chapter. */
+const chapters={
+ 2024:[[18,'Chapter 1: Playing the Game'],[103,'Chapter 6: Equipment'],[106,'Chapter 7: Spells'],[175,'Chapter 7: Spells, Spell Descriptions'],[191,'Appendix C: Rules Glossary']],
+ 2014:[[57,'Chapter 3: Classes'],[61,'Chapter 4: Personality and Background'],[75,'Chapter 5: Equipment'],[83,'Chapter 7: Using Ability Scores'],[89,'Chapter 8: Adventuring'],[99,'Chapter 9: Combat'],[103,'Chapter 10: Spellcasting'],[357,'Chapter 11: Spells'],[359,'Appendix A: Conditions']],
+}
+/** @typedef {{key:string,book:string,year:string,edition:string,section:string,note:string,link?:string,page?:number,kind:string}} Source */
+/**
+ * The sources of an answer, ready to show. The Player's Handbook is named by chapter and section. Its own page numbers
+ * can't be checked from the free documents, so only the document's page is given.
+ * @returns {Source[]}
+ */
+export function sources(/** @type {Part} */part){
+ const out=/** @type {Source[]} */([])
+ const add=(/** @type {Source} */s)=>{if(!out.some(o=>o.key===s.key))out.push(s)}
+ const cleared=(part.clear||[]).map(c=>({key:c.section+c.title,book:c.book,year:c.year,edition:c.edition,section:c.section+(c.page?'':': '+c.title),note:c.page?'page '+c.page:'',link:c.link,page:c.page,kind:c.kind}))
+ if(part.led)cleared.forEach(add)
+ for(const q of part.quotes){
+  if(q.page){
+   const e=/** @type {'2024'} */(q.edition),chapter=chapters[e].find(([last])=>q.page<=last)?.[1]
+   add({key:q.rule,book:'Player’s Handbook',year:e,edition:e,section:chapter+', “'+q.title.replace(/ \[.*/,'')+'”',note:'Free Rules ('+documents[e].name+'), page '+q.page,link:documents[e].link+'#page='+q.page,page:q.page,kind:'rules'})
+  }else if(q.rule.startsWith('spell:'))add({key:q.rule,book:q.from||'This library’s spell text',year:'',edition:q.edition,section:'“'+q.title+'”',note:q.guide?'Based on this library’s summary, not the full text':'Spell text in this library',kind:'spell'})
+ }
+ cleared.forEach(add)
+ return out
+}
 
 /* ---------- Written answers. `quotes` are [rule, first words, last words], cut from the document when shown. ---------- */
 const topics=[
@@ -311,12 +344,12 @@ const topics=[
   ask:/\b(?:identify|recogni[sz]e)\b.*\b(?:spell|casting|magic effect)\b/,strict:true,
   parts:{
    2024:{short:'An ongoing spell with a visible effect can be identified with the Study action and a DC 15 Intelligence (Arcana) check.',
-    why:'The document has no rule for recognizing a spell while it is being cast. That is your DM’s call, and it matters for Counterspell.',
+    why:'The core rules don’t say how to recognize a spell while it is being cast. That is your DM’s call, and it matters for Counterspell.',
     example:'You Study the glowing dome, roll Arcana 15 or higher and learn that it is Tiny Hut.',
     except:['Instantaneous spells can’t be identified this way.'],
     quotes:[['2024:combining-spell-effects','You can try','(Arcana) check.']]},
    2014:{short:'This document has no rule for it. Ask your DM.',
-    why:'A common house rule is an Intelligence (Arcana) check.',
+    why:'Another official book has an optional rule for it.',
     except:[],
     quotes:[['2014:intelligence-checks','Your Intelligence (Arcana)','those planes.']]}}},
  {id:'self-area',title:'Areas that start from you',
@@ -332,6 +365,37 @@ const topics=[
     example:'Burning Hands doesn’t burn you. A Fireball dropped at your own feet does.',
     except:[],
     quotes:[['2014:cone','A cone’s point','decide otherwise.'],['2014:sphere','A sphere’s point','area of effect.']]}}},
+ {id:'falling',title:'Falling',
+  ask:/^(?!.*\b(?:spells?|feather)\b).*\b(?:fall|falls|fell|falling|dropped?)\b.*\b(?:\d+ ?(?:feet|foot|ft)|damage|height)\b|^(?!.*\b(?:spells?|feather)\b).*\bdamage\b.*\b(?:fall|falling)\b/,
+  parts:{
+   2024:{short:'A fall deals 1d6 Bludgeoning damage for every 10 feet, up to 20d6, and you land Prone.',
+    why:'If you avoid all of the damage, you stay on your feet.',
+    except:['Falling into water, you can use your Reaction for a DC 15 Strength (Athletics) or Dexterity (Acrobatics) check. On a success the damage is halved.'],
+    quotes:[['2024:falling','','']]},
+   2014:{short:'A fall deals 1d6 bludgeoning damage for every 10 feet, up to 20d6, and you land prone.',
+    why:'If you avoid all of the damage, you stay on your feet.',
+    quotes:[['2014:falling','','']]}}},
+ {id:'jumping',title:'Jumping',
+  ask:/^(?!.*\bspells?\b).*\bhow (?:far|high)\b.*\b(?:jump|leap)|^(?!.*\bspells?\b).*\b(?:long|high) jump\b/,
+  parts:{
+   2024:{short:'A Long Jump covers up to your Strength score in feet. A High Jump reaches 3 feet plus your Strength modifier.',
+    why:'You need to move at least 10 feet right before it. From a standstill you jump half as far. Every foot costs a foot of movement.',
+    except:['Landing in Difficult Terrain after a Long Jump takes a DC 10 Dexterity (Acrobatics) check to stay standing.'],
+    quotes:[['2024:long-jump','','costs a foot of movement.'],['2024:high-jump','','costs a foot of movement.']]},
+   2014:{short:'A long jump covers up to your Strength score in feet. A high jump reaches 3 feet plus your Strength modifier.',
+    why:'You need to move at least 10 feet right before it. From a standstill you jump half as far. Every foot costs a foot of movement.',
+    quotes:[['2014:jumping','','costs a foot of movement.'],['2014:jumping','High Jump.','costs a foot of movement.']]}}},
+ {id:'hide-behind',title:'Hiding behind a creature',
+  ask:/\bhid(?:e|es|ing|den)\b.*\bbehind\b.*\b(?:creatures?|ally|allies|friends?|enemy|enemies|fighter|barbarian|monsters?|someone|players?|party|horse|mount)\b/,
+  parts:{
+   2024:{short:'Normally no. Another creature gives you only Half Cover, and hiding needs more than that.',
+    why:'The Hide action needs Three-Quarters Cover, Total Cover or a Heavily Obscured place, and you must be out of every enemy’s line of sight.',
+    except:['A Halfling’s Naturally Stealthy trait allows it behind a creature that is larger than they are.'],
+    quotes:[['2024:hide','','out of any enemy’s line of sight'],['2024:cover','Half Cover:','']]},
+   2014:{short:'Normally no, because a creature gives only half cover and you can’t hide from anyone who sees you clearly.',
+    why:'The rules name no exact amount of cover for hiding. The DM decides when it is possible.',
+    except:['A Lightfoot Halfling’s Naturally Stealthy trait allows it behind a creature that is larger than they are.'],
+    quotes:[['2014:hiding','','can see you clearly'],['2014:cover','A target has half cover','an enemy or a friend.']]}}},
  {id:'exhaustion',title:'Exhaustion',
   ask:/\bexhaustion\b.*\b(?:work|works|level|levels|do|does|rules?|effect|effects|mean|changed?|cast)\b|\bhow does exhaustion\b/,
   parts:{
@@ -359,6 +423,116 @@ const topics=[
     example:'You can’t choose an invisible mage with Hold Person, but Faerie Fire over the right corner can catch them.',
     except:['The Invisibility spell ends when its target attacks or casts a spell.'],
     quotes:[['2014:invisible','An invisible creature','have advantage.']]}}},
+ {id:'surprise',title:'Surprise',ask:/\bsurpris(?:e|ed|es|ing)\b/,
+  parts:{
+   2024:{short:'A surprised creature has Disadvantage on its Initiative roll. It doesn’t lose its turn.',
+    why:'You are surprised if the start of combat catches you unawares. The rules give surprise no other effect.',
+    example:'You ambush a guard. The guard rolls Initiative with Disadvantage and then acts normally on their turn.',
+    except:[],
+    quotes:[['2024:surprise','','Initiative roll.']]},
+   2014:{short:'A surprised creature can’t move or act on its first turn, and can’t take a reaction until that turn ends.',
+    why:'The DM compares the Stealth checks of whoever hides with the passive Perception of each creature on the other side. Whoever notices no threat is surprised.',
+    example:'You ambush a guard. The guard still rolls initiative, but their first turn passes without moving or acting.',
+    except:['Each creature is checked separately, so one member of a group can be surprised while the others aren’t.'],
+    quotes:[['2014:surprise','Otherwise, the GM compares','members aren’t.']]}},
+  changed:'In 2014 a surprised creature lost its first turn. In 2024 it only rolls Initiative with Disadvantage.'},
+ {id:'grapple',title:'Grappling',ask:/\bgrappl(?:e|es|ing)\b/,
+  parts:{
+   2024:{short:'Use an Unarmed Strike. The target makes a Strength or Dexterity save, and if it fails it is Grappled.',
+    why:'The DC is 8 plus your Strength modifier and Proficiency Bonus. You need a free hand, and the target can be at most one size larger than you.',
+    example:'With Strength 16 and a Proficiency Bonus of +3, the DC is 8 + 3 + 3 = 14.',
+    except:['To escape, the target uses its action for a Strength (Athletics) or Dexterity (Acrobatics) check against the same DC.','You can let go at any time without an action.'],
+    quotes:[['2024:unarmed-strike','Grapple.','free to grab it.'],['2024:grappling','Ending a Grapple.','(no action required).']]},
+   2014:{short:'Replace one attack of your Attack action with a grapple: your Strength (Athletics) check against the target’s Athletics or Acrobatics check.',
+    why:'The target chooses which of the two it uses. You need a free hand, and it can be at most one size larger than you.',
+    example:'You roll Athletics 17 and the ogre rolls 12, so it is grappled and its speed is 0.',
+    except:['To escape, the target uses its action for another contested check against your Athletics.','You can let go at any time without an action.'],
+    quotes:[['2014:grappling','When you want to grab','Strength (Athletics) check.']]}},
+  changed:'In 2014 both sides rolled a check against each other. In 2024 the target makes a saving throw against a fixed DC.'},
+ {id:'shove',title:'Shoving',ask:/\bshov(?:e|es|ing)\b|\bpush(?:ing)? (?:an?|the|my|someone|enemies|creatures)\b(?!.*\b(?:in|into|onto|through|out|off)\b)/,
+  parts:{
+   2024:{short:'Use an Unarmed Strike. If the target fails a Strength or Dexterity save, you push it 5 feet away or knock it Prone.',
+    why:'The DC is 8 plus your Strength modifier and Proficiency Bonus. An Unarmed Strike is an attack, so it can be one of the attacks of your Attack action.',
+    example:'With two attacks you can shove a target Prone first and then hit it with your weapon.',
+    except:['The target can be at most one size larger than you.'],
+    quotes:[['2024:unarmed-strike','Shove.','one size larger than you.']]},
+   2014:{short:'Replace one attack of your Attack action with a shove: your Strength (Athletics) check against the target’s Athletics or Acrobatics check.',
+    why:'If you win, you push the target 5 feet away or knock it prone.',
+    example:'With two attacks you can shove a target prone first and then hit it with your weapon.',
+    except:['The target can be at most one size larger than you.'],
+    quotes:[['2014:shoving-a-creature','Using the Attack action','5 feet away from you.']]}},
+  changed:'In 2014 both sides rolled a check against each other. In 2024 the target makes a saving throw against a fixed DC.'},
+ {id:'potion',title:'Drinking a potion',ask:/\bpotions?\b.*\b(?:actions?|drink|drinking|use|using|give|giving|administer|feed|turn)\b|\b(?:drink|drinking|use|using|give|giving|administer|feed)\b.*\bpotions?\b/,
+  parts:{
+   2024:{short:'Drinking a Potion of Healing takes a Bonus Action. So does giving it to a creature within 5 feet.',
+    why:'Drinking isn’t casting a spell, so you can still cast one with your action on the same turn.',
+    example:'You cast Fireball with your action and drink a Potion of Healing as a Bonus Action.',
+    except:[],
+    quotes:[['2024:potion-of-healing','As a Bonus Action','feet of yourself.']]},
+   2014:{short:'Drinking a potion takes an action, and so does giving it to someone else.',
+    why:'A bonus action isn’t enough by the rules. Many groups allow it as a house rule, so ask your DM.',
+    example:'You can’t cast a spell with your action and also drink a potion on the same turn.',
+    except:[],
+    quotes:[['2014:potion-of-healing','Drinking or administering','an action.']]}},
+  changed:'In 2014 a potion took an action. In 2024 it takes a Bonus Action.'},
+ {id:'two-weapons',title:'Fighting with two weapons',ask:/\b(?:two|2|dual|second|off)[- ]?(?:weapons?|wield\w*|hand(?:ed)? (?:attack|weapon))\b(?!.*\bcast)|\bdual[- ]wield\w*\b/,
+  parts:{
+   2024:{short:'After attacking with a Light weapon, you can make one extra attack with a different Light weapon as a Bonus Action.',
+    why:'The extra attack leaves out your ability modifier on the damage, unless the modifier is negative.',
+    example:'You attack with a Shortsword and then with a Dagger as a Bonus Action.',
+    except:['With the Nick mastery property, the extra attack is part of the Attack action, so your Bonus Action stays free. Using a mastery property needs a feature that allows it.'],
+    quotes:[['2024:light-weapons','','is negative.'],['2024:nick','','per turn.'],['2024:weapon-mastery','','character.']]},
+   2014:{short:'After attacking with a light melee weapon in one hand, you can attack with a different light melee weapon in the other hand as a bonus action.',
+    why:'The bonus attack leaves out your ability modifier on the damage, unless the modifier is negative.',
+    example:'You attack with a shortsword and then with the dagger in your other hand.',
+    except:['You can throw either weapon instead, if it has the thrown property.'],
+    quotes:[['2014:two-weapon-fighting','','melee attack with it.']]}},
+  changed:'The Nick property, which frees your Bonus Action, is new in 2024.'},
+ {id:'smite',title:'Divine Smite',ask:/(?<!\b(?:blinding|searing|thunderous|wrathful|staggering|banishing|shining|branding|eldritch) )\bsmit(?:e|es|ing)\b/,
+  parts:{
+   2024:{short:'Divine Smite is a spell. You cast it as a Bonus Action right after a hit with a Melee weapon or an Unarmed Strike, so once per turn at most.',
+    why:'It adds 2d8 Radiant damage, and 1d8 more for each slot level above 1. Because it is a spell, it has a Verbal component and can be stopped by Counterspell or Silence.',
+    example:'You hit twice in one turn. You can smite with one of the hits, because you have only one Bonus Action.',
+    except:['A Fiend or an Undead takes 1d8 more.'],
+    quotes:[['2024:divine-smite','','level above 1.'],['2024:one-spell-with-a-spell-slot-per-turn','On a turn,','cast a spell.']]},
+   2014:{short:'Divine Smite is a class feature, not a spell. After a hit with a melee weapon you can spend a slot, without using an action.',
+    why:'It adds 2d8 radiant damage for a 1st-level slot and 1d8 more for each higher level, up to 5d8. The rule names no limit per turn, so every hit can carry one.',
+    example:'You hit twice in one turn and can smite both times, if you have two slots.',
+    except:['An undead or a fiend takes 1d8 more.','It isn’t a spell, so Counterspell and Silence don’t stop it.'],
+    quotes:[['2014:divine-smite','','a fiend.']]}},
+  changed:'In 2014 it was a feature that worked on every hit. In 2024 it is a spell that takes your Bonus Action.'},
+ {id:'rest',title:'What a Long Rest gives back',ask:/\blong rests?\b.*\b(?:give|gives|restor\w*|regain\w*|recover\w*|heal|heals|hit|work|works|interrupt\w*|exhaustion|fight|often|day|rules?|twice|how)\b|\b(?:how|hit dice|hit point dice|regain|recover|restore|interrupt\w*|two|what)\b.*\blong rests?\b/,
+  parts:{
+   2024:{short:'All your Hit Points and all spent Hit Point Dice, and one level of Exhaustion goes away.',
+    why:'It takes at least 8 hours, 6 of them asleep. Then you must wait 16 hours before the next one.',
+    example:'You used 5 Hit Point Dice yesterday. After the rest you have all of them again.',
+    except:['Rolling Initiative, taking damage, casting a spell other than a cantrip or 1 hour of exertion interrupts it. You can go on resting, but each interruption adds 1 hour.'],
+    quotes:[['2024:long-rest','During a Long Rest','another one.'],['2024:long-rest','You regain all lost','Hit Point Dice.'],['2024:long-rest','Exhaustion Reduced.','decreases by 1.'],['2024:long-rest','A Long Rest is stopped','to finish.']]},
+   2014:{short:'All your hit points, and spent Hit Dice up to half of your total.',
+    why:'It takes at least 8 hours, and you can benefit from only one in 24 hours.',
+    example:'With 8 Hit Dice you get back up to 4.',
+    except:['At least 1 hour of walking, fighting, casting or similar activity means starting over.'],
+    quotes:[['2014:long-rest','If the rest is interrupted','gain its benefits.']]}},
+  changed:'In 2014 you got back only half of your Hit Dice. In 2024 you get back all of them.'},
+ {id:'hide',title:'Hiding',ask:/\b(?:hid(?:e|es|ing)|(?:stay|staying|remain|am i|are you|still|while) hidden)\b(?!.*\b(?:cast|spell|blindsight|truesight)\b)/,
+  parts:{
+   2024:{short:'Take the Hide action and roll a DC 15 Dexterity (Stealth) check. On a success you count as Invisible while hidden.',
+    why:'You must be Heavily Obscured or behind Three-Quarters or Total Cover, and out of every enemy’s line of sight. Your total is the DC for anyone who searches for you.',
+    example:'You roll 19 behind a wall. An enemy needs a Wisdom (Perception) check of 19 to find you.',
+    except:['Dim Light only makes a place Lightly Obscured, which isn’t enough by itself.','You stop being hidden after a sound louder than a whisper, an attack roll or a spell with a Verbal component.'],
+    quotes:[['2024:hide','','Verbal component.'],['2024:light','Dim Light.','Lightly Obscured area.']]},
+   2014:{short:'Make a Dexterity (Stealth) check. Whoever searches for you rolls Wisdom (Perception) against it.',
+    why:'The DM decides when hiding is possible. You can’t hide from a creature that sees you clearly. Creatures that aren’t searching use their passive Perception.',
+    example:'You roll 15. A guard with a passive Perception of 13 doesn’t notice you.',
+    except:['Noise gives your position away, and so does coming out into the open in most fights.'],
+    quotes:[['2014:hiding','The GM decides','knocking over a vase.'],['2014:hiding','In combat,','usually sees you.'],['2014:hiding','To determine whether','(Perception) score']]}},
+  changed:'2024 sets a DC of 15, says which cover you need and gives you the Invisible condition while hidden.'},
+ {id:'dying',title:'Dropping to 0 Hit Points',ask:/\bdeath sav(?:e|es|ing)\b|\b(?:at|to|with|have|on|reach|hit) (?:0|zero) (?:hp|hit points?)\b/,
+  parts:Object.fromEntries(['2024','2014'].map(e=>[e,{short:'You fall unconscious. At the start of each of your turns, roll a d20: 10 or higher is a success. Three successes make you stable, three failures kill you.',
+    why:'The successes and failures don’t have to come in a row. Any healing ends it and wakes you up.',
+    example:'You roll 14, 6 and 11. That is two successes and one failure, so you keep rolling.',
+    except:['A 1 counts as two failures. A 20 gives you 1 Hit Point back.','Damage while you are at 0 Hit Points is a failure, and a critical hit is two.','If the damage from one hit at 0 Hit Points equals or exceeds your Hit Point maximum, you die.'],
+    quotes:[[e+':falling-unconscious','','regain any '+(e==='2024'?'Hit Points':'hit points')],[e+':death-saving-throws','Roll'+(e==='2024'?' 1d20.':' a d20.'),'']]}]))},
 ]
 
 /** Cut a quote out of a rule. Returns undefined if the words aren't there, so a citation can't be invented. */
@@ -389,7 +563,7 @@ const hebrewTopics=[
 const old=/\b(?:2014|5\.0|legacy|old (?:rules|version|edition|phb)|original 5e|5e14)\b|הישנ/,newer=/\b(?:2024|5\.5e?|new (?:rules|version|edition|phb)|revised|5e24|one ?d&?n?d)\b|החדש/
 const compares=/\b(?:chang(?:e|es|ed)|differen(?:t|ce|ces)|compare|versus|vs)\b|השתנה|הבדל/
 const counters=/\bcounterspell(?:s|ed|ing)?\b/
-const forced=/\b(?:forced movement|push(?:es|ed|ing)?|pull(?:s|ed|ing)?|shov(?:e|es|ed|ing)|knock(?:s|ed|ing)? (?:\w+ ){0,3}(?:into|through)|mov(?:e|es|ed|ing) (?:\w+ ){1,4}(?:into|through)|thrown? (?:\w+ ){0,3}into)\b/
+const forced=/\b(?:forced movement|push(?:es|ed|ing)?|pull(?:s|ed|ing)?|shov(?:e|es|ed|ing)|knock(?:s|ed|ing)? (?:\w+ ){0,3}(?:into|through)|mov(?:e|es|ed|ing) (?:\w+ ){1,4}(?:into|onto|through)|thrown? (?:\w+ ){0,3}into)\b/
 const names=(/** @type {string} */q)=>topics.filter(t=>t.ask.test(q)&&(!t.strict||asks.test(q)&&!/\b(?:want|need|help)\b/.test(q)))
 
 /** The spells a question names. A one-word name such as Shield or Light counts only where a spell is meant. */
@@ -428,7 +602,7 @@ export function isRules(question,before='',spells=/** @type {any[]} */([])){
  if(before&&leans.test(q)&&!/\b(?:spells?|cantrips?) (?:to|for|that|with|without)\b|\b(?:something|anything|else|another)\b/.test(q)&&(!compares.test(q)||old.test(q)||newer.test(q)))return old.test(q)||newer.test(q)||/^(?:why|is that|does that|even|what if)\b/.test(q)||names(q).length>0||/^(?:and|(?:what|how) about)\b/.test(q)&&q.split(' ').length<8&&spellsNamed(question,spells).length>0
  if(seeks.test(q.replace(needs,'do i'))&&!/\b(?:rules? (?:for|on|about|say|says|as written)|how many spells)\b/.test(q))return false
  if(!asks.test(q))return false
- return names(q).length>0||names(generic(q,spellsNamed(question,spells))).length>0||plainRules.test(q)&&!/^(?:list|show)\b/.test(q)||defined.test(q)||economy.test(q)||/\bcounterspell be countered|counter(?:spell)? a counterspell\b/.test(q)||counters.test(q)&&/\b(?:against|work|works|on|stop|stops|counter|can (?:i|you|we)|react)\b/.test(q)&&!/\b(?:avoid|prevent|protect|beat|survive)\b/.test(q)||forced.test(q)&&/^(?:does|do|can|is|if|would|will|what happens)\b/.test(q)&&/\b(?:damage|trigger|triggers|count|counts|enter|enters|take|takes)\b/.test(q)
+ return names(q).length>0||names(generic(q,spellsNamed(question,spells))).length>0||rulings.some(r=>r.ask.test(q))||plainRules.test(q)&&!/^(?:list|show)\b/.test(q)||defined.test(q)||economy.test(q)||/\bcounterspell be countered|counter(?:spell)? a counterspell\b/.test(q)||counters.test(q)&&/\b(?:against|work|works|on|stop|stops|counter|can (?:i|you|we)|react)\b/.test(q)&&!/\b(?:avoid|prevent|protect|beat|survive)\b/.test(q)||forced.test(q)&&/^(?:does|do|can|is|if|would|will|what happens)\b/.test(q)&&/\b(?:damage|trigger|triggers|count|counts|enter|enters|take|takes)\b/.test(q)
 }
 
 /* ---------- Finding passages ---------- */
@@ -439,7 +613,7 @@ const same={hidden:'hide',knocked:'prone',ko:'unconscious',temp:'temporary',hp:'
 /** The passages of one edition closest to a question, best first. */
 export function searchRules(/** @type {Rule[]} */rules,question,edition,most=6){
  const wanted=[...new Set(words(question).flatMap(w=>same[w]?[w,stem(same[w])]:[w]))],rows=rules.filter(r=>r.edition===edition)
- const read=rows.map(r=>({r,title:new Set(words(r.title)),body:words(r.text)}))
+ const read=rows.map(r=>({r,title:new Set(words(r.title.replace(/ \[.*/,''))),body:words(r.text)}))
  const average=read.reduce((n,d)=>n+d.body.length,0)/Math.max(1,read.length)
  const rare=new Map(wanted.map(w=>{const n=read.filter(d=>d.title.has(w)||d.body.includes(w)).length;return [w,Math.log(1+(read.length-n+.5)/(n+.5))]}))
  return read.map(d=>{
@@ -454,14 +628,26 @@ export function searchRules(/** @type {Rule[]} */rules,question,edition,most=6){
 }
 const whole=(/** @type {Rule} */r)=>/** @type {Quote} */({rule:r.id,title:r.title,page:r.page,edition:r.edition,text:r.text})
 /** The text of a spell as this library has it. Most aren't in the free documents, so a guide is marked as one. */
-const spellText=(/** @type {any} */s)=>/** @type {Quote} */({rule:'spell:'+s.id,title:s.name,page:0,edition:'',text:[s.description,s.higherLevels].filter(Boolean).join('\n').slice(0,1500),...(!/^SRD/.test(s.content||'')&&{guide:true})})
+const shelf={XPHB:'Player’s Handbook (2024)',XGE:'Xanathar’s Guide to Everything (2017)',TCE:'Tasha’s Cauldron of Everything (2020)',FTD:'Fizban’s Treasury of Dragons (2021)',EGW:'Explorer’s Guide to Wildemount (2020)',SCC:'Strixhaven: A Curriculum of Chaos (2021)',BMT:'The Book of Many Things (2023)'}
+const spellText=(/** @type {any} */s)=>/** @type {Quote} */({rule:'spell:'+s.id,title:s.name,page:0,edition:s.edition||'',...(!s.modified&&s.source!=='Homebrew'&&shelf[s.source]&&{from:shelf[s.source]}),text:['Casting time: '+s.castingTime+'. Range: '+s.range+'. Duration: '+s.duration+(s.concentration&&!/concentration/i.test(s.duration)?' (Concentration)':'')+'.',s.description,s.higherLevels].filter(Boolean).join('\n').slice(0,1500),...(!/^SRD/.test(s.content||'')&&{guide:true})})
 
 /* ---------- What a question's own spells change ---------- */
 const slot=s=>s.level>0,letters=s=>[s.components?.verbal&&'V',s.components?.somatic&&'S',s.components?.material&&'M'].filter(Boolean).join(', ')
 /** One sentence about the named spells, worked out from their records. @returns {string} */
 function verdict(id,edition,/** @type {any[]} */named,question){
  const [a,b]=named,now=edition==='2024'
+ if(id==='cast-concentrating'&&!a&&/\bconcentrat\w+ (?:on )?(?:two|2|both|multiple|more than one|several)\b|\b(?:two|2|both|multiple) concentration\b/.test(straight(question)))return 'No. Starting a second Concentration spell ends the one you hold.'
  if(id==='invisible'&&/\b(?:end|ends|break|breaks|stay|stays|lose|visible|drop|drops)\b/.test(straight(question)))return 'It depends on what made you invisible. The Invisibility spell ends once you attack or cast a spell, and Greater Invisibility doesn’t.'
+ const strength=id==='jumping'&&/\b(?:strength|str)\b\D{0,12}(\d{1,2})\b|\b(\d{1,2}) (?:strength|str)\b/.exec(straight(question))
+ if(strength){
+  const n=+(strength[1]||strength[2])
+  return 'With Strength '+n+' you can Long Jump up to '+n+' feet and High Jump up to '+Math.max(0,3+Math.floor((n-10)/2))+' feet, after moving 10 feet.'
+ }
+ const height=id==='falling'&&/\b(\d{1,5}) ?(?:feet|foot|ft)\b/.exec(straight(question))?.[1]
+ if(height&&!a){
+  const dice=Math.min(20,Math.floor(+height/10))
+  return dice?'You take '+dice+'d6 Bludgeoning damage, '+(dice*3.5).toLocaleString('en')+' on average, and land Prone.':'A fall of less than 10 feet deals no damage.'
+ }
  if(!a)return ''
  if(id==='two-spells'&&b){
   const bonus=named.find(s=>s.castingTime==='Bonus Action'),other=bonus===a?b:a,pair=a.name+' and '+b.name
@@ -487,11 +673,11 @@ function verdict(id,edition,/** @type {any[]} */named,question){
  return ''
 }
 
-function counterspell(rules,edition,target){
+function counterspell(rules,edition,target,subtle=false){
  const now=edition==='2024',name=target?.name,seen=target&&letters(target)
  const level=target?.level||0
  return /** @type {Part} */(now?{
-  short:!target?'It works against a creature within 60 feet that you see casting with Verbal, Somatic or Material components.':seen?'You can counter '+name+' if you see the caster within 60 feet, because it has components ('+seen+').':name+' can’t be countered. It has no components, so nothing triggers Counterspell.',
+  short:subtle?'Usually not. Counterspell needs a creature that you see casting with components, and Subtle Spell removes them. Materials that are consumed or have a cost remain, so such a spell can still be countered.':!target?'It works against a creature within 60 feet that you see casting with Verbal, Somatic or Material components.':seen?'You can counter '+name+' if you see the caster within 60 feet, because it has components ('+seen+').':name+' can’t be countered. It has no components, so nothing triggers Counterspell.',
   why:'The caster makes a Constitution saving throw against your spell save DC. On a failure their spell does nothing and their action is wasted, but they keep the slot. The spell’s level makes no difference.',
   example:'A mage 40 feet away casts '+(name&&seen?name:'Fireball')+'. You use your Reaction, they fail the save, and the spell fizzles.',
   except:['You need an unused Reaction and a slot of level 3 or higher.','If you already used a slot this turn, you can’t cast it on your own turn.','A caster who hides, stands more than 60 feet away or uses Subtle Spell can avoid it.','Magical effects that aren’t being cast, such as a dragon’s breath, can’t be countered.'],
@@ -505,14 +691,21 @@ function counterspell(rules,edition,target){
  })
 }
 
-function pushedInto(rules,edition,/** @type {any[]} */named){
+/** "Does Moonbeam hurt when I move it onto someone?" asks about moving the area, not the creature. */
+const moving=/\b(?:mov(?:e|es|ed|ing)|walk|run|fly)\b(?: \w+){0,4} (?:onto|over|into|through|past|near|next to|up to|towards?)\b/
+const arrives=/[^.]*\b(?:area|emanation|sphere|cylinder|cloud|cube) (?:moves? into|enters?) (?:its|a creature's|a creature’s) space[^.]*\./i
+const carried=(named,q)=>moving.test(q)&&!/\b(?:push|pull|shov|thrown?|knock)/.test(q)?named.find(s=>arrives.test(s.description||'')):undefined
+function pushedInto(rules,edition,/** @type {any[]} */named,q=''){
+ const own=carried(named,q)
+ if(own&&edition==='2014')return /** @type {Part} */({short:'No. In the 2014 rules, moving the area onto a creature doesn’t count as entering it.',why:'The creature is affected if it is still inside when its own turn starts, or when it passes into the area.',quotes:[]})
+ if(own)return /** @type {Part} */({short:'Yes. '+own.name+' affects a creature when its area moves into that creature’s space.',why:'The spell’s own text names this case, along with a creature that enters the area by itself.',except:['A creature is affected only once per turn, however often it happens.'],quotes:[{...spellText(own),text:own.description.match(arrives)[0].trim()}]})
  const area=named.find(s=>/\benters?\b|\bmoves? (?:into|onto|through)\b|\bstarts? its turn\b|\bends? its turn\b/i.test(s.description||''))
  const sentences=(area?.description||'').match(/[^.!?]*[.!?]/g)||[],line=sentences.filter(x=>/\benters?\b|\bmoves? (?:into|onto|through)\b|\bstarts? its turn\b|\bends? its turn\b/i.test(x)).join(' ').trim()
  const enters=/\benters?\b/i.test(line)
  const quotes=/** @type {Quote[]} */([area&&{...spellText(area),text:line},cite(rules,edition==='2024'?['2024:opportunity-attacks','You also don’t','or Reaction.']:['2014:opportunity-attacks','You also don’t','or reaction.'])].filter(Boolean))
  return /** @type {Part} */({
   short:!area?'Read the spell’s own words. “Enters the area” usually covers being pushed in, and “starts its turn there” doesn’t happen until that turn.':enters?'By its wording, being moved in counts. '+area.name+' says “enters” and doesn’t say that the creature has to move by itself.':area.name+' doesn’t mention entering. Its text looks at '+(/starts?/i.test(line)?'the start':'the end')+' of a turn instead.',
-  why:'The documents have no general rule for this, so the spell’s text decides. “Enters” doesn’t ask who caused the movement. That is a reading of the text, not a quoted rule, and your DM has the last word.',
+  why:'The core rules have no general rule for this, so the spell’s text decides. “Enters” doesn’t ask who caused the movement.'+(edition==='2024'?' The designers said so about the 2014 spells. I know of no official ruling that repeats it for 2024, so this is the common reading and your DM has the last word.':''),
   example:enters||!area?'You push an ogre into '+(area?.name||'a harmful area')+' with Thunderwave. It entered the area, so the effect applies.':undefined,
   except:['Many spells work only once per turn, so pushing a creature in and out doesn’t repeat the damage.','Moving the area onto a creature counts only if the spell says so.','Forced movement never provokes Opportunity Attacks.'],quotes})
 }
@@ -526,54 +719,79 @@ function changes(rules,edition){
 
 /* ---------- Answering ---------- */
 /**
- * @param {{rules:Rule[],spells:any[],question:string,before?:string,shown?:any,house?:string,language?:string,ask?:(body:any)=>Promise<any>}} request
+ * @param {{rules:Rule[],spells:any[],question:string,before?:string,shown?:any,house?:string,language?:string,prefer?:Preference,ask?:(body:any)=>Promise<any>}} request
+ * `prefer` is the edition the player chose. Words in the question, such as "in 2014", come first.
  * `before` is the last rules question, `shown` the spell that "this spell" means and `house` the campaign's own rules.
  * @returns {Promise<RulesAnswer>}
  */
-export async function answerRules({rules,spells,question,before='',shown,house='',language='English',ask}){
+export async function answerRules({rules,spells,question,before='',shown,house='',language='English',prefer='2024',ask}){
  const own=straight(question),short=before&&leans.test(own)&&!names(own).length&&!counters.test(own),q=short?straight(before)+' '+own:own,he=/[א-ת]/.test(question)
  const named=spellsNamed(short?before+' '+question:question,spells)
  if(!named.length&&shown&&/\b(?:this|that|the) spell\b|\bit\b|הלחש הזה/.test(own))named.push(shown)
  // Rules about familiars stand in the spell that calls one.
  if(/\bfamiliars?\b/.test(own)&&!named.length)named.push(...spells.filter(s=>s.name==='Find Familiar').slice(0,1))
  // The newest words choose the edition: "and in 2014?" after a question about 2024.
- const pick=text=>old.test(text)&&!newer.test(text)?'2014':newer.test(text)?'2024':'',edition=/** @type {'2024'|'2014'} */(pick(own)||pick(q)||'2024')
- const both=old.test(q)&&newer.test(q)||compares.test(q)
- const answer=(/** @type {string} */title,/** @type {Record<string,Part>} */parts,more={})=>/** @type {RulesAnswer} */({title,edition,parts,sure:'rules',source:'guide',spells:named.map(s=>s.id),asked:(short?before+' '+question:question).slice(-300),notes:notes(named,house,q),...more})
+ const pick=text=>old.test(text)&&!newer.test(text)?'2014':newer.test(text)?'2024':'',wished=pick(own)||pick(q)
+ let edition=/** @type {'2024'|'2014'} */(wished||(prefer==='2014'?'2014':'2024'))
+ const change=old.test(q)&&newer.test(q)||compares.test(q),both=change||prefer==='both'&&!wished
+ const answer=(/** @type {string} */title,/** @type {Record<string,Part>} */parts,more={})=>/** @type {RulesAnswer} */({title,edition,parts,sure:'rules',source:'guide',spells:named.map(s=>s.id),asked:(short?before+' '+question:question).slice(-300),...(both&&{compare:true}),notes:notes(named,house,q,edition),...more})
  const make=(/** @type {(e:string)=>Part} */f)=>({2024:f('2024'),2014:f('2014')})
+ /** What official sources say about a written answer goes under it, for the edition it belongs to. */
+ const cleared=(/** @type {string} */topic,/** @type {(e:string)=>Part} */f)=>make(e=>{const clear=clarify(topic,e,q);return {...f(e),...(clear.length&&{clear})}})
+ // A ruling about exactly this question says more than a general topic does.
+ const official=!he&&!change?direct(q,edition):undefined,ruled=official&&(official.kind==='optional'||official.edition===edition)?official:undefined
  const id=he?hebrewTopics.find(([,r])=>/** @type {RegExp} */(r).test(own))?.[0]:''
  let found
  if(counters.test(q)&&!names(own).some(t=>t.id==='silence'||t.id==='two-spells')){
   const target=named.find(s=>s.name!=='Counterspell')
   if(compares.test(q)&&!target)found=answer('Counterspell, 2014 and 2024',make(e=>({...counterspell(rules,e),short:'In 2014 the level of the spell decided. In 2024 the caster makes a Constitution save and keeps the slot if they fail.'})))
-  else found=answer(target?'Counterspell against '+target.name:'Counterspell',make(e=>counterspell(rules,e,target)),{changed:'In 2014 the level of the spell decided. In 2024 the caster makes a Constitution save.'})
- }else if(forced.test(q)&&!/opportunity|provok/.test(q))found=answer('Forced movement into an area',make(e=>pushedInto(rules,e,named)),{sure:'dm'})
+  else found=answer(target?'Counterspell against '+target.name:'Counterspell',cleared('counterspell',e=>counterspell(rules,e,target,/\bsubtle\b/.test(q))),{changed:'In 2014 the level of the spell decided. In 2024 the caster makes a Constitution save.'})
+ }else if((forced.test(q)||carried(named,q))&&!/opportunity|provok/.test(q)&&(named.length||!names(own).some(t=>t.id==='shove'||t.id==='grapple')))found=answer('Forced movement into an area',cleared('forced',e=>pushedInto(rules,e,named,q)),{sure:edition==='2014'?'intent':carried(named,q)?'rules':'common'})
  else{
   const topic=id?topics.find(t=>t.id===id):names(own)[0]||names(generic(own,named))[0]||(short?names(q)[0]:undefined)||bySpells(q,named)
-  if(topic)found=answer(topic.title,make(e=>{
+  if(ruled&&(!topic||topic.id!==ruled.topic))found=answer(ruled.title,make(e=>e===edition?{short:ruled.text,why:ruled.more,quotes:[],clear:[ruled],led:true}:{short:'',why:'',quotes:searchRules(rules,q,e).slice(0,2).map(whole)}),{sure:ruled.kind})
+  else if(topic)found=answer(topic.title,cleared(topic.id,e=>{
    const {quotes,...part}=topic.parts[e],line=verdict(topic.id,e,named,question)
-   return {...part,...(line&&{short:line,why:part.short+' '+part.why}),quotes:quotes.map(x=>cite(rules,x)).filter(Boolean)}
+   return {...part,...(line&&{short:line,why:(topic.id==='cast-concentrating'&&!named.length?'':part.short+' ')+part.why}),quotes:quotes.map(x=>cite(rules,x)).filter(Boolean)}
   }),{sure:topic.sure||'rules',changed:topic.changed})
-  else if(both&&named.length)found=answer('Changes to '+named[0].name,make(()=>({short:'I can’t compare the two versions of '+named[0].name+'. This library has one text for each spell, and the free documents I search cover the general rules.',why:'',quotes:[spellText(named[0])]})),{sure:'unknown'})
-  else if(id==='changes'||both&&!named.length&&!defined.test(q)&&!searchable(q))found=answer('What changed from 2014 to 2024',make(e=>changes(rules,e)))
+  // Whether one spell needs Concentration stands in its own entry, if the library has that edition.
+  else if(named.length===1&&!change&&/\bconcentration\b/.test(own)&&/^(?:does|is|do)\b/.test(own)&&!/\b(?:break|end|lose|while|when|if|save)\b/.test(own)&&(named[0].edition||'2024')===edition)found=answer('Does '+named[0].name+' need Concentration?',make(e=>e===edition?{short:named[0].concentration?'Yes. '+named[0].name+' needs Concentration and lasts '+named[0].duration.toLowerCase().replace(/^concentration, /,'')+'.':'No. '+named[0].name+' doesn’t need Concentration.',why:'',quotes:[spellText(named[0])]}:{short:'',why:'',quotes:[]}))
+  else if(change&&named.length)found=answer('Changes to '+named[0].name,make(()=>({short:'I can’t compare the two versions of '+named[0].name+'. This library has one text for each spell, and the free documents I search cover the general rules.',why:'',quotes:[spellText(named[0])]})),{sure:'unknown'})
+  else if(id==='changes'||change&&!named.length&&!defined.test(q)&&!searchable(q))found=answer('What changed from 2014 to 2024',make(e=>changes(rules,e)))
  }
  if(found&&!he)return found
  // Everything else rests on the closest passages. A Hebrew question about a written topic is explained from its quotes.
  const text=he?own.replace(/[א-ת]\S*/g,' ')+' '+(found?.title||''):q
  const near=make(e=>({short:'',why:'',quotes:(found?found.parts[e].quotes:[]).concat(searchRules(rules,text,e).map(whole)).filter((x,i,all)=>all.findIndex(y=>y.rule===x.rule)===i).slice(0,6)}))
+ const about=(/** @type {Quote} */p)=>words(p.title).some(w=>words(q).includes(w))
+ // The 2014 rules answer only what the 2024 rules leave open.
+ const suits=(/** @type {string} */e)=>near[e].quotes.slice(0,2).some(about)
+ // A passage that never mentions what was asked is no answer, and the page says so.
+ const vague=(/** @type {string} */e)=>{const top=new Set(near[e].quotes.slice(0,3).flatMap(p=>words(p.title+' '+p.text))),asked=words(named.reduce((t,s)=>t.replace(s.name.toLowerCase(),' '),q));return !asked.every(w=>top.has(w)||top.has(stem(same[w]||w)))}
+ const older=!found&&!wished&&!both&&edition==='2024'&&!suits('2024')&&suits('2014')&&!vague('2014')
+ if(older)edition='2014'
  const texts=named.slice(0,2).map(spellText)
  // In Hebrew the AI mostly translates the written answer.
  const written=found&&found.parts[edition],guide=written?[/** @type {Quote} */({rule:'guide',title:'',page:0,edition,text:[written.short,written.why,written.example&&'Example: '+written.example,...(written.except||[])].filter(Boolean).join('\n').slice(0,1600)})]:[]
  const passages=[...guide,...near[edition].quotes,...(both?near[edition==='2024'?'2014':'2024'].quotes.slice(0,3):[]),...texts].slice(0,9)
- const bare=make(e=>({...near[e],short:(both||defined.test(q))&&near[e].quotes.length&&words(near[e].quotes[0].title).some(w=>words(q).includes(w))?both?'Switch between 2024 and 2014 to compare the wording.':'This is what the '+e+' rules say about '+near[e].quotes[0].title.replace(/ \[.*/,'')+'.':near[e].quotes.length?'I don’t have a written answer for this. These passages from the '+e+' rules come closest.':'I couldn’t find this in the free '+e+' rules.',quotes:[...near[e].quotes.slice(0,3),...texts]}))
- const plain=found||answer(near[edition].quotes[0]?.title||'Rules',bare,{sure:near[edition].quotes.length?'rules':'unknown',source:'passages'})
+ // Without an explanation a passage counts as the answer only if the question asks about just that heading.
+ const asked=words(named.reduce((t,s)=>t.replace(s.name.toLowerCase().replace(/[’‘`]/g,"'"),' '),q)),head=(/** @type {Quote} */p)=>words(p.title.replace(/ \[.*/,''))
+ const filler=new Set(words('action actions condition conditions rule rules property properties attack throw throws saving spell spells turn turns weapon weapons'))
+ const exact=(/** @type {string} */e)=>named.length?undefined:near[e].quotes.find(p=>head(p).some(w=>asked.includes(w))&&head(p).every(w=>asked.includes(w)||w===stem('weapons'))&&asked.every(w=>head(p).includes(w)||filler.has(w)))
+ const close=(/** @type {string} */e)=>near[e].quotes.filter(p=>{const text=new Set(words(p.title+' '+p.text)),known=asked.filter(w=>text.has(w)||text.has(stem(same[w]||w))).length;return known&&(named.length?head(p).length&&head(p).every(w=>asked.includes(w)):head(p).some(w=>asked.includes(w)||asked.some(a=>same[a]&&stem(same[a])===w))||known>asked.length/2)}).slice(0,named.length?1:3)
+ const bare=make(e=>{
+  const hit=exact(e),rows=hit?[hit]:close(e)
+  return {...near[e],quotes:[...texts,...rows],short:both&&rows.length?'Compare the wording of both editions below.':hit?'This is what the '+e+' rules say about '+hit.title.replace(/ \[.*/,'')+'.':rows.length&&texts.length?'I have no written answer to this. Read the text of '+named[0].name+' and the passage below.':rows.length?'I have no written answer to this. These passages from the free '+e+' rules come closest.':texts.length&&!asked.length&&(named[0].edition||'2024')===e?'This is the text of '+named[0].name+'.':texts.length?'I couldn’t find this in the free '+e+' rules. The text of '+named[0].name+' may answer it.':'I couldn’t find this in the free '+e+' rules.'}
+ })
+ const lead=exact(edition)||close(edition)[0]
+ const plain=found||answer(named[0]?.name||lead?.title.replace(/ \[.*/,'')||'Rules',bare,{sure:exact(edition)||(named.length===1&&!asked.length&&(named[0].edition||'2024')===edition)?'rules':'unknown',source:'passages',edition,...(older&&{older})})
  if(!ask||!passages.length)return plain
- const reply=await ask({mode:'rules',question:question.slice(0,600),...(before&&{earlier:before.slice(0,200)}),language,edition:both?'both':edition,passages:passages.map(p=>[p.rule==='guide'?'Reviewed answer. Follow it closely and give it in the player’s language':(p.page?documentName[p.edition]:p.guide?'Summary of a spell, not the full rules':'Spell text')+': '+p.title,p.text.slice(0,1600)])})
+ const reply=await ask({mode:'rules',question:question.slice(0,600),...(before&&{earlier:before.slice(0,200)}),language,edition:both?'both':edition,passages:passages.map(p=>[p.rule==='guide'?'Reviewed answer. Follow it closely and give it in the player’s language':(p.page?documentName[/** @type {'2024'} */(p.edition)]:p.guide?'Summary of a spell, not the full rules':'Spell text')+': '+p.title,p.text.slice(0,1600)])})
  if(reply?.failure)return {...plain,failure:reply.failure}
  const part=grounded(reply,passages,question+' '+before)
  if(part&&found&&!part.quotes.length)part.quotes=found.parts[edition].quotes
  if(!part)return {...plain,failure:'invalid_reply'}
- return {...plain,parts:{...plain.parts,[edition]:part},source:'gemini',sure:found?found.sure:reply.certain==='clear'?'rules':reply.certain==='not_covered'?'unknown':'dm'}
+ return {...plain,parts:{...plain.parts,[edition]:part},source:'gemini',sure:found?found.sure:reply.certain==='clear'&&!gap.test(part.short+' '+part.why)?'rules':reply.certain==='not_covered'?'unknown':'dm'}
 }
 const searchable=q=>words(q.replace(/\b(?:chang\w*|differen\w*|compare\w*|between|versus|new|old|biggest|main|casters?|spellcast\w*|magic|players?|5e|5|important)\b/g,' ')).length>0
 /** Naming two spells and a turn, or one spell held while casting another, is enough to know the topic. */
@@ -583,8 +801,10 @@ function bySpells(q,named){
 }
 
 /** What the campaign adds: changed spells, summaries, and house rules that share the question's words. */
-function notes(/** @type {any[]} */named,house,q){
+function notes(/** @type {any[]} */named,house,q,edition='2024'){
  const out=[]
+ const other=edition==='2014'?named.filter(s=>s.edition==='2024').map(s=>s.name):[]
+ if(other.length)out.push('This library has only the 2024 text of '+other.join(' and ')+'. In 2014 it may work differently.')
  for(const s of named){
   if(s.modified)out.push('Your DM changed '+s.name+', and this answer uses that version.'+(s.dmNote?' DM note: '+s.dmNote:''))
   if(!/^SRD/.test(s.content||''))out.push('The library has only a summary of '+s.name+'. Its full text may add exceptions.')
@@ -595,12 +815,15 @@ function notes(/** @type {any[]} */named,house,q){
 }
 
 const numbers=text=>text.match(/\d+/g)||[]
-/** Accept an explanation only if it names passages it was given and every number in it stands in them. */
+const authority=/dungeon master(?:'|’)?s guide|monster manual|player(?:'|’)?s handbook|xanathar|tasha(?:'|’)s cauldron|sage advice|errata|crawford|perkins|\b(?:dmg|phb|xge|tce|srd|reddit|stack ?exchange)\b|\bpage \d/gi
+/** Accept an explanation only if it names passages it was given, and every number and book in it stands in them. */
+/** An answer that admits a gap isn’t the rules as written, whatever the AI calls it. */
+const gap=/\bno (?:\w+ )?(?:rules?|mention|information)\b|\b(?:do|does)(?:n['’]t| not) (?:\w+ )?(?:address|specify|mention|state|cover|define|forbid|prohibit|prevent)\b|\bnot (?:\w+ )?(?:addressed|specified|mentioned|covered|stated)\b/i
 export function grounded(reply,/** @type {Quote[]} */passages,question){
  if(!reply||typeof reply.short!=='string'||!reply.short.trim()||typeof reply.explanation!=='string')return undefined
  const uses=[...new Set(Array.isArray(reply.uses)?reply.uses:[])].filter(i=>Number.isInteger(i)&&passages[i])
  if(!uses.length&&reply.certain!=='not_covered')return undefined
- const known=new Set(numbers(passages.map(p=>p.text).join(' ')+' '+question+' 2014 2024 1 2')),true_=text=>numbers(text).every(n=>known.has(n))
+ const known=new Set(numbers(passages.map(p=>p.text).join(' ')+' '+question+' 2014 2024 1 2')),given=(passages.map(p=>p.text).join(' ')+' '+question).toLowerCase(),true_=text=>numbers(text).every(n=>known.has(n))&&(text.match(authority)||[]).every(b=>given.includes(b.toLowerCase()))
  if(!true_(reply.short)||!true_(reply.explanation))return undefined
  const example=typeof reply.example==='string'&&reply.example.trim()&&true_(reply.example)?reply.example.trim():undefined
  return /** @type {Part} */({short:reply.short.trim(),why:reply.explanation.trim(),...(example&&{example}),except:(Array.isArray(reply.exceptions)?reply.exceptions:[]).filter(x=>typeof x==='string'&&x.trim()&&true_(x)).slice(0,4),quotes:uses.map(i=>passages[i]).filter(p=>p.rule!=='guide').slice(0,4)})

@@ -4,4 +4,6 @@ This work includes material taken from the System Reference Document 5.1 (“SRD
 
 Adaptations include formatting, standardized spell names, companion statistics, filters, and corrections for revised errata. Campaign edits are identified separately. Other books are indexed by facts and independently written summaries. This independent tool is not endorsed by the publishers.
 
+The Rules Assistant refers to rulings in the Sage Advice Compendium and to Xanathar’s Guide to Everything by Wizards of the Coast LLC. Their text is not included. The site has its own short paraphrases with links to the originals.
+
 Fonts: Cinzel and Figtree, distributed under the SIL Open Font License. See Cinzel-OFL.txt and Figtree-OFL.txt. Fuse.js 7.1.0 by Kiro Risk, distributed under Apache 2.0. See Fuse-LICENSE.txt. See software.txt for interface library credits.

@@ -95,5 +95,49 @@ for(const doc of documents)for(const s of sections(doc)){
  used.add(id)
  rules.push({id,edition:doc.edition,...tidy(s)})
 }
+// Single passages from other chapters that players often ask about. One may run on to the next page: [edition, page, title, heading above it, first words, last words].
+const singles=[
+ ['2024',89,'Light Weapons','Properties','When you take the Attack action on your turn and attack with a Light weapon','unless that modifier is negative.'],
+ ['2024',90,'Nick','Mastery Properties','When you make the extra attack of the Light property','only once per turn.'],
+ ['2024',90,'Weapon Mastery','Properties','Each weapon has a mastery property','for the character.'],
+ ['2024',99,'Potion of Healing','Adventuring Gear','This potion is a magic item.','regains 2d4 + 2 Hit Points.'],
+ ['2024',125,'Divine Smite','Spell Descriptions','Casting Time: Bonus Action, which you take immediately after hitting','for each spell slot level above 1.'],
+ ['2014',31,'Divine Smite','Paladin','Starting at 2nd level, when you hit a creature','an undead or a fiend.'],
+ ['2014',68,'Potion of Healing','Adventuring Gear','A character who drinks the','takes an action.'],
+ ['2024',89,'Ammunition','Weapon Properties','You can use a weapon that has the Ammunition property','of the attack'],
+ ['2024',89,'Finesse Weapons','Weapon Properties','When making an attack with a Finesse weapon','for both rolls.'],
+ ['2024',89,'Heavy Weapons','Weapon Properties','You have Disadvantage on attack rolls with a Heavy weapon','at least 13.'],
+ ['2024',90,'Range of a Weapon','Weapon Properties','A Range weapon has a range in parentheses','beyond the long range.'],
+ ['2024',90,'Reach Weapons','Weapon Properties','A Reach weapon adds 5 feet','Opportunity Attacks with it.'],
+ ['2024',90,'Thrown Weapons','Weapon Properties','If a weapon has the Thrown property','melee attack with that weapon.'],
+ ['2024',90,'Two-Handed Weapons','Weapon Properties','A Two-Handed weapon requires two hands','attack with it.'],
+ ['2024',90,'Versatile Weapons','Weapon Properties','A Versatile weapon can be used','melee attack.'],
+ ['2024',90,'Cleave','Weapon Mastery Properties','If you hit a creature with a melee attack roll using this weapon','once per turn.'],
+ ['2024',90,'Graze','Weapon Mastery Properties','If your attack roll with this weapon misses','the ability modifier.'],
+ ['2024',90,'Push','Weapon Mastery Properties','If you hit a creature with this weapon, you can push','Large or smaller.'],
+ ['2024',90,'Sap','Weapon Mastery Properties','If you hit a creature with this weapon, that creature has','your next turn.'],
+ ['2024',90,'Slow','Weapon Mastery Properties','If you hit a creature with this weapon and deal damage to it','exceed 10 feet.'],
+ ['2024',90,'Topple','Weapon Mastery Properties','If you hit a creature with this weapon, you can force','Prone condition.'],
+ ['2024',90,'Vex','Weapon Mastery Properties','If you hit a creature with this weapon and deal damage to the creature','your next turn.'],
+ ['2024',92,'Wearing Armor without Training','Armor','If you wear Light, Medium, or Heavy armor','can’t cast spells.'],
+ ['2024',92,'One Shield at a Time','Armor','A creature can wear only one suit of armor','at a time and wield only one Shield at a time.'],
+ ['2014',60,'Using Inspiration','Personality and Background','If you have inspiration, you can expend it','that character inspiration.'],
+ ['2014',63,'One Shield at a Time','Armor','You can benefit from only one','shield at a time.'],
+ ['2014',64,'Ammunition','Weapon Properties','You can use a weapon that has the ammunition property','the battlefield.'],
+ ['2014',64,'Finesse Weapons','Weapon Properties','When making an attack with a finesse weapon','for both rolls.'],
+ ['2014',65,'Heavy Weapons','Weapon Properties','Small creatures have disadvantage','use effectively.'],
+ ['2014',65,'Range of a Weapon','Weapon Properties','A weapon that can be used to make a ranged attack has a range','beyond the weapon’s long range.'],
+ ['2014',65,'Reach Weapons','Weapon Properties','This weapon adds 5 feet to your reach','opportunity attacks with it.'],
+ ['2014',65,'Thrown Weapons','Weapon Properties','If a weapon has the thrown property','finesse property.'],
+ ['2014',65,'Two-Handed Weapons','Weapon Properties','This weapon requires two hands','attack with it.'],
+ ['2014',65,'Versatile Weapons','Weapon Properties','This weapon can be used with one or two hands','melee attack.'],
+]
+for(const [edition,page,title,within,from,to] of singles){
+ const text=execFileSync('pdftotext',['-f',String(page),'-l',String(page+1),documents.find(d=>d.edition===edition).file,'-'],{stdio:['ignore','pipe','ignore']}).toString()
+  .replace(/\s+/g,' ').replace(/-?\u00ad?[\u2010\u2011]+/g,'-').replace(/\s*System Reference Document 5\.\d(?:\.\d)?\s*(?:\d+)?\s*/g,' ').replace(/\s+/g,' ')
+ const start=text.indexOf(from),end=text.indexOf(to,start)
+ if(start<0||end<0)throw Error('Not on page '+page+': '+title)
+ rules.push({id:edition+':'+slug(title),edition,title,page,within,text:text.slice(start,end+to.length)})
+}
 writeFileSync('src/data/rules.json','[\n'+rules.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n')
 console.log(rules.length+' rules, '+Math.round(JSON.stringify(rules).length/1024)+' KB')

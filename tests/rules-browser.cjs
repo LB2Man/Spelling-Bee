@@ -1,4 +1,4 @@
-// The Rules Assistant in the chat: written answers, exact quotes, both editions, AI answers and offline use.
+// The Rules Assistant, in its own window and in the chat: written answers, exact quotes, both editions, AI answers and offline use.
 const { chromium } = require('playwright'),
   assert = require('node:assert/strict'),
   path = require('node:path'),
@@ -33,41 +33,81 @@ const base = 'http://localhost:4179/'
       await page.goto(base)
       await page.getByRole('button', { name: 'Tools', exact: true }).first().click()
       await page.getByRole('button', { name: /Rules Assistant/ }).click()
-      await chat.waitFor()
-      assert.equal(await chat.getByRole('button', { name: 'Ask about rules' }).getAttribute('aria-pressed'), 'true')
-      assert.equal(await chat.getByLabel('Highest spell level').count(), 0, 'spell limits make way')
+      const tool = page.locator('dialog[open]')
+      const look = async (question) => {
+        await tool.getByLabel('Your rules question').fill(question)
+        await tool.getByRole('button', { name: 'Ask', exact: true }).click()
+      }
+      const accessible = async (where) => {
+        await page.evaluate(axe)
+        const found = await page.evaluate((w) => window.axe.run(w, { runOnly: ['wcag2a', 'wcag2aa'] }).then((r) => r.violations.map((v) => v.id + ': ' + v.nodes[0].html.slice(0, 120))), where)
+        assert.deepEqual(found, [])
+      }
+      sent.length = 0
+      await look('Can I concentrate on two spells at once?')
+      await tool.getByText(/^No\./).waitFor()
+      await tool.getByText('Rules as written · 2024 rules').waitFor()
+      assert.equal(sent.length, 0, 'a written answer needs no AI')
+      const source = tool.locator('.sources').first()
+      assert.match(await source.innerText(), /Source: Player’s Handbook \(2024\)[\s\S]*Rules Glossary, “Concentration”[\s\S]*SRD 5\.2\.1\), page 179/)
+      assert.match(await source.locator('a').first().getAttribute('href'), /^https:\/\/media\.dndbeyond\.com\/.*#page=179$/)
+      await accessible('dialog[open]')
+      await snap(page, 'rules-window-' + viewport.width)
 
+      // An official clarification is named as one, with its link and no invented page.
+      await look('Can Dispel Magic remove a skeleton from Animate Dead?')
+      await tool.getByText('Official clarification · 2024 rules').waitFor()
+      assert.match(await source.innerText(), /Sage Advice Compendium \(2025\)/)
+      assert.doesNotMatch(await source.innerText(), /page/)
+      // The preference is kept, and 2014 answers come from 2014 books.
+      await look('Can I cast Healing Word and Cure Wounds on the same turn?')
+      await tool.getByText('Rules as written · 2024 rules').waitFor()
+      await tool.getByLabel('Rules preference').selectOption('2014')
+      await tool.getByText('Rules as written · 2014 rules').waitFor()
+      assert.match(await source.innerText(), /Player’s Handbook \(2014\)[\s\S]*SRD 5\.1\), page 101/)
+      await page.reload()
+      await page.getByRole('button', { name: 'Tools', exact: true }).first().click()
+      await page.getByRole('button', { name: /Rules Assistant/ }).click()
+      assert.equal(await tool.getByLabel('Rules preference').inputValue(), '2014')
+      await tool.getByLabel('Rules preference').selectOption('2024')
+      await tool.getByRole('button', { name: 'Close' }).click()
+
+      // From a combination to the rule behind it, and back.
+      await page.goto(base + '?spell=hold-person')
+      await page.getByRole('button', { name: 'Find combos' }).click()
+      const combo = tool.locator('.combo').first()
+      await combo.getByText('How it works').click()
+      await combo.getByRole('button', { name: /rule/i }).first().click()
+      await page.getByRole('heading', { name: 'Rules Assistant' }).waitFor()
+      await page.locator('.rulesAnswer .ruling').waitFor()
+      await page.locator('dialog[open]').last().getByRole('button', { name: 'Close' }).click()
+      await combo.waitFor()
+      await tool.getByRole('button', { name: 'Close' }).click()
+
+      // The chat tells rules questions from spell questions by itself.
+      await page.locator('.beeLaunch').click()
       sent.length = 0
       await ask('Can I cast Healing Word and Cure Wounds on the same turn?')
       assert.equal(sent.length, 0, 'a written answer needs no AI')
       assert.ok(await chat.isVisible(), 'the answer stays in the chat')
-      await last.getByText(/don’t fit in one turn/).waitFor()
-      await last.getByText('Rules as written').waitFor()
-      await last.locator('summary').click()
+      await last.getByText(/don’t fit in one turn/).first().waitFor()
+      await last.getByText('Read the exact words').first().click()
       await last.getByText('On a turn, you can expend only one spell slot to cast a spell.').waitFor()
-      assert.match(await last.locator('figcaption').first().innerText(), /SRD 5\.2\.1 \(2024 rules\), page 105/)
       await snap(page, 'rules-' + viewport.width)
-      await last.getByRole('button', { name: '2014 rules' }).click()
-      await last.getByText(/only a cantrip with a casting time of 1 action is allowed\./).waitFor()
-      assert.match(await last.locator('figcaption').first().innerText(), /SRD 5\.1 \(2014 rules\), page 101/)
 
       // Without the AI, the closest passages are shown as they stand.
-      await ask('How does surprise work?')
+      await ask('What does the prone condition do?')
       await last.getByText(/temporarily unavailable/).waitFor()
       await last.locator('blockquote').first().waitFor()
       assert.equal(sent.at(-1).mode, 'rules')
       reply = () => ({ json: { short: 'You have Disadvantage on Initiative.', explanation: 'Being unaware when combat starts gives Disadvantage on the roll.', example: '', exceptions: [], uses: [0], certain: 'clear' } })
       await last.getByRole('button', { name: 'Ask again' }).click()
       await last.getByText('You have Disadvantage on Initiative.').waitFor()
-      await last.getByText(/Explained by Gemini/).first().waitFor()
+      await last.getByText(/Gemini explained this/).first().waitFor()
 
-      // The chat tells the two kinds of questions apart by itself.
-      await chat.getByRole('button', { name: 'Choose spells' }).click()
       await ask('Can I cast a spell while grappled?')
       await last.getByText(/Neither Grappled nor Restrained stops you/).waitFor()
-      await page.evaluate(axe)
-      const found = await page.evaluate(() => window.axe.run('.beeChat', { runOnly: ['wcag2a', 'wcag2aa'] }).then((r) => r.violations.map((v) => v.id + ': ' + v.nodes[0].html.slice(0, 120))))
-      assert.deepEqual(found, [])
+      await accessible('.beeChat')
       assert.ok(await page.evaluate(() => { const c = document.querySelector('.beeChat'); return c.scrollWidth <= c.clientWidth }), 'nothing overflows')
       if (phone) await snap(page, 'rules-chat-phone')
 
