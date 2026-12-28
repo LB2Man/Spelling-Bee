@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
-import { X } from 'lucide-react'
+import { ChevronDown, Dices, X } from 'lucide-react'
 import type { Spell } from '../types'
 import { calculate, highestSlot, model, tier, type Against, type Defense, type Model } from '../utils/damage.mjs'
+import { spellNumbers, totalLevel } from '../utils/character.mjs'
+import { useCharacters } from '../services/characters'
 import { areaOf } from '../utils/area.mjs'
 import { targets as targetsOf } from '../utils/metadata.mjs'
 import { AreaMap } from './AreaMap'
 import { Chart, seriesColors } from './Charts'
 import { Dialog } from './Common'
-import { SpellPicker } from './Tools'
+import { SpellPicker } from './SpellPicker'
 import './playground.css'
 
 const one = (n: number) => (Math.round(n * 10) / 10).toLocaleString('en')
@@ -46,6 +48,15 @@ export function Playground({ spells, start, area, close, show }: { spells: Spell
   const [defenses, setDefenses] = useState<Record<string, Defense>>({})
   const [targets, setTargets] = useState(1)
   const [view, setView] = useState<View>('chances')
+  const characters = useCharacters()
+  /** Takes the level and spell numbers from a saved character, so nobody types them twice. */
+  function use(characterId: string) {
+    const c = characters.find((x) => x.id === characterId)
+    if (!c) return setOwn({})
+    const n = spellNumbers(c), score = n.ability ? c.abilities[n.ability] : undefined
+    setLevel(Math.min(20, Math.max(1, totalLevel(c))))
+    setOwn({ mod: score === undefined ? undefined : Math.floor((score - 10) / 2), attack: n.attack, dc: n.dc })
+  }
   function pick(next: string) {
     const s = spells.find((x) => x.id === next)
     if (!s) return
@@ -100,7 +111,7 @@ export function Playground({ spells, start, area, close, show }: { spells: Spell
   const growth = spell && m?.ok ? steps.map((n) => { const r = model(spell, { ...cast, ...(spell.level ? { slot: n } : { level: n }) }); return r.ok ? calculate(r, against).expected : 0 }) : []
   const here = spell?.level ? steps.indexOf(cast.slot) : tier(level) - 1
   return (
-    <Dialog title="Spell Playground" wide close={close}>
+    <Dialog title="Spell Playground" icon={<Dices size={21} />} wide close={close}>
       <div className="editor tool playground">
         <div className="chips" role="group" aria-label="Part of the playground">
           <button type="button" aria-pressed={tab === 'damage'} onClick={() => setTab('damage')}>
@@ -134,7 +145,14 @@ export function Playground({ spells, start, area, close, show }: { spells: Spell
               </select>
             </label>
           )}
-          {tab === 'damage' && number('Character level', level, setLevel, 1, 20)}
+          {tab === 'damage' && !spell?.level && number('Character level', level, setLevel, 1, 20)}
+          {tab === 'damage' && m?.ok && (
+            <>
+              {rolls.has('attack') && number('Target’s Armor Class', ac, setAc, 5, 30)}
+              {rolls.has('save') && number('Target’s save modifier', save, setSave, -5, 20)}
+              {several && number('Targets', targets, setTargets, 1, 50)}
+            </>
+          )}
         </div>
         {tab === 'area' && <AreaMap key={id} spell={spell} use={m?.ok ? (n) => { setTargets(n); setTab('damage') } : undefined} />}
         {tab === 'damage' && m && !m.ok && (
@@ -144,12 +162,31 @@ export function Playground({ spells, start, area, close, show }: { spells: Spell
         )}
         {tab === 'damage' && m?.ok && result && spell && (
           <>
+            <details>
+              <summary>
+                <span>
+                  Your numbers and resistances <small>{[spell.level && 'Level ' + level, rolls.has('attack') && 'attack ' + signed(attack), rolls.has('save') && 'save DC ' + dc].filter(Boolean).join(' · ')}</small>
+                </span>
+                <ChevronDown size={17} aria-hidden="true" />
+              </summary>
             <div className="editGrid fields">
+              {!!characters.length && (
+                <label>
+                  Use a character
+                  <select defaultValue="" onChange={(e) => use(e.target.value)}>
+                    <option value="">Typical numbers</option>
+                    {characters.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name || c.classes[0].class || 'My character'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {!!spell.level && number('Character level', level, setLevel, 1, 20)}
               {(lines.some((l) => l.read.usesMod) || own.mod !== undefined) && number('Spellcasting modifier', mod, (n) => setOwn({ ...own, mod: n }), -5, 10)}
               {rolls.has('attack') && number('Spell attack bonus', attack, (n) => setOwn({ ...own, attack: n }), -5, 20)}
-              {rolls.has('attack') && number('Target’s Armor Class', ac, setAc, 5, 30)}
               {rolls.has('save') && number('Save DC', dc, (n) => setOwn({ ...own, dc: n }), 5, 30)}
-              {rolls.has('save') && number('Target’s save modifier', save, setSave, -5, 20)}
               {(rolls.has('attack') || rolls.has('save')) && (
                 <label>
                   {rolls.has('attack') ? (rolls.has('save') && !attacks ? 'Attack or target’s save' : 'Your attack roll') : 'Target’s save roll'}
@@ -171,8 +208,8 @@ export function Playground({ spells, start, area, close, show }: { spells: Spell
                   </select>
                 </label>
               ))}
-              {several && number('Targets', targets, setTargets, 1, 50)}
             </div>
+            </details>
             <section className="results" aria-label="Results">
               <p className="expected" role="status">
                 <strong>{one(result.expected * people)}</strong> expected damage

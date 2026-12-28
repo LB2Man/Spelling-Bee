@@ -1,17 +1,21 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 export function Dialog({
   title,
+  icon,
   children,
   close,
   wide = false,
 }: {
   title: string
+  icon?: ReactNode
   children: ReactNode
   close: () => void
   wide?: boolean
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useRef<HTMLDialogElement>(null),
+    // One window can open over another, so the title needs its own ID.
+    name = useId()
   useEffect(() => {
     const d = ref.current!
     d.showModal()
@@ -26,7 +30,7 @@ export function Dialog({
     <dialog
       ref={ref}
       className={wide ? 'wide' : ''}
-      aria-labelledby="dialogTitle"
+      aria-labelledby={name}
       onCancel={e=>{e.preventDefault();close()}}
       onClick={(e) => {
         if (e.target === ref.current) close()
@@ -34,7 +38,10 @@ export function Dialog({
     >
       <div className="dialogInner">
         <div className="dialogHead">
-          <h2 id="dialogTitle">{title}</h2>
+          <h2 id={name}>
+            {icon}
+            {title}
+          </h2>
           <button className="icon" aria-label="Close" onClick={close}>
             <X />
           </button>

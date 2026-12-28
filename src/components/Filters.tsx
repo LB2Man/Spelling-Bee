@@ -311,9 +311,8 @@ export function Filters({
         </div>
       </div>
       {more && (
-        <Dialog title="Advanced filters" wide close={() => expand(false)}>
+        <Dialog title="Advanced filters" icon={<SlidersHorizontal size={21} />} wide close={() => expand(false)}>
           <div className="scroll filterBody">
-          <label className="descCheck columnChoice"><input type="checkbox" checked={full} onChange={e=>{showFull(e.target.checked);try{localStorage.setItem('bee:columns',e.target.checked?'yes':'no')}catch{}}}/>Show component and ritual columns in table view</label>
             <p className="hint">Tap once to include, twice to leave out, three times to clear.</p>
             {filterGroups.map(([title, keys]) => (
               <section key={title} className={title === 'Basics' ? 'mobileGroup' : ''}>
@@ -344,6 +343,7 @@ export function Filters({
               />{' '}
               Search descriptions
             </label>
+            <label className="descCheck columnChoice"><input type="checkbox" checked={full} onChange={e=>{showFull(e.target.checked);try{localStorage.setItem('bee:columns',e.target.checked?'yes':'no')}catch{}}}/>Show component and ritual columns in table view</label>
           </div>
           <div className="dialogFoot">
             <button

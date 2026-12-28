@@ -1,0 +1,191 @@
+// Combinations that no general rule can find, written by hand. The ideas come from the rules, Dungeon Masters and
+// community lists. Each one was then checked against the spells' own texts, and combos.mjs checks it again.
+// docs/combos.md names the sources and the popular ideas that didn't pass.
+
+/** What a combination is for, and the filter it belongs to. */
+export const purposes={
+ 'Direct damage':'Damage','Damage boost':'Damage','Lasting area':'Damage','Summoning':'Damage',
+ 'Forced movement':'Control','Battlefield control':'Control','Conditions':'Control','Counter magic':'Control',
+ 'Defense':'Defense','Healing':'Defense',
+ 'Stealth':'Creative','Exploration':'Creative','Social':'Creative','Environment':'Creative','Utility':'Creative',
+}
+
+/** Two spells: first, second, purpose, who can cast them, what it does, limits, what the DM decides. */
+export const pairs=[
+ // Defense and healing
+ ['mage-armor','shield','Defense','one','Mage Armor sets AC to 13 plus Dexterity for 8 hours, and Shield adds 5 when a hit would get through.',['It doesn’t work while wearing armor.','Shield uses your Reaction and a slot each time.'],''],
+ ['mirror-image','blur','Defense','one','Blur makes attackers roll with Disadvantage, and Mirror Image can redirect the hits that remain.',['Blindsight and Truesight see through both.','Areas and saves ignore both.'],''],
+ ['armor-of-agathys','fire-shield','Defense','one','Each enemy that hits you in melee takes damage from both spells.',['Armor of Agathys ends with its Temporary Hit Points, which don’t add to others.','Ranged attackers take nothing.'],''],
+ ['armor-of-agathys','stoneskin','Defense','either','Resistance halves most weapon damage, so the Temporary Hit Points last longer and more attackers take Cold damage.',['Only the Warlock who cast Armor of Agathys has its protection, so Stoneskin has to go on them.','Magical damage of other types isn’t halved.'],''],
+ ['armor-of-agathys','warding-bond','Defense','two','The bond halves all damage to the Warlock, so Armor of Agathys lasts longer and hurts more attackers.',['Whoever cast the bond takes the same damage as the Warlock.','They have to stay within 60 feet of each other.'],''],
+ ['aid','warding-bond','Defense','one','Your ally takes half damage and you take the same amount. Aid gives you both more Hit Points to spend on it.',['You take the damage too, so watch your own Hit Points.','The bond ends if you are more than 60 feet apart.'],''],
+ ['death-ward','warding-bond','Defense','one','The bond ends if you drop to 0 Hit Points. Death Ward leaves you at 1 instead, once.',['Cast Death Ward on yourself, not on your ally.','You still take the damage your ally takes.'],''],
+ ['otilukes-resilient-sphere','fireball','Defense','one','An ally inside the sphere can’t be hurt from outside, so you can put a Fireball right on top of them.',['Your ally can’t attack out of the sphere either.','A willing ally doesn’t have to save.'],''],
+ ['protection-from-poison','cloudkill','Defense','either','Your ally has Resistance to Poison damage, so they can fight at the edge of the cloud.',['Resistance halves the damage. It doesn’t remove it.','The cloud moves 10 feet away from its caster every turn.'],''],
+ ['globe-of-invulnerability','counterspell','Counter magic','one','The globe stops spells of level 5 or lower from outside. Counterspell is there for the stronger ones.',['The globe doesn’t move, and enemies can walk into it.','Counterspell still needs the enemy to fail a Constitution save.'],''],
+ ['beacon-of-hope','cure-wounds','Healing','one','While Beacon of Hope lasts, Cure Wounds heals the highest amount its dice could show.',['It takes a turn to set up.'],''],
+ ['beacon-of-hope','mass-healing-word','Healing','one','Mass Healing Word heals up to six allies for its maximum as a Bonus Action.',['It takes a turn to set up.','Both need a level 3 slot.'],''],
+ ['gentle-repose','revivify','Healing','either','Gentle Repose stops the clock, so a fallen ally can still be brought back after the first minute.',['Cast Gentle Repose within the minute.','Revivify still consumes its costly diamond.'],''],
+ ['gentle-repose','raise-dead','Healing','either','The days under Gentle Repose don’t count, so Raise Dead still works long after its 10 days.',['Renew Gentle Repose every 10 days.','Raise Dead still consumes its costly diamond.'],''],
+ ['gentle-repose','reincarnate','Healing','either','The days under Gentle Repose don’t count, so there is time to find a Druid and the materials.',['Renew Gentle Repose every 10 days.','The new body may belong to another species.'],''],
+ ['rope-trick','prayer-of-healing','Healing','either','Rope Trick hides everyone for an hour. Ten minutes of Prayer of Healing in there give the benefits of a Short Rest and 2d8 Hit Points.',['Prayer of Healing works on a creature once per Long Rest.','Pull the rope up, or others can climb it.'],''],
+ ['leomunds-tiny-hut','mordenkainens-faithful-hound','Defense','one','The hut keeps attackers out while you rest, and the hound barks when something comes near.',['The hound barks at anything Small or larger that doesn’t say the password.','Whoever cast the hut has to stay inside.'],''],
+ ['leomunds-tiny-hut','alarm','Defense','either','The hut keeps attackers out while you rest, and Alarm wakes you before they gather around it.',['Whoever cast the hut has to stay inside.','Both can be cast as rituals, without a slot.'],'Whether the warning reaches you, because the hut keeps out effects of level 3 or lower. An audible alarm avoids most arguments.'],
+
+ // Control and counter magic
+ ['silence','web','Counter magic','two','Casters stuck in the webs can’t cast spells with verbal components.',['Spells without a verbal component still work.','Allies inside are silenced too.'],''],
+ ['silence','entangle','Counter magic','two','Casters held by the plants can’t cast spells with verbal components.',['Spells without a verbal component still work.','Allies inside are silenced too.'],''],
+ ['silence','evards-black-tentacles','Counter magic','two','Casters held by the tentacles can’t speak a spell to get away, and they keep taking damage.',['Spells without a verbal component still work.','Allies inside are silenced too.'],''],
+ ['silence','forcecage','Counter magic','two','A caster locked in with the silence can’t use a spell with a verbal component to teleport out.',['Use the cage with bars, because a solid box is half its size.','Some creatures teleport without casting a spell.'],''],
+ ['silence','wall-of-force','Counter magic','two','A dome over the silence holds enemy casters who can’t speak a single spell.',['Cast Silence first, because nothing passes through the wall.','Disintegrate destroys the wall, but it needs a voice too.'],''],
+ ['cloudkill','wall-of-stone','Environment','two','Stone closes the way out while the poison fills the room.',['The cloud moves 10 feet away from its caster every turn, so plan the room.','Creatures can break the stone.'],''],
+ ['arcane-lock','cloudkill','Environment','one','Lock the only door ahead of time. Whoever is inside when the cloud comes has to break out.',['You have to touch the door beforehand.','The door can still be broken, and other exits stay open.'],'How airtight and how sturdy the room is.'],
+ ['stone-shape','cloudkill','Environment','either','Seal the stone door or its frame first, so the room holds both the enemies and the poison.',['It works only on stone, and only on a section up to 5 feet across.','You have to touch the stone.'],'How long it takes creatures to break through.'],
+ ['heat-metal','hold-person','Direct damage','two','A paralyzed warrior can’t let go of the glowing metal, so it burns every turn without a save.',['The target has to hold or wear metal.','The hold can end after every turn.'],''],
+ ['dissonant-whispers','banishment','Counter magic','two','Running away uses up the enemy’s Reaction, so it has none left to cast Counterspell or Shield against the next spell.',['The enemy gets its Reaction back at the start of its own turn.','It keeps its Reaction if it makes the Wisdom save.'],''],
+ ['tashas-mind-whip','banishment','Counter magic','two','Mind Whip takes away the enemy’s Reaction, so it can’t cast Counterspell against the next spell.',['The Reaction is blocked only until the end of its next turn.'],''],
+ ['compelled-duel','armor-of-agathys','Defense','one','The enemy has Disadvantage against everyone but you, and it takes Cold damage each time it hits you in melee.',['Armor of Agathys ends with its Temporary Hit Points.','The duel ends if you attack anyone else.'],''],
+ ['control-weather','call-lightning','Environment','two','In a storm, every bolt of Call Lightning deals an extra 1d10.',['The weather takes at least 10 minutes to change, so start early.','Control Weather needs its caster outdoors.'],''],
+
+ // Environment
+ ['control-water','otilukes-freezing-sphere','Environment','one','Raise the water so enemies have to swim, then freeze the surface around them. They are Restrained in the ice.',['It needs standing water nearby.','The ice lasts 1 minute and covers a 30-foot square.'],'How fast enemies end up swimming when the water rises.'],
+ ['wall-of-water','ray-of-frost','Environment','either','Any cold spell freezes the part of the wall it passes through, which turns water into a solid barrier.',['Each frozen section has AC 5 and 15 Hit Points.','Frozen sections that break leave a gap.'],''],
+ ['wall-of-water','cone-of-cold','Environment','either','The cone freezes most of the wall at once and still hits whoever stands behind it.',['Each frozen section has AC 5 and 15 Hit Points.'],'Whether the cone goes on after it freezes the wall.'],
+ ['create-or-destroy-water','shape-water','Environment','either','Make the water you need, then shape it or freeze it into a step, a wedge or a bridge support.',['Shape Water moves a 5-foot cube at a time.','The ice lasts an hour and has nobody inside it.'],'How much weight the ice carries.'],
+ ['reverse-gravity','feather-fall','Defense','either','Allies caught in Reverse Gravity float back down safely when it ends. Enemies fall up to 100 feet.',['Feather Fall takes a Reaction and helps up to five creatures.'],''],
+ ['fly','feather-fall','Defense','either','If Fly ends in midair, Feather Fall turns the crash into a slow landing.',['Someone within 60 feet needs a free Reaction to cast it.'],''],
+ ['animate-dead','cloudkill','Summoning','either','Skeletons and Zombies are immune to Poison damage, so they fight inside the cloud as if it weren’t there.',['The cloud moves 10 feet away from its caster every turn.','The cloud also hides what is inside it from you.'],''],
+ ['animate-dead','stinking-cloud','Summoning','either','Skeletons and Zombies can’t be Poisoned, so they attack freely while enemies in the gas lose their actions.',['You have to know where the enemies are, because the gas hides everything.','A strong wind removes the gas.'],''],
+ ['create-undead','cloudkill','Summoning','either','Ghouls are immune to Poison damage, so they can hold enemies inside the cloud.',['Create Undead works only at night and takes a minute.','The cloud moves 10 feet away from its caster every turn.'],''],
+ ['animate-dead','crusaders-mantle','Summoning','two','Every weapon hit of every skeleton within 30 feet deals an extra 1d4 Radiant damage.',['Stay within 30 feet of the Paladin.','Your undead have to attack with weapons.'],''],
+ ['animate-objects','fog-cloud','Summoning','two','Animated objects have Blindsight for 30 feet, so they attack with Advantage in fog where nobody else can see.',['Your allies can’t see in the fog either.','A strong wind removes the fog.'],''],
+ ['animate-objects','darkness','Summoning','two','Animated objects have Blindsight for 30 feet, so they attack with Advantage in magical darkness.',['Your allies can’t see in there either.','A light spell of level 3 or higher can beat the darkness.'],''],
+ ['true-seeing','darkness','Battlefield control','either','Truesight sees through magical darkness. Your ally sees everyone, and nobody without it sees them.',['It works for one creature with Truesight.','Everyone else in the darkness is blind, friends included.'],''],
+ ['time-stop','delayed-blast-fireball','Direct damage','one','The bead gains 1d6 at the end of each of your turns while time stands still, and nobody can run from it.',['Time Stop ends as soon as the explosion affects someone.','Everyone still makes a Dexterity save.'],''],
+ ['find-familiar','dragons-breath','Summoning','one','The familiar can’t attack, but Dragon’s Breath gives it an action to exhale, so it adds 3d6 to an area each turn.',['A familiar has very few Hit Points.','The breath stops if you lose concentration.'],'Whether a familiar may use its action this way. The rules don’t forbid it.'],
+ ['find-steed','dragons-breath','Summoning','two','You ride while your steed breathes fire, acid or frost over a 15-foot cone.',['The steed has to use its own Magic action.','The caster has to touch the steed.'],'Whether a mount you control may take that action. Let it act on its own otherwise.'],
+ ['magic-circle','planar-binding','Utility','either','The reversed circle keeps the creature in place for the whole hour that Planar Binding takes to cast.',['Cast Magic Circle with a slot of level 4 or higher, so that it lasts longer than an hour.','The creature still gets a Charisma save, and may hold a grudge.'],'What the bound creature does with loosely worded orders.'],
+
+ // Stealth
+ ['silence','knock','Stealth','either','Knock can be heard 300 feet away. Inside Silence, nobody hears it.',['Stand outside the silent area to cast Knock, because it needs your voice.','The lock has to be entirely inside.'],'Knock’s sound comes from the lock, so Silence should stop it. Check that your DM agrees.'],
+ ['silence','rarys-telepathic-bond','Stealth','either','Silence hides every sound you make, and the bond lets you keep talking in your heads.',['Nobody can cast a spell with a verbal component inside the silence.','Cast the bond before you go in.'],''],
+ ['pass-without-trace','invisibility','Stealth','two','The scout is unseen and has +10 to Stealth.',['Invisibility ends when the scout attacks, deals damage or casts a spell.','The scout has to stay within 30 feet of the other caster.'],''],
+ ['pass-without-trace','enhance-ability','Stealth','two','Advantage on Dexterity checks and +10 on top make a sneaking scout very hard to notice.',['The scout has to stay within 30 feet of whoever cast Pass without Trace.'],''],
+ ['invisibility','message','Stealth','either','An invisible scout can whisper back through Message without casting anything.',['The caster has to point toward the scout, so agree on where they will be.','Each Message carries one whisper and one reply.'],'Whether you can point at someone you can’t see.'],
+ ['disguise-self','nystuls-magic-aura','Stealth','one','You look like someone else, and magic that checks your creature type gets a false answer too.',['Touching the disguise still reveals it.','Truesight sees through the illusion.'],''],
+
+ // Exploration and utility
+ ['arcane-eye','dimension-door','Exploration','one','The eye finds a safe spot behind the door, then you and one ally step there.',['Dimension Door reaches 500 feet.','It takes you and one willing creature.'],''],
+ ['arcane-eye','passwall','Exploration','one','Look at the other side of the wall first, then open a passage where nobody stands guard.',['Arcane Eye needs an opening of 1 inch to get through.','The passage goes 20 feet deep at most.'],''],
+ ['clairvoyance','passwall','Exploration','either','See or hear the next room first, then open a passage when it is empty.',['Clairvoyance takes 10 minutes to cast.','The passage goes 20 feet deep at most.'],''],
+ ['scrying','teleport','Exploration','one','Scrying shows the destination first, which makes Teleport less likely to go wrong.',['The target can resist Scrying with a Wisdom save.','A place seen only by magic is still not very familiar.'],'How familiar a place seen through Scrying counts.'],
+ ['find-the-path','wind-walk','Exploration','either','You know the most direct route for a whole day, and the party flies it at 300 feet per turn.',['You must already know the destination.','Turning back from cloud form takes a minute.'],''],
+ ['water-breathing','freedom-of-movement','Exploration','either','You breathe water and swim as fast as you walk, so a sunken ruin is as easy as a dry one.',['Freedom of Movement helps one creature. Water Breathing helps up to ten.'],''],
+ ['water-breathing','control-water','Environment','either','Flood the way behind you. The water stops whoever follows, and your party walks through it breathing.',['There has to be standing water to raise.','It lasts 10 minutes at most.'],''],
+ ['detect-magic','identify','Utility','one','Detect Magic shows which items are magical. Identify explains what each one does.',['Both can be cast as rituals, without a slot.','Identify takes a minute per item, and misses some curses.'],''],
+ ['detect-magic','mage-hand','Utility','one','See which chest or door is magical, then open it from 30 feet away.',['Mage Hand opens only what isn’t locked.','A trap with a wide area can still reach you.'],''],
+ ['detect-magic','unseen-servant','Utility','one','See which chest or door is magical, then send the servant to open it from 60 feet away.',['The servant is weak and vanishes when it takes damage.','A trap with a wide area can still reach you.'],''],
+ ['darkvision','pass-without-trace','Stealth','either','The scout needs no torch, so nothing gives away the +10 to Stealth.',['Darkvision doesn’t see through magical darkness.'],''],
+ ['detect-magic','dispel-magic','Utility','one','Find the hidden ward first, then remove exactly that one.',['Spells above level 3 need an ability check.'],''],
+ ['legend-lore','identify','Utility','one','Identify tells you what an item does. Legend Lore tells you where it came from and why people want it.',['Legend Lore works only on famous things.'],''],
+ ['enhance-ability','dispel-magic','Counter magic','either','Advantage on your spellcasting ability helps you end spells above level 3.',['Choose the ability you cast with.','Spells of level 3 or lower end without a check.'],''],
+ ['glibness','dispel-magic','Counter magic','one','Your check counts as at least 15 before you add Charisma, so nearly every spell ends.',['It works only if you cast with Charisma, like a Bard or a Warlock.'],''],
+ ['speak-with-animals','animal-friendship','Exploration','one','A Charmed animal likes you, and now it can tell you what it saw during the past day.',['Animals know little beyond food, danger and places.'],''],
+ ['speak-with-animals','animal-messenger','Utility','one','Explain the route and describe the person, so the messenger knows exactly whom to look for.',['The beast has to be Tiny.','The message is 25 words at most.'],''],
+ ['animal-friendship','beast-sense','Exploration','either','A friendly animal lets you see and hear through its senses while it walks where you can’t.',['You keep your own senses at the same time.','You have to touch the animal first.'],'Whether the animal is willing. Being Charmed makes that likely.'],
+ ['silent-image','minor-illusion','Utility','one','Silent Image shows a moving picture without sound. Minor Illusion adds the growl.',['Things pass through the image, which gives it away.','Studying either one can reveal it.'],''],
+
+ // Social
+ ['disguise-self','detect-thoughts','Social','one','You look like someone they trust and read their surface thoughts to answer the right way.',['Touch or close study can reveal the disguise.','Casting in front of people is noticed.'],'How well you play the person you imitate.'],
+ ['disguise-self','suggestion','Social','one','A suggestion sounds more reasonable from a captain or a priest than from a stranger.',['The target still makes its Wisdom save.','Casting in front of people is noticed.'],'Whether the disguise makes the suggestion sound achievable.'],
+ ['disguise-self','speak-with-dead','Social','either','A corpse may refuse its enemies. Looking like a friend can loosen its tongue.',['The corpse knows only what it knew in life.','It answers five questions at most.'],'Whether the corpse is fooled by an illusion.'],
+ ['calm-emotions','charm-person','Social','either','A Humanoid you are fighting has Advantage against Charm Person. Calm Emotions can end the hostility first.',['Both work only on Humanoids.','The calm ends if someone hurts them or their friends.'],'Whether a calmed enemy still counts as someone you are fighting.'],
+ ['disguise-self','thaumaturgy','Social','either','Look the part of a prophet or a fiend, then boom with a voice three times as loud. You have Advantage on Intimidation.',['Touching you reveals the disguise.','The voice lasts a minute.'],''],
+ ['zone-of-truth','detect-thoughts','Social','either','They can’t lie, and you hear what they are trying not to say.',['Someone who makes the Charisma save can still lie, but you know who did.','They can stay silent.'],''],
+ ['zone-of-truth','charm-person','Social','either','They can stay silent in the zone. A friend is far more likely to answer.',['Charm Person works only on Humanoids.','They know afterward that you charmed them.'],'How much a friendly person is ready to tell.'],
+]
+
+/**
+ * Three spells. `by` says which caster has each one. In the steps, {0} and {1} stand for the casters.
+ * @type {{ids:string[],by:number[],purpose:string,benefit:string,steps:string[],limits?:string[],dm?:string,ask?:string}[]}
+ */
+export const trios=[
+ {ids:['plant-growth','spike-growth','thorn-whip'],by:[0,0,0],purpose:'Forced movement',ask:'Does being pulled count as moving into an area?',
+  benefit:'Every foot of the way out costs 4 feet of movement, every 5 feet hurts, and Thorn Whip pulls them back in.',
+  steps:['{0} casts Plant Growth over the area. It needs no concentration.','On the next turn, {0} casts Spike Growth in the middle.','After that, {0} pulls someone 10 feet through the spikes with Thorn Whip every turn, for 4d4 damage.'],
+  limits:['It needs normal plants, and flying creatures ignore it.','Thorn Whip pulls only Large or smaller creatures.'],dm:'Whether there are enough plants in the area.'},
+ {ids:['spike-growth','command','thorn-whip'],by:[0,1,0],purpose:'Forced movement',
+  benefit:'One caster orders an enemy to walk straight across the spikes. The other pulls it back over them.',
+  steps:['{0} casts Spike Growth between the enemies and your party.','{1} casts Command and says “Approach”. The target takes the shortest way, through the spikes.','{0} uses Thorn Whip to drag someone another 10 feet.'],
+  limits:['Command needs a failed Wisdom save.','The shortest way has to lead through the spikes.']},
+ {ids:['mind-sliver','hold-person','divine-smite'],by:[0,0,1],purpose:'Conditions',ask:'What does the Paralyzed condition do?',
+  benefit:'Mind Sliver makes the save against Hold Person harder. Then every melee hit is a Critical Hit, which doubles the dice of the smite.',
+  steps:['{0} hits the target’s mind with Mind Sliver.','On the next turn, {0} casts Hold Person while the target still subtracts 1d4 from its next save.','{1} attacks from within 5 feet and casts Divine Smite after the hit.'],
+  limits:['Hold Person works only on Humanoids.','The target must not make another save in between, or the penalty is used up.']},
+ {ids:['bless','hex','eldritch-blast'],by:[0,1,1],purpose:'Damage boost',
+  benefit:'Every beam adds 1d4 to hit from Bless and 1d6 Necrotic damage from Hex.',
+  steps:['{0} casts Bless on the Warlock and two others.','{1} casts Hex as a Bonus Action.','{1} casts Eldritch Blast in the same turn, at the hexed target.'],
+  limits:['Eldritch Blast has one beam until character level 5.']},
+ {ids:['hunters-mark','magic-weapon','haste'],by:[0,0,1],purpose:'Damage boost',
+  benefit:'Haste adds an attack every turn, and each hit carries the mark’s 1d6 and the weapon’s +1.',
+  steps:['{0} casts Magic Weapon on their own weapon before the fight. It needs no concentration.','{0} casts Hunter’s Mark on the main target.','{1} casts Haste on {0}, who then attacks one more time each turn.'],
+  limits:['When Haste ends, its target loses a turn.','Magic Weapon works only on a nonmagical weapon.']},
+ {ids:['grease','hunger-of-hadar','eldritch-blast'],by:[0,1,1],purpose:'Lasting area',ask:'What does the Prone condition do?',
+  benefit:'Enemies slip in the dark, crawl through Difficult Terrain, and get pushed back when they reach the edge.',
+  steps:['{1} casts Hunger of Hadar over the enemies.','{0} covers the way out with Grease.','{1} blasts whoever gets out, with Repelling Blast.'],
+  limits:['Eldritch Blast needs the Repelling Blast invocation to push.','Your allies are blind in the darkness too.']},
+ {ids:['aid','warding-bond','shield-of-faith'],by:[0,0,0],purpose:'Defense',
+  benefit:'One ally gets +3 to AC, +1 to saves, more Hit Points and Resistance to all damage.',
+  steps:['{0} casts Aid on both of you beforehand. It lasts 8 hours.','{0} casts Warding Bond on the ally before the fight.','{0} casts Shield of Faith on the same ally as a Bonus Action.'],
+  limits:['You take the same damage your ally takes.','The bond ends if you are more than 60 feet apart.']},
+ {ids:['mage-armor','blur','shield'],by:[0,0,0],purpose:'Defense',
+  benefit:'Attackers roll with Disadvantage against a good AC, and Shield adds 5 when one still hits.',
+  steps:['{0} casts Mage Armor in the morning. It lasts 8 hours.','{0} casts Blur when the fight starts.','{0} casts Shield as a Reaction when a hit would get through.'],
+  limits:['It doesn’t work while wearing armor.','Spells that ask for a save ignore all three.']},
+ {ids:['longstrider','pass-without-trace','invisibility'],by:[0,0,1],purpose:'Stealth',
+  benefit:'The scout is unseen, has +10 to Stealth and moves 10 feet farther each turn.',
+  steps:['{0} casts Longstrider on the scout.','{0} casts Pass without Trace and stays within 30 feet.','{1} casts Invisibility on the scout.'],
+  limits:['Invisibility ends when the scout attacks, deals damage or casts a spell.']},
+ {ids:['speak-with-animals','animal-friendship','beast-sense'],by:[0,0,0],purpose:'Exploration',
+  benefit:'Befriend an animal, ask it to scout, and watch through its eyes.',
+  steps:['{0} casts Animal Friendship. It lasts a day.','{0} casts Speak with Animals and explains what to look for.','{0} touches the animal and casts Beast Sense, then sends it off.'],
+  limits:['Animals know little beyond food, danger and places.'],dm:'Whether the animal is willing. Being Charmed makes that likely.'},
+ {ids:['detect-magic','identify','dispel-magic'],by:[0,0,0],purpose:'Utility',
+  benefit:'Find the magic, learn exactly which spell it is, then remove it.',
+  steps:['{0} casts Detect Magic as a ritual to find the aura.','{0} touches the object for a minute and casts Identify, which names the spells on it.','{0} casts Dispel Magic, or decides to leave it alone.'],
+  limits:['Touching a trapped object can set it off, so look first.','Spells above level 3 need an ability check.']},
+ {ids:['disguise-self','tongues','charm-person'],by:[0,0,0],purpose:'Social',
+  benefit:'You wear a familiar face, speak their language and count as a friend.',
+  steps:['{0} casts Disguise Self out of sight.','{0} casts Tongues, which lasts an hour.','{0} casts Charm Person on whoever decides.'],
+  limits:['Charm Person works only on Humanoids.','They know afterward that they were charmed, but they blame the face they saw.'],dm:'How well you play the person you imitate.'},
+ {ids:['magic-circle','gate','planar-binding'],by:[0,0,0],purpose:'Utility',
+  benefit:'Call a creature by name into a circle it can’t leave, and bind it to your service.',
+  steps:['{0} casts Magic Circle in reverse, with a slot of level 4 or higher so that it outlasts the binding.','{0} opens Gate inside the circle and speaks the creature’s name.','{0} spends an hour on Planar Binding while the circle holds it.'],
+  limits:['Rulers of planes don’t have to come.','The creature still gets a Charisma save, and may hold a grudge.'],dm:'Who answers, and what they do about it later.'},
+]
+
+/** Pairs that players recommend again and again. They rank higher among combinations that work equally well. */
+export const classics=new Set([
+ 'spike-growth+thorn-whip','spike-growth+eldritch-blast','spike-growth+gust-of-wind','spike-growth+telekinesis','hold-person+divine-smite','hold-monster+divine-smite','hold-person+fireball','hold-person+inflict-wounds','hold-monster+disintegrate',
+ 'hex+eldritch-blast','hex+scorching-ray','conjure-minor-elementals+scorching-ray','hunger-of-hadar+eldritch-blast','sickening-radiance+wall-of-force','cloudkill+wall-of-force','wall-of-fire+forcecage','web+fireball','entangle+fireball','web+fire-bolt',
+ 'faerie-fire+scorching-ray','animate-objects+faerie-fire','spirit-guardians+command','spirit-guardians+thunderwave','cloud-of-daggers+thunderwave','levitate+cloud-of-daggers','bane+hold-person','mind-sliver+hold-person','mind-sliver+banishment','plant-growth+spike-growth',
+ 'hex+maze','hex+evards-black-tentacles','glyph-of-warding+haste','find-familiar+dragons-breath','spirit-guardians+haste','phantom-steed+spirit-guardians','fly+invisibility','pass-without-trace+invisibility','mage-armor+shield','magic-circle+planar-binding','gentle-repose+revivify',
+])
+
+/** Popular advice that the spells' own texts don't support. Shown with the reason, so nobody plans on it. */
+export const myths=[
+ ['dissonant-whispers','spike-growth','The target flees along the safest route, so it goes around the spikes. Use Command with “Approach” instead.'],
+ ['grease','fire-bolt','The 2024 text says the grease is nonflammable.'],
+ ['grease','burning-hands','The 2024 text says the grease is nonflammable.'],
+ ['fog-cloud','lightning-bolt','No rule spreads lightning through fog or rain.'],
+ ['glibness','counterspell','Since 2024, Counterspell uses the enemy’s Constitution save, not your ability check.'],
+ ['enhance-ability','counterspell','Since 2024, Counterspell uses the enemy’s Constitution save, not your ability check.'],
+ ['hex','hold-person','Hex gives Disadvantage on ability checks, not on saving throws.'],
+ ['hex','banishment','Hex gives Disadvantage on ability checks, not on saving throws.'],
+ ['darkness','faerie-fire','Darkness ends light from spells of level 2 or lower where they overlap.'],
+ ['sanctuary','spirit-guardians','Sanctuary ends as soon as the protected creature deals damage.'],
+ ['hypnotic-pattern','fireball','Any damage wakes the creatures from Hypnotic Pattern.'],
+ ['magic-weapon','elemental-weapon','Each needs a nonmagical weapon, and the first one makes it magical.'],
+ ['silence','shatter','Everything inside Silence is immune to Thunder damage.'],
+ ['mage-armor','barkskin','They don’t add up. You use the better of the two.'],
+]

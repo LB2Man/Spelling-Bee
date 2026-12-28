@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { findCombos, has, partners, plan, together } from '../src/utils/combos.mjs'
+import { buildTrio, conflict, findCombos, has, kinds, misleading, partners, plan, purposes, together } from '../src/utils/combos.mjs'
+import { classics, myths, pairs, trios } from '../src/utils/combo-list.mjs'
 import { find } from '../src/utils/finder.mjs'
 import { answer, coverage, member, partyCombos, readParty, understand, describe } from '../src/utils/party.mjs'
 
@@ -13,25 +14,74 @@ const names = (options) => all(options).map((c) => c.spells.join('+'))
 test('every spell named in the rules is in the library', () => {
   const source = fs.readFileSync('src/utils/combos.mjs', 'utf8') + fs.readFileSync('src/utils/party.mjs', 'utf8')
   const ids = [...source.matchAll(/ids:set\('([^']+)'\)/g)].flatMap((m) => m[1].split(' '))
-  const pairs = [...source.matchAll(/^ \['([a-z-]+)','([a-z-]+)','/gm)].flatMap((m) => [m[1], m[2]])
-  assert.ok(pairs.length >= 38)
-  assert.deepEqual([...ids, ...pairs].filter((id) => !get(id)), [])
+  const single = [...source.matchAll(/\bid\(([^)(]*)\)/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]))
+  assert.ok(ids.length > 100 && single.length > 60 && pairs.length > 70)
+  const named = [...ids, ...single, ...pairs.flatMap((p) => p.slice(0, 2)), ...trios.flatMap((t) => t.ids), ...myths.flatMap((m) => m.slice(0, 2)), ...[...classics].flatMap((c) => c.split('+'))]
+  assert.deepEqual([...new Set(named)].filter((id) => !get(id)), [])
 })
 test('no combination asks one caster to concentrate twice', () => {
   for (const casters of [0, 1, 2]) for (const c of all({ casters })) {
-    const [a, b] = c.spells.map(get)
-    assert.ok(!(c.casters === 1 && a.concentration && b.concentration), c.id)
-    assert.notEqual(a.id, b.id)
+    for (const n of new Set(c.by)) assert.ok(c.spells.filter((id, i) => c.by[i] === n && get(id).concentration).length <= 1, c.id)
+    assert.equal(new Set(c.spells).size, c.spells.length)
     if (casters) assert.equal(c.casters, casters)
   }
 })
-test('one caster means a class that has both spells', () => {
+test('one caster means a class that has all the spells', () => {
   for (const c of all({ casters: 1 })) {
-    assert.ok(c.who.length, c.id)
-    const [a, b] = c.spells.map(get), who = c.who[0].split(' · ')[0].replace(' (Azeroth)', '')
-    for (const s of [a, b]) assert.ok([...s.classes, ...(s.settingClasses || []), ...(s.subclasses || []).map((x) => x.split(' · ')[0])].includes(who), c.id)
+    assert.ok(c.classes[0].length, c.id)
+    const who = c.classes[0][0].split(' · ')[0].replace(' (Azeroth)', '')
+    for (const s of c.spells.map(get)) assert.ok([...s.classes, ...(s.settingClasses || []), ...(s.subclasses || []).map((x) => x.split(' · ')[0])].includes(who), c.id)
   }
-  assert.deepEqual(together(get('armor-of-agathys'), get('eldritch-blast')), ['Warlock', 'Warlock (Azeroth)'].filter((w) => together(get('armor-of-agathys'), get('eldritch-blast')).includes(w)))
+  assert.ok(together(get('armor-of-agathys'), get('eldritch-blast')).includes('Warlock'))
+})
+test('every combination explains itself', () => {
+  for (const c of all()) {
+    assert.equal(purposes[c.purpose], c.kind)
+    assert.ok(kinds.includes(c.kind) && c.benefit.length > 20 && c.benefit.length < 190 && c.order.length && c.edition && c.classes.every((x) => x.length), c.id)
+    assert.ok(!/undefined|null|NaN|\{\d\}|  /.test(JSON.stringify([c.benefit, c.order, c.limits, c.rules, c.weaknesses, c.dm])), c.id)
+    // Rules of different editions are never mixed without saying so.
+    const old = c.spells.map(get).filter((s) => s.edition === '2014')
+    assert.equal(/2014/.test(c.edition), old.length > 0, c.id)
+    for (const s of old) if (old.length < c.spells.length) assert.ok(c.edition.includes(s.name))
+  }
+})
+test('each checked pair and plan really passes the checks', () => {
+  for (const [a, b, purpose, who] of pairs) {
+    assert.ok(purposes[purpose], a)
+    assert.equal(conflict(get(a), get(b)), undefined, a + '+' + b)
+    assert.ok(names({ spell: a, purpose, casters: who === 'one' ? 1 : who === 'two' ? 2 : 0 }).some((n) => [a + '+' + b, b + '+' + a].includes(n)), a + '+' + b)
+  }
+  const by = new Map(spells.map((s) => [s.id, s]))
+  for (const t of trios) assert.ok(buildTrio(t, by), t.ids.join('+'))
+  // Two concentration spells for one caster, or spells nobody has together, are refused.
+  assert.equal(buildTrio({ ...trios[0], ids: ['plant-growth', 'spike-growth', 'moonbeam'] }, by), null)
+  assert.equal(buildTrio({ ...trios[0], ids: ['divine-smite', 'eldritch-blast', 'shield'] }, by), null)
+})
+test('popular advice that the texts contradict is refused, with the reason', () => {
+  const found = new Set(all().map((c) => [...c.spells].sort().join('+')))
+  for (const [a, b, why] of myths) {
+    assert.ok(!found.has([a, b].sort().join('+')), a + '+' + b)
+    assert.ok(why.length > 20 && misleading(spells, a).some((m) => m.why === why))
+  }
+  assert.match(get('dissonant-whispers').description, /safest route/)
+  assert.match(get('command').description, /Approach.*shortest and most direct route/s)
+  assert.match(get('grease').description, /Nonflammable/)
+  assert.deepEqual(get('counterspell').savingThrow, ['Constitution'])
+})
+test('conflicts are found in either order', () => {
+  for (const [a, b, id] of [['darkness', 'moonbeam', 'dark'], ['silence', 'thunderwave', 'mute'], ['web', 'wall-of-fire', 'burn'], ['fog-cloud', 'gust-of-wind', 'wind'], ['sleet-storm', 'wall-of-fire', 'douse'], ['sanctuary', 'fireball', 'peace'], ['magic-weapon', 'elemental-weapon', 'weapon']])
+    for (const [x, y] of [[a, b], [b, a]]) assert.equal(conflict(get(x), get(y))?.id, id, x + '+' + y)
+  assert.equal(conflict(get('hypnotic-pattern'), get('fireball')).id, 'wake')
+  assert.equal(conflict(get('darkness'), get('daylight')), undefined, 'a stronger light is not ended by Darkness')
+})
+test('spells with real interactions offer several ideas, and the best known comes first', () => {
+  for (const id of ['spike-growth', 'web', 'hold-person', 'spirit-guardians', 'eldritch-blast', 'invisibility', 'silence', 'fireball', 'moonbeam', 'telekinesis', 'plant-growth', 'grease', 'haste', 'command', 'detect-magic', 'disguise-self', 'find-familiar', 'shield', 'fly', 'cloudkill'])
+    assert.ok(all({ spell: id }).length >= 3, id + ' ' + all({ spell: id }).length)
+  assert.equal(all({ spell: 'spike-growth' })[0].name, 'Spike Growth + Thorn Whip')
+  assert.equal(all({ spell: 'hex' })[0].name, 'Hex + Eldritch Blast')
+  for (const purpose of Object.keys(purposes)) assert.ok(all({ purpose }).length >= 5, purpose)
+  assert.ok(all({ count: 3 }).every((c) => c.spells.length === 3) && all({ count: 3 }).length === trios.length)
+  assert.ok(findCombos(spells, { spell: 'web', each: 6, limit: 500 }).total < 60)
 })
 test('spells that undo each other are never paired', () => {
   const found = names({ casters: 2 }).concat(names({}))

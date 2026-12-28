@@ -23,7 +23,8 @@ import { Filters } from '../components/Filters'
 import { SpellRows } from '../components/SpellRows'
 import { CompareTray, MAX_COMPARE } from '../components/Compare'
 import { Artwork } from '../components/Icons'
-import { ComboFinder, ToolsMenu } from '../components/Tools'
+import { ToolsMenu } from '../components/Tools'
+import type { Links } from '../components/Combos'
 import { later } from '../components/Later'
 import {
   buildIndex,
@@ -93,6 +94,7 @@ const Beeatrice = later(
   <Launch onClick={() => (early = [])}>🐝 Ask Beeatrice</Launch>,
   () => <Launch onClick={() => location.reload()}>🐝 Reload to ask Beeatrice</Launch>,
 )
+const ComboFinder = later(() => import('../components/Combos').then((m) => m.ComboFinder))
 const Playground = later(() => import('../components/Playground').then((m) => m.Playground))
 const PartySynergy = later(() => import('../components/Party').then((m) => m.PartySynergy))
 const Campaigns = later(() => import('../components/Campaigns').then((m) => m.Campaigns))
@@ -204,6 +206,7 @@ export function App({
   })
   const [answer, setAnswer] = useState(() => initAnswer(spells))
   const [compared, setCompared] = useState<string[]>([])
+  const [comparing, openCompare] = useState(false)
   const askBee = useRef<(question?: string, rules?: boolean) => void>((...asked) => {
     early = asked
   })
@@ -465,6 +468,35 @@ export function App({
       })
     }
   }
+  /** A new spellbook from another part of the site. Returns its ID, or nothing if it wasn’t saved. */
+  function addBook(name: string, ids: string[]) {
+    const names = new Set(books.map((b) => b.name.toLowerCase()))
+    let title = name.slice(0, 60)
+    for (let n = 2; names.has(title.toLowerCase()); n++) title = name.slice(0, 54) + ' (' + n + ')'
+    const b: Book = { id: crypto.randomUUID(), name: title, spells: ids, prepared: [] }
+    return commit([...books, b]) ? b.id : undefined
+  }
+  /** Where every tool can lead: a spell, Beeatrice, a rule, the comparison and the spellbook. */
+  const links: Links = {
+    show: reveal,
+    ask: consult,
+    rule: (question) => {
+      close()
+      askBee.current(question, true)
+    },
+    compare: (ids) => {
+      setCompared(ids.slice(0, MAX_COMPARE))
+      openCompare(true)
+    },
+    save: (id) => {
+      const s = spells.find((x) => x.id === id),
+        target = book || (books.length === 1 ? books[0] : undefined)
+      // One spellbook needs no question, and the tool stays open.
+      if (s && target && !target.spells.includes(id)) return void update({ ...target, spells: [...target.spells, id] })
+      if (s) star(s)
+    },
+    saved,
+  }
   function dialog(m: Popup) {
     switch (m.type) {
       case 'guide':
@@ -473,15 +505,14 @@ export function App({
         return <ToolsMenu close={close} choose={(type) => {
           if (type !== 'rules') return open({ type })
           close()
-          // The menu has to be gone before the chat can take the focus.
-          setTimeout(() => askBee.current(undefined, true))
+          askBee.current(undefined, true)
         }} />
       case 'combos':
-        return <ComboFinder spells={spells} start={m.spell?.id || ''} close={close} show={reveal} ask={consult} />
+        return <ComboFinder spells={spells} books={books} start={m.spell?.id || ''} close={close} links={links} />
       case 'play':
         return <Playground spells={spells} start={m.spell?.id || ''} area={!!m.spell && !m.spell.damage?.dice} close={close} show={reveal} />
       case 'party':
-        return <PartySynergy spells={spells} books={books} close={close} show={reveal} ask={consult} />
+        return <PartySynergy spells={spells} books={books} addBook={addBook} close={close} links={links} />
       case 'campaigns':
         return (
           <Campaigns
@@ -1068,6 +1099,8 @@ export function App({
         </a>
       </footer>
       <CompareTray
+        open={comparing}
+        show={openCompare}
         spells={compared.flatMap((id) => spells.find((s) => s.id === id) || [])}
         remove={(id) => setCompared(compared.filter((x) => x !== id))}
         clear={() => setCompared([])}
@@ -1088,13 +1121,7 @@ export function App({
         }}
         campaign={active?.campaign.id || ''}
         house={active?.campaign.rules || ''}
-        addBook={(name, ids) => {
-          const names = new Set(books.map((b) => b.name.toLowerCase()))
-          let title = name.slice(0, 60)
-          for (let n = 2; names.has(title.toLowerCase()); n++) title = name.slice(0, 54) + ' (' + n + ')'
-          const b: Book = { id: crypto.randomUUID(), name: title, spells: ids, prepared: [] }
-          return commit([...books, b]) ? b.id : undefined
-        }}
+        addBook={addBook}
       />
       {modal && dialog(modal)}
       {message && (

@@ -7,6 +7,7 @@ import { blank, caster as casterOf, normalize, story as storyOf, summary, type C
 import { extract } from '../utils/sheet.mjs'
 import { clip, passages, suiting, type Doc } from '../utils/documents.mjs'
 import { ReadError, readDocument } from '../services/readFile'
+import { keepCharacter, onCharacters } from '../services/characters'
 import { all, remove, save as store } from '../services/storage'
 import { rulebook } from '../services/rulebook'
 import { documentName, type RulesAnswer } from '../utils/rules.mjs'
@@ -136,6 +137,9 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
     waiting.current = null
     void (early instanceof File ? read(early) : attach(early))
   }, [ready])
+
+  // A character added or changed in another tool shows up here too.
+  useEffect(() => onCharacters(() => void all<Character>('characters').then((people) => setCharacters(people.map((c) => normalize(c))))), [])
 
   const character = characters.find((c) => c.id === current.character)
   const linked = books.find((b) => b.id === character?.bookId) || book
@@ -302,7 +306,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
   }
   function saveCharacter(next: Character) {
     setCharacters([...characters.filter((c) => c.id !== next.id), next])
-    void store('characters', next).then(keep)
+    void keepCharacter(next).then(keep)
     put({ ...current, character: next.id, share: false, since: Date.now(), forgotten: [] })
     setEditing(null)
   }

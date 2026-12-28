@@ -8,7 +8,7 @@ export const MAX_MEMBERS=8
 const set=text=>new Set(text.trim().split(/\s+/))
 const ids=v=>[...new Set((Array.isArray(v)?v:[]).filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,128}$/.test(x)))].slice(0,400)
 
-/** @typedef {{id:string,from:string,profile:import('./character.mjs').Character,known:string[],prepared:string[]}} Member */
+/** @typedef {{id:string,from:string,profile:import('./character.mjs').Character,known:string[],prepared:string[],label?:string}} Member */
 /**
  * A member is a character profile without its story, plus the spells they have. The backstory, personality and
  * equipment never enter a party, even when a player shares their whole profile.
@@ -24,10 +24,20 @@ export function member(data,id=data?.id){
 export function readParty(text){
  try{const rows=JSON.parse(text||'[]');return Array.isArray(rows)?rows.slice(0,MAX_MEMBERS).map(r=>member(r)).filter(m=>m.id):[]}catch{return []}
 }
-export const nameOf=m=>m.profile.name||m.profile.classes[0].class||'Someone'
+export const nameOf=m=>m.label||m.profile.name||m.profile.classes[0].class||'Someone'
+/** Two nameless Wizards become "Wizard" and "Wizard 2", so that every step says who does it. @param {Member[]} party @returns {Member[]} */
+export function distinct(party){
+ const seen=new Map()
+ return party.map(m=>{const name=nameOf({...m,label:''}),n=(seen.get(name)||0)+1;seen.set(name,n);return n>1?{...m,label:name+' '+n}:m})
+}
+/** "Level 7 Wizard", as it stands under a name. */
+export const role=m=>m.profile.classes.filter(c=>c.class).map(c=>'Level '+c.level+' '+[c.subclass,c.class].filter(Boolean).join(' ')).join(', ')
 /** "Mira (Cleric 5)", or just the class when there is no name. */
 export const title=m=>[m.profile.name,summary(m.profile)].filter(Boolean).join(' · ')||'New member'
 const martial=m=>m.profile.classes.some(c=>['Fighter','Rogue','Monk','Barbarian','Paladin','Ranger'].includes(c.class))
+
+/** Whether this character has spells of their own. A Fighter or Rogue does only with the right subclass. */
+export const casts=(m,spells)=>caster(m.profile,spells).some(c=>slotLevel(c)>0&&(!!c.third||spells.some(s=>s.classes.includes(c.class)||(s.subclasses||[]).includes(c.subclass||'-'))))
 
 /** Could this character have the spell, by class, subclass and level? */
 export function allowed(m,s,spells){
@@ -80,6 +90,60 @@ function helpers(party,spells,goal,mode,except){
   .filter(r=>r.by.length).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name))
 }
 
+/* ---------- What a spell does for a class feature. Only spells whose own text says so are here. ---------- */
+const advantage={'faerie-fire':'outlines the enemy',web:'restrains the enemy',entangle:'restrains the enemy','hold-person':'paralyzes a Humanoid','hold-monster':'paralyzes the enemy','blindness-deafness':'blinds the enemy','greater-invisibility':'hides them until it ends, even while they attack',foresight:'lets them see what comes next'}
+const everyHit={bless:'adds 1d4 to every attack roll','holy-weapon':'adds 2d8 Radiant damage to every hit with the weapon','crusaders-mantle':'adds 1d4 Radiant damage to every weapon hit nearby','elemental-weapon':'adds to every attack and hit with the weapon','magic-weapon':'adds to every attack and damage roll with the weapon','enlarge-reduce':'adds 1d4 damage to every weapon hit while enlarged'}
+const paralyze={'hold-person':'paralyzes a Humanoid','hold-monster':'paralyzes the enemy'}
+const level=(m,names,at=1)=>m.profile.classes.some(c=>names.includes(c.class)&&c.level>=at)
+/** @type {[string,(m:Member)=>boolean,Record<string,string>,(who:string)=>string][]} */
+const features=[
+ ['Sneak Attack',m=>level(m,['Rogue']),advantage,who=>'Attacks then have Advantage, which is one of the ways '+who+' can use Sneak Attack.'],
+ ['Extra Attack',m=>level(m,['Fighter','Barbarian','Monk','Paladin','Ranger'],5),everyHit,who=>who+' attacks more than once each turn, so it counts every time.'],
+ ['Critical hits up close',m=>level(m,['Paladin','Fighter','Barbarian','Monk']),paralyze,who=>'A hit from within 5 feet is then a Critical Hit, so '+who+' should be next to the target.'],
+]
+/** What the others' spells do for one member's class features, and who casts them. @param {Member[]} party @returns {{name:string,rows:{id:string,name:string,by:string[],feature:string,why:string}[]}[]} */
+export function support(party,spells,mode='ready'){
+ const sets=party.map(m=>repertoire(m,spells,mode))
+ return party.map(m=>{
+  const used=new Set(),rows=features.filter(([,has])=>has(m)).flatMap(([feature,,table,why])=>Object.keys(table).flatMap(id=>{
+   const s=spells.find(x=>x.id===id),by=party.filter((o,i)=>o.id!==m.id&&sets[i].has(id)).map(nameOf)
+   // A DM can rewrite a spell, and then this table no longer knows what it does.
+   if(!s||s.modified||!by.length||used.has(id))return []
+   used.add(id)
+   return [{id,name:s.name,by,feature,why:s.name+' '+table[id]+'. '+why(nameOf(m))}]
+  }).slice(0,2))
+  return {name:nameOf(m),rows}
+ }).filter(x=>x.rows.length)
+}
+const list=(names,most=6)=>names.length>most?names.slice(0,most).join(', ')+' and '+(names.length-most)+' more':names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names.join('')
+/** Concentration, overlaps and gaps, in the party's own spells. @returns {{title:string,lines:string[]}[]} */
+export function insights(party,spells,mode='ready',combos=/** @type {any[]} */([])){
+ const own=party.map(m=>{const has=repertoire(m,spells,mode);return spells.filter(s=>has.has(s.id))}),out=[]
+ const casters=party.map((m,i)=>({name:nameOf(m),leveled:own[i].filter(s=>s.level),held:own[i].filter(s=>s.level&&s.concentration)})).filter(x=>x.leveled.length)
+ const holding=casters.filter(x=>x.held.length)
+ if(holding.length){
+  const lines=[holding.length>1?'Each caster can hold one Concentration spell, so the party can keep '+holding.length+' going at once.':holding[0].name+' is the only one with Concentration spells, and can hold one at a time.']
+  const pair=combos.find(c=>c.casters===2&&c.spells.length===2&&c.spells.every(id=>spells.find(s=>s.id===id)?.concentration))
+  if(pair)lines.push('Good to hold together: '+pair.names.map((n,i)=>n+' ('+pair.who[pair.by[i]]+')').join(' and ')+'.')
+  for(const x of holding)if(x.held.length>2&&x.held.length/x.leveled.length>.6)lines.push(x.held.length+' of '+x.name+'’s '+x.leveled.length+' leveled spells need Concentration. A few without it would give more to do each turn.')
+  out.push({title:'Concentration',lines})
+ }
+ const both=spells.filter(s=>s.level&&own.filter(l=>l.includes(s)).length>1)
+ if(both.length){
+  const lasting=both.filter(s=>s.duration!=='Instantaneous'),lines=[list(both.map(s=>s.name))+(both.length>1?' are each':' is')+' known by more than one of you.']
+  if(lasting.length)lines.push('Two castings of '+(lasting.length===1?lasting[0].name:'the same lasting spell')+' don’t add up on one target, so one of you could choose something else.')
+  out.push({title:'Overlap',lines})
+ }
+ const gaps=[],missing=coverage(party,spells,mode).filter(c=>!c.by.length).map(c=>c.name.toLowerCase())
+ if(missing.length&&casters.length)gaps.push('Nobody has a spell for: '+list(missing,8)+'.')
+ const harm=own.flat().filter(s=>s.damage?.type),types=new Set(harm.flatMap(s=>[s.damage.type].flat()))
+ if(new Set(harm.map(s=>s.id)).size>2&&types.size===1)gaps.push('All your damage spells deal '+[...types][0]+' damage. An enemy that resists it is a problem.')
+ const empty=party.filter(m=>casts(m,spells)&&!m.known.length).map(nameOf)
+ if(empty.length)gaps.push(list(empty)+(empty.length>1?' have':' has')+' no spells added yet, so nothing here counts on them.')
+ if(gaps.length)out.push({title:'Gaps',lines:gaps})
+ return out
+}
+
 /** Reads a question such as "How can we protect our Rogue?". Returns null for anything the party page can't answer. */
 export function understand(question,party){
  const q=question.toLowerCase()
@@ -103,7 +167,7 @@ export function answer(party,spells,{goal,about='',mode='ready'}){
  if(goal==='quiet'){
   const sets=party.map(m=>repertoire(m,spells,mode)),used=new Set()
   const rows=quiet.map(effect=>section(effect,spells.filter(s=>!s.damage&&effects(s).includes(effect)&&!used.has(s.id)&&sets.some(x=>x.has(s.id))).slice(0,6).map(s=>{used.add(s.id);return {id:s.id,name:s.name,level:s.level,concentration:s.concentration,why:s.summary||'',by:party.filter((_,i)=>sets[i].has(s.id)).map(nameOf)}})))
-  return [...rows.filter(r=>r.spells.length),section('Combinations',[],['Exploration','Creative'].flatMap(kind=>partyCombos(party,spells,{mode,kind,limit:4})))].filter(r=>r.spells.length||r.combos.length)
+  return [...rows.filter(r=>r.spells.length),section('Combinations',[],partyCombos(party,spells,{mode,kind:'Creative',limit:4}))].filter(r=>r.spells.length||r.combos.length)
  }
  const picked=goal==='with'?(who&&martial(who)?['strike','protect']:['protect']):[goal]
  const rows=picked.map(g=>section(g==='reach'&&who?'Get '+name+' there, or bring the enemy down':goals[g].title.replace('them',name),helpers(party,spells,g,mode,who).slice(0,12)))

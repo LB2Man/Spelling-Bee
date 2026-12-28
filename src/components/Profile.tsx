@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, Plus, Trash2, Upload, UserRound, X } from 'lucide-react'
+import { ChevronDown, Download, Plus, Trash2, Upload, UserRound, X } from 'lucide-react'
 import type { Book, Spell } from '../types'
 import { abilities, allClasses, importCharacter, normalize, serialize, spellNumbers, type Character } from '../utils/character.mjs'
 import type { Doc } from '../utils/documents.mjs'
@@ -116,7 +116,7 @@ export function CharacterEditor({ initial, found, existing, books, spells, addBo
     setTimeout(() => URL.revokeObjectURL(link.href), 2000)
   }
   return (
-    <Dialog title={existing ? 'Edit character' : 'New character'} wide close={close}>
+    <Dialog title={existing ? 'Edit character' : 'New character'} icon={<UserRound size={21} />} wide close={close}>
       <form
         className="profile"
         onSubmit={(e) => {
@@ -126,14 +126,10 @@ export function CharacterEditor({ initial, found, existing, books, spells, addBo
       >
         <div className="scroll">
           {!!found.length || initial.backstory ? !existing && <p className="note">Taken from your document. Check it before saving, because reading a sheet can go wrong.</p> : null}
-          <div className="profileGrid">
+          <div className="profileName">
             <label>
               Name
               <input className="field" dir="auto" maxLength={60} value={c.name} onChange={(e) => change({ name: e.target.value })} />
-            </label>
-            <label>
-              Species
-              <input className="field" dir="auto" maxLength={60} value={c.species} onChange={(e) => change({ species: e.target.value })} />
             </label>
           </div>
           {c.classes.map((r, i) => (
@@ -169,6 +165,33 @@ export function CharacterEditor({ initial, found, existing, books, spells, addBo
               <Plus size={15} /> Add a class
             </button>
           )}
+          <label>
+            Spellbook
+            <select className="field" value={c.bookId} onChange={(e) => change({ bookId: e.target.value })}>
+              <option value="">Not linked</option>
+              {books.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} ({b.spells.length})
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="hint">
+            {book ? book.spells.length + ' known and ' + book.prepared.length + ' prepared spells come from this spellbook.' : 'Known and prepared spells come from the linked spellbook.'}
+          </p>
+          {!!found.length && !c.bookId && (
+            <label className="descCheck">
+              <input type="checkbox" checked={withBook} onChange={() => choose(!withBook)} /> Create a spellbook with the {found.length} spells found: {names.slice(0, 8).join(', ')}
+              {names.length > 8 ? '…' : ''}
+            </label>
+          )}
+          <details>
+            <summary>
+              <span>
+                Ability scores and spell numbers <small>{[numbers.attack !== undefined && 'attack ' + ((c.attackBonus ?? numbers.attack) < 0 ? '−' : '+') + Math.abs(c.attackBonus ?? numbers.attack), numbers.dc !== undefined && 'save DC ' + (c.saveDC ?? numbers.dc)].filter(Boolean).join(' · ') || 'Optional'}</small>
+              </span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
           <fieldset className="profileScores">
             <legend>Ability scores</legend>
             {abilities.map((a) => (
@@ -199,36 +222,46 @@ export function CharacterEditor({ initial, found, existing, books, spells, addBo
               <input className="field" type="number" min={1} max={40} placeholder={String(c.saveDC ?? numbers.dc ?? '')} value={c.saveDC ?? ''} onChange={(e) => change({ saveDC: number(e.target.value) })} />
             </label>
           </div>
-          <label>
-            Spellbook
-            <select className="field" value={c.bookId} onChange={(e) => change({ bookId: e.target.value })}>
-              <option value="">Not linked</option>
-              {books.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name} ({b.spells.length})
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="hint">
-            {book ? book.spells.length + ' known and ' + book.prepared.length + ' prepared spells come from this spellbook.' : 'Known and prepared spells come from the linked spellbook.'}
-          </p>
-          {!!found.length && !c.bookId && (
-            <label className="descCheck">
-              <input type="checkbox" checked={withBook} onChange={() => choose(!withBook)} /> Create a spellbook with the {found.length} spells found: {names.slice(0, 8).join(', ')}
-              {names.length > 8 ? '…' : ''}
-            </label>
-          )}
-          {longText.map(([key, label, hint]) => (
+          </details>
+          <details open={!existing && !!initial.backstory}>
+            <summary>
+              <span>
+                Story and personality <small>{c.backstory || c.personality || c.preferences ? 'Filled in' : 'Optional'}</small>
+              </span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
+          {longText.slice(0, 3).map(([key, label, hint]) => (
             <label key={key}>
               {label}
               <textarea className="field" dir="auto" rows={key === 'backstory' ? 6 : 2} placeholder={hint} value={c[key]} onChange={(e) => change({ [key]: e.target.value })} />
             </label>
           ))}
-          <p className="hint">Saved in this browser only. Backstory, personality and preferences are never sent to the AI unless you allow it in the chat.</p>
-          {error && <p role="alert" className="note">{error}</p>}
-        </div>
-        <div className="dialogFoot">
+          </details>
+          <details>
+            <summary>
+              <span>
+                Species, feats and equipment <small>{c.species || c.feats || c.features || c.equipment ? 'Filled in' : 'Optional'}</small>
+              </span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
+            <label>
+              Species
+              <input className="field" dir="auto" maxLength={60} value={c.species} onChange={(e) => change({ species: e.target.value })} />
+            </label>
+          {longText.slice(3).map(([key, label, hint]) => (
+            <label key={key}>
+              {label}
+              <textarea className="field" dir="auto" rows={key === 'backstory' ? 6 : 2} placeholder={hint} value={c[key]} onChange={(e) => change({ [key]: e.target.value })} />
+            </label>
+          ))}
+          </details>
+          <details>
+            <summary>
+              <span>
+                Move to another device <small>Character file</small>
+              </span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </summary>
           <input
             ref={file}
             type="file"
@@ -239,19 +272,24 @@ export function CharacterEditor({ initial, found, existing, books, spells, addBo
               e.target.value = ''
             }}
           />
-          {existing ? (
-            <>
+            <p className="hint">Characters stay in this browser. Save this one as a file, then open it in Spelling Bee on the other device.</p>
+            <div className="row">
+              <button type="button" className="btn" onClick={download}>
+                <Download size={16} /> Save as a file
+              </button>
+            <button type="button" className="btn" onClick={() => file.current?.click()}>
+              <Upload size={16} /> Open a character file
+            </button>
+            </div>
+          </details>
+          <p className="hint">Saved in this browser only. Backstory, personality and preferences are never sent to the AI unless you allow it in the chat.</p>
+          {error && <p role="alert" className="note">{error}</p>}
+        </div>
+        <div className="dialogFoot">
+          {existing && (
               <button type="button" className="icon red" aria-label="Delete character" title="Delete character" onClick={() => confirm('Delete this character? Its spellbook stays.') && remove(c.id)}>
                 <Trash2 size={18} />
               </button>
-              <button type="button" className="btn" onClick={download}>
-                <Download size={16} /> Export
-              </button>
-            </>
-          ) : (
-            <button type="button" className="btn" onClick={() => file.current?.click()}>
-              <Upload size={16} /> Import
-            </button>
           )}
           <button className="btn gold">Save character</button>
         </div>
