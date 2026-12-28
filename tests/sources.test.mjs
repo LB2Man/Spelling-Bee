@@ -93,3 +93,18 @@ test('party advice uses only spells the members have', () => {
   assert.deepEqual(support([rogue(), rogue()], spells).flatMap((s) => s.rows), [])
   assert.equal(new Set(distinct([mira, { ...mira, id: 'z' }]).map(nameOf)).size, 2, 'two members never share one name')
 })
+
+test('an answer of the AI that admits a gap isn’t called the rules', async () => {
+  const say = (short) => ask('Can I use two shields?', { ask: async () => ({ short, explanation: 'That is all there is.', example: '', exceptions: [], uses: [0], certain: 'clear' }) })
+  assert.equal((await say('You can wield only one Shield at a time.')).sure, 'rules')
+  for (const short of ['The rules do not explicitly forbid it.', 'There is no rule for two shields.', 'This isn’t covered, and the rules don’t mention it.']) assert.equal((await say(short)).sure, 'dm', short)
+})
+
+test('the text of a spell says how long it lasts, and a weapon rule names its page', async () => {
+  const mage = await ask('Does Mage Armor last until a long rest?')
+  assert.match(mage.parts[2024].quotes[0].text, /Duration: 8 hours/)
+  const shield = await ask('Can I use two shields?')
+  assert.match(shield.parts[2024].quotes[0].text, /only one Shield at a time/)
+  assert.equal(from(await ask('How does Topple work?'))[0].note, 'Free Rules (SRD 5.2.1), page 90')
+  assert.match(from(await ask('How does Inspiration work in 2014?'))[0].section, /Chapter 4/)
+})

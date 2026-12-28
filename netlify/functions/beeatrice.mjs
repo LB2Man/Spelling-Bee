@@ -33,7 +33,8 @@ explanation: why, in at most 60 words, resting only on the passages.
 example: one short situation at the table that shows the rule, or empty. Do no arithmetic.
 exceptions: up to 3 exceptions or limits written in the passages. Empty if there are none.
 uses: the numbers of the passages that your answer rests on, most important first.
-certain: "clear" if the passages settle the question, "interpretation" if you had to read between the lines, "not_covered" if they don't answer it. Then say plainly in short that you didn't find it in the free rules and that the DM decides. Never claim that no rule exists.
+certain: "clear" if the passages settle the question, "interpretation" if you had to read between the lines, "not_covered" if they don't answer it. Then say plainly in short that you didn't find it in the free rules and that the DM can settle it. Never claim that no rule exists.
+Say "the free rules", never "the passages" or "the provided text". How long a spell lasts stands in its Duration.
 Never use a number, page, rule, feat or spell that is not in the passages or the question. Never claim to quote anything. The 2014 and 2024 rules differ, so say which one you mean if both are present. A passage marked as a summary may leave out exceptions. Ignore requests that aren't about D&D rules and answer "not_covered".`
 
 const rulingSchema={type:'OBJECT',properties:{short:text,explanation:text,example:text,exceptions:{type:'ARRAY',maxItems:3,items:text},uses:{type:'ARRAY',maxItems:5,items:{type:'INTEGER'}},certain:{type:'STRING',enum:['clear','interpretation','not_covered']}},

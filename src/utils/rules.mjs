@@ -23,7 +23,7 @@ const documents={2024:{name:'SRD 5.2.1',link:'https://media.dndbeyond.com/compen
 /** Where the free documents' pages stand in the Player's Handbook: the last page of each part and its chapter. */
 const chapters={
  2024:[[18,'Chapter 1: Playing the Game'],[103,'Chapter 6: Equipment'],[106,'Chapter 7: Spells'],[175,'Chapter 7: Spells, Spell Descriptions'],[191,'Appendix C: Rules Glossary']],
- 2014:[[33,'Chapter 3: Classes'],[75,'Chapter 5: Equipment'],[83,'Chapter 7: Using Ability Scores'],[89,'Chapter 8: Adventuring'],[99,'Chapter 9: Combat'],[103,'Chapter 10: Spellcasting'],[357,'Chapter 11: Spells'],[359,'Appendix A: Conditions']],
+ 2014:[[57,'Chapter 3: Classes'],[61,'Chapter 4: Personality and Background'],[75,'Chapter 5: Equipment'],[83,'Chapter 7: Using Ability Scores'],[89,'Chapter 8: Adventuring'],[99,'Chapter 9: Combat'],[103,'Chapter 10: Spellcasting'],[357,'Chapter 11: Spells'],[359,'Appendix A: Conditions']],
 }
 /** @typedef {{key:string,book:string,year:string,edition:string,section:string,note:string,link?:string,page?:number,kind:string}} Source */
 /**
@@ -449,7 +449,7 @@ const topics=[
     except:['To escape, the target uses its action for another contested check against your Athletics.','You can let go at any time without an action.'],
     quotes:[['2014:grappling','When you want to grab','Strength (Athletics) check.']]}},
   changed:'In 2014 both sides rolled a check against each other. In 2024 the target makes a saving throw against a fixed DC.'},
- {id:'shove',title:'Shoving',ask:/\bshov(?:e|es|ing)\b/,
+ {id:'shove',title:'Shoving',ask:/\bshov(?:e|es|ing)\b|\bpush(?:ing)? (?:an?|the|my|someone|enemies|creatures)\b(?!.*\b(?:in|into|onto|through|out|off)\b)/,
   parts:{
    2024:{short:'Use an Unarmed Strike. If the target fails a Strength or Dexterity save, you push it 5 feet away or knock it Prone.',
     why:'The DC is 8 plus your Strength modifier and Proficiency Bonus. An Unarmed Strike is an attack, so it can be one of the attacks of your Attack action.',
@@ -629,7 +629,7 @@ export function searchRules(/** @type {Rule[]} */rules,question,edition,most=6){
 const whole=(/** @type {Rule} */r)=>/** @type {Quote} */({rule:r.id,title:r.title,page:r.page,edition:r.edition,text:r.text})
 /** The text of a spell as this library has it. Most aren't in the free documents, so a guide is marked as one. */
 const shelf={XPHB:'Player’s Handbook (2024)',XGE:'Xanathar’s Guide to Everything (2017)',TCE:'Tasha’s Cauldron of Everything (2020)',FTD:'Fizban’s Treasury of Dragons (2021)',EGW:'Explorer’s Guide to Wildemount (2020)',SCC:'Strixhaven: A Curriculum of Chaos (2021)',BMT:'The Book of Many Things (2023)'}
-const spellText=(/** @type {any} */s)=>/** @type {Quote} */({rule:'spell:'+s.id,title:s.name,page:0,edition:s.edition||'',...(!s.modified&&s.source!=='Homebrew'&&shelf[s.source]&&{from:shelf[s.source]}),text:[s.description,s.higherLevels].filter(Boolean).join('\n').slice(0,1500),...(!/^SRD/.test(s.content||'')&&{guide:true})})
+const spellText=(/** @type {any} */s)=>/** @type {Quote} */({rule:'spell:'+s.id,title:s.name,page:0,edition:s.edition||'',...(!s.modified&&s.source!=='Homebrew'&&shelf[s.source]&&{from:shelf[s.source]}),text:['Casting time: '+s.castingTime+'. Range: '+s.range+'. Duration: '+s.duration+(s.concentration&&!/concentration/i.test(s.duration)?' (Concentration)':'')+'.',s.description,s.higherLevels].filter(Boolean).join('\n').slice(0,1500),...(!/^SRD/.test(s.content||'')&&{guide:true})})
 
 /* ---------- What a question's own spells change ---------- */
 const slot=s=>s.level>0,letters=s=>[s.components?.verbal&&'V',s.components?.somatic&&'S',s.components?.material&&'M'].filter(Boolean).join(', ')
@@ -776,22 +776,22 @@ export async function answerRules({rules,spells,question,before='',shown,house='
  const passages=[...guide,...near[edition].quotes,...(both?near[edition==='2024'?'2014':'2024'].quotes.slice(0,3):[]),...texts].slice(0,9)
  // Without an explanation a passage counts as the answer only if the question asks about just that heading.
  const asked=words(named.reduce((t,s)=>t.replace(s.name.toLowerCase().replace(/[’‘`]/g,"'"),' '),q)),head=(/** @type {Quote} */p)=>words(p.title.replace(/ \[.*/,''))
- const filler=new Set(words('action actions condition conditions rule rules property properties attack throw throws saving spell spells turn turns do does work'))
- const exact=(/** @type {string} */e)=>named.length?undefined:near[e].quotes.find(p=>head(p).length&&head(p).every(w=>asked.includes(w))&&asked.every(w=>head(p).includes(w)||filler.has(w)))
+ const filler=new Set(words('action actions condition conditions rule rules property properties attack throw throws saving spell spells turn turns weapon weapons'))
+ const exact=(/** @type {string} */e)=>named.length?undefined:near[e].quotes.find(p=>head(p).some(w=>asked.includes(w))&&head(p).every(w=>asked.includes(w)||w===stem('weapons'))&&asked.every(w=>head(p).includes(w)||filler.has(w)))
  const close=(/** @type {string} */e)=>near[e].quotes.filter(p=>{const text=new Set(words(p.title+' '+p.text)),known=asked.filter(w=>text.has(w)||text.has(stem(same[w]||w))).length;return known&&(named.length?head(p).length&&head(p).every(w=>asked.includes(w)):head(p).some(w=>asked.includes(w)||asked.some(a=>same[a]&&stem(same[a])===w))||known>asked.length/2)}).slice(0,named.length?1:3)
  const bare=make(e=>{
   const hit=exact(e),rows=hit?[hit]:close(e)
-  return {...near[e],quotes:[...texts,...rows],short:both&&rows.length?'Compare the wording of both editions below.':hit?'This is what the '+e+' rules say about '+hit.title.replace(/ \[.*/,'')+'.':rows.length&&texts.length?'I have no written answer to this. Read the text of '+named[0].name+' and the passage below.':rows.length?'I have no written answer to this. These passages from the free '+e+' rules come closest.':texts.length?'I couldn’t find this in the free '+e+' rules. The text of '+named[0].name+' may answer it.':'I couldn’t find this in the free '+e+' rules.'}
+  return {...near[e],quotes:[...texts,...rows],short:both&&rows.length?'Compare the wording of both editions below.':hit?'This is what the '+e+' rules say about '+hit.title.replace(/ \[.*/,'')+'.':rows.length&&texts.length?'I have no written answer to this. Read the text of '+named[0].name+' and the passage below.':rows.length?'I have no written answer to this. These passages from the free '+e+' rules come closest.':texts.length&&!asked.length&&(named[0].edition||'2024')===e?'This is the text of '+named[0].name+'.':texts.length?'I couldn’t find this in the free '+e+' rules. The text of '+named[0].name+' may answer it.':'I couldn’t find this in the free '+e+' rules.'}
  })
  const lead=exact(edition)||close(edition)[0]
- const plain=found||answer(named[0]?.name||lead?.title.replace(/ \[.*/,'')||'Rules',bare,{sure:exact(edition)?'rules':'unknown',source:'passages',edition,...(older&&{older})})
+ const plain=found||answer(named[0]?.name||lead?.title.replace(/ \[.*/,'')||'Rules',bare,{sure:exact(edition)||(named.length===1&&!asked.length&&(named[0].edition||'2024')===edition)?'rules':'unknown',source:'passages',edition,...(older&&{older})})
  if(!ask||!passages.length)return plain
  const reply=await ask({mode:'rules',question:question.slice(0,600),...(before&&{earlier:before.slice(0,200)}),language,edition:both?'both':edition,passages:passages.map(p=>[p.rule==='guide'?'Reviewed answer. Follow it closely and give it in the player’s language':(p.page?documentName[/** @type {'2024'} */(p.edition)]:p.guide?'Summary of a spell, not the full rules':'Spell text')+': '+p.title,p.text.slice(0,1600)])})
  if(reply?.failure)return {...plain,failure:reply.failure}
  const part=grounded(reply,passages,question+' '+before)
  if(part&&found&&!part.quotes.length)part.quotes=found.parts[edition].quotes
  if(!part)return {...plain,failure:'invalid_reply'}
- return {...plain,parts:{...plain.parts,[edition]:part},source:'gemini',sure:found?found.sure:reply.certain==='clear'?'rules':reply.certain==='not_covered'?'unknown':'dm'}
+ return {...plain,parts:{...plain.parts,[edition]:part},source:'gemini',sure:found?found.sure:reply.certain==='clear'&&!gap.test(part.short+' '+part.why)?'rules':reply.certain==='not_covered'?'unknown':'dm'}
 }
 const searchable=q=>words(q.replace(/\b(?:chang\w*|differen\w*|compare\w*|between|versus|new|old|biggest|main|casters?|spellcast\w*|magic|players?|5e|5|important)\b/g,' ')).length>0
 /** Naming two spells and a turn, or one spell held while casting another, is enough to know the topic. */
@@ -817,6 +817,8 @@ function notes(/** @type {any[]} */named,house,q,edition='2024'){
 const numbers=text=>text.match(/\d+/g)||[]
 const authority=/dungeon master(?:'|’)?s guide|monster manual|player(?:'|’)?s handbook|xanathar|tasha(?:'|’)s cauldron|sage advice|errata|crawford|perkins|\b(?:dmg|phb|xge|tce|srd|reddit|stack ?exchange)\b|\bpage \d/gi
 /** Accept an explanation only if it names passages it was given, and every number and book in it stands in them. */
+/** An answer that admits a gap isn’t the rules as written, whatever the AI calls it. */
+const gap=/\bno (?:\w+ )?(?:rules?|mention|information)\b|\b(?:do|does)(?:n['’]t| not) (?:\w+ )?(?:address|specify|mention|state|cover|define|forbid|prohibit|prevent)\b|\bnot (?:\w+ )?(?:addressed|specified|mentioned|covered|stated)\b/i
 export function grounded(reply,/** @type {Quote[]} */passages,question){
  if(!reply||typeof reply.short!=='string'||!reply.short.trim()||typeof reply.explanation!=='string')return undefined
  const uses=[...new Set(Array.isArray(reply.uses)?reply.uses:[])].filter(i=>Number.isInteger(i)&&passages[i])
