@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { Copy, FileText, Paperclip, Pencil, Plus, RotateCcw, Trash2, UserRound, X } from 'lucide-react'
+import { ChevronDown, Copy, FileText, Paperclip, Pencil, Plus, RotateCcw, Trash2, UserRound, X } from 'lucide-react'
 import type { Spell, Book } from '../types'
 import { STORY, askServer, isPersonal, recommend } from '../utils/assistant.mjs'
 import { recall, remembered, wantsOthers } from '../utils/conversation.mjs'
@@ -10,7 +10,7 @@ import { ReadError, readDocument } from '../services/readFile'
 import { keepCharacter, onCharacters } from '../services/characters'
 import { all, remove, save as store } from '../services/storage'
 import { rulebook } from '../services/rulebook'
-import { documentName, type RulesAnswer } from '../utils/rules.mjs'
+import { sources, type RulesAnswer } from '../utils/rules.mjs'
 import { Ruling } from './Ruling'
 import { CharacterEditor, DocumentEditor } from './Profile'
 import { history, mirror, type Turn } from './BeeResults'
@@ -48,7 +48,7 @@ const pref = (name: string, value?: string) => {
 }
 const said = (r: RulesAnswer) => {
   const part = r.parts[r.edition]
-  return [part.short, part.why, part.example && 'Example: ' + part.example, ...(part.except || []).map((x) => '• ' + x), ...part.quotes.map((q) => '“' + q.text + '” ' + q.title + (q.page ? ', ' + documentName[q.edition as '2024'] + ', page ' + q.page : ''))]
+  return [part.short, part.why, ...(part.clear || []).slice(part.led ? 1 : 0).map((c) => 'Official: ' + c.text), part.example && 'Example: ' + part.example, ...(part.except || []).map((x) => '• ' + x), ...part.quotes.map((q) => '“' + q.text + '”'), ...sources(part).map((s) => 'Source: ' + [s.book + (s.year ? ' (' + s.year + ')' : ''), s.section, s.note, s.link].filter(Boolean).join(', '))]
 }
 const spellCount = (n: number) => n + (n === 1 ? ' spell' : ' spells')
 const fresh = (character = '', campaign = ''): Conversation => ({ ...(campaign && { campaign }), id: crypto.randomUUID(), title: '', updated: Date.now(), turns: [], forgotten: [], character, docs: [], share: false })
@@ -149,6 +149,8 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
   // Questions from before the character was chosen don't decide who is casting.
   const switched = useMemo(() => current.turns.filter((t) => !t.alone && !t.rules && (t.at || 0) <= (current.since || 0)).length, [current.turns, current.since])
   const memory = useMemo(() => remembered(recall(questions, spells, current.forgotten, people, switched)), [questions, spells, current.forgotten, people, switched])
+
+  const limits = [caster, max < 9, focus, skip && linked].filter(Boolean).length
 
   const close = () => panel.current?.close()
   function open(question?: string, rules?: boolean) {
@@ -259,6 +261,7 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
         forgotten: current.forgotten.filter((l) => !result.memory.includes(l)),
       })
       edit('')
+      setRuling(false)
       if (turn.ids.length && !turn.rules) present(turn)
       else requestAnimationFrame(() => panel.current?.querySelector('article')?.scrollIntoView({ block: 'nearest' }))
     } finally {
@@ -471,14 +474,13 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
             ))}
           </div>
         )}
-        <div className="beeKind" role="group" aria-label="What you’re asking">
-          <button type="button" aria-pressed={!ruling} onClick={() => setRuling(false)}>
-            Choose spells
-          </button>
-          <button type="button" aria-pressed={ruling} onClick={() => setRuling(true)}>
-            Ask about rules
-          </button>
-        </div>
+        {ruling && (
+          <div className="beeMemory" role="group" aria-label="Rules question">
+            <button type="button" aria-label="Stop asking about rules" onClick={() => setRuling(false)}>
+              Rules question <X size={13} />
+            </button>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -549,7 +551,13 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
                 e.target.value = ''
               }}
             />
-            {!ruling && (<>
+            </div>
+          {!ruling && (
+          <details className="beeLimits">
+            <summary>
+              Limits{limits ? ' (' + limits + ')' : ''} <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div>
             <select aria-label="Class" value={caster} onChange={(e) => choose(e.target.value)}>
               <option value="">Detect class</option>
               {[...new Set(spells.flatMap((s) => s.classes))].sort().map((c) => (
@@ -563,17 +571,16 @@ export function Beeatrice({ spells, books, book, show, failed, control, early, a
                 </option>
               ))}
             </select>
-            </>)}
-          </div>
-          {!ruling && (
+            </div>
           <label>
             <input type="checkbox" checked={focus} onChange={() => toggle(!focus)} /> No concentration
           </label>
-          )}
-          {linked && !ruling && (
+          {linked && (
             <label>
               <input type="checkbox" checked={skip} onChange={() => hide(!skip)} /> Skip spells in {linked.name}
             </label>
+          )}
+          </details>
           )}
           <small>
             {useAI && ruling

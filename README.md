@@ -6,18 +6,15 @@ Spelling Bee helps D&D players find spells during a session, build personal spel
 
 ## What’s new
 
-Version 3.0, December 2026. The [progress document](docs/progress.md) records the decisions and measurements behind it.
+Version 3.1, December 2026: more happens behind the scenes, and less is on the screen. The [progress document](docs/progress.md) records the decisions and measurements behind it.
 
-- **Conversations.** Beeatrice remembers your character, limits and topic. You can start, rename and delete conversations, stop a search, and remove anything she remembers.
-- **Characters and documents.** Create a character by hand or from a PDF, Word, Markdown or text file. She can suggest spells that fit a backstory.
-- **Better local search.** It ranks spells by everyday words in English and Hebrew.
-- **Advanced filters.** Filter by effect, target, area, average damage and more. Leave values out as well as in.
-- **Comparison.** Put up to four spells side by side.
-- **Private campaigns.** Approved DMs run campaigns with their own versions of spells, and players join by invitation.
-- **Spell editor.** DMs can save drafts, preview, compare with the original, duplicate a spell and bring back earlier versions. The editor points out where the text and the filter details disagree.
-- **Tools.** The Combo Finder shows which spells work together. Party Synergy does the same for your whole group and points out what it can’t do. The Spell Playground calculates expected damage and shows areas on a grid.
-- **Rules Assistant.** Ask Beeatrice how a rule works and get a short answer with the exact text, its page and both editions.
-- **Offline and faster.** Install the site and keep browsing without a connection. The first page downloads a third less code than before the larger tools were split off.
+- **Combo Finder.** About 2,100 checked combinations, up from 1,064, including plans with three spells. Short cards show the idea first and the details when you ask. It also lists popular ideas that don’t work.
+- **Party Synergy.** Add party members by hand, from your saved characters or from a character sheet. It explains who does what and what the party lacks. There are no files to exchange any more.
+- **Rules Assistant.** It has its own window, starts with the 2024 rules and names the source of every answer, with a link to the page. Official clarifications and common interpretations are labelled as such.
+- **One set of characters.** A saved character works in Beeatrice, the Combo Finder, Party Synergy and the Spell Playground.
+- **Calmer windows.** Rarely used settings are folded away in the Playground, the area map, the chat and the character form.
+
+Version 3.0 added conversations with memory, characters and documents, advanced filters, comparison, private campaigns, the spell editor with drafts and history, the tools, and offline use.
 
 ## Find a spell
 
@@ -57,23 +54,34 @@ Documents and backstories stay on your device unless you tick **Send short match
 
 ### Rules questions
 
-Ask “Can I cast two spells in one turn?” or “Does Counterspell work against Misty Step?”. Beeatrice notices most rules questions herself. To be sure, choose **Ask about rules** above the question, or open **Tools → Rules Assistant**. Under an answer with spells, **Answer from the rules** looks up the same question.
+Ask “Can I cast two spells in one turn?” or “Does Counterspell work against Misty Step?” in **Tools → Rules Assistant**, or in the chat. Beeatrice notices most rules questions herself. Under an answer with spells, **Answer from the rules** looks up the same question.
 
-An answer has a short ruling, the reason, an example, exceptions and the quoted rule with its document and page. Switch between the **2024** and **2014** rules above it. A label says how firm it is: **Rules as written**, **Up to your DM**, **Closest passages** or **Not found**. If your DM changed a spell in the question, or your campaign’s house rules mention the topic, the answer says so.
+The answer comes first, then the reason. Exceptions and the exact words are one tap away. Every answer from the rules ends with its **source**: the book, its edition, the section and a link.
 
-- 25 common topics and Counterspell, forced movement and “what changed” have written answers. They work offline and use the records of the spells you name.
+**Which source wins**
+
+1. The 2024 core rules, read from the free SRD 5.2.1.
+2. The official [Sage Advice Compendium](https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium) for 2024, where the rules leave a question open.
+3. The 2014 core rules (SRD 5.1), when the 2024 rules don’t answer it. The answer then says so.
+4. An older official book, only for a few optional rules, such as identifying a spell as it is cast.
+
+**Rules preference** changes this to the 2014 rules or to both editions side by side. The editions are never mixed in one answer.
+
+**A label says how firm the answer is:** rules as written, an official clarification, the designers’ stated intent, an optional rule, a common interpretation that isn’t official, up to your DM, or no official answer found. Spells your DM changed and your campaign’s house rules are pointed out separately.
+
+- 28 common topics, plus Counterspell, forced movement and “what changed”, have written answers. They work offline and use the records of the spells you name. 73 official rulings are paraphrased, each with the address of the original.
 - Other questions search the rulebook. With AI on, Gemini explains the passages found, and the question and passages are sent to Google. With AI off, you see the passages themselves.
-- The rulebook is the two free documents, SRD 5.2.1 and SRD 5.1. It doesn’t include paid books or official clarifications such as Sage Advice.
+- Page numbers are those of the free documents, because the text stands there and can be checked. The Player’s Handbook gets a chapter or section, without a page. The Dungeon Master’s Guide, the Monster Manual and other paid books can’t be read or quoted.
 
 ## Tools
 
 Open **Tools** at the top of the page.
 
-- **Combo Finder.** Pick a spell, a kind of combination and who casts, or open a spell and choose **Find combos**. Each result gives the benefit, the order to cast in, the slots it takes, what can go wrong and the rule behind it. A combination that needs your DM’s agreement says so.
-- **Party Synergy.** Add up to eight characters by class and level, with the spells they know, from a saved character or from a file a friend shared. It lists what the party can combine, what it lacks and who could learn a spell to fix that. You can also ask, such as “How can we protect our Rogue?”.
+- **Combo Finder.** Type a spell, or open one and choose **Find combos**. Pick damage, control, defense or creative ideas. **Advanced filters** narrow it to your character, a class, one or two casters, a purpose or a spell level. **How it works** on a card shows the steps, who can do it, what to keep in mind and the rule. From there you can open or save a spell, compare them, read the rule or ask Beeatrice.
+- **Party Synergy.** Choose **Add party member** and pick a saved character, enter the details or read a PDF or Word character sheet. You check what was read before anyone is added. **Find party synergies** then shows what the members’ own spells can do together, who holds Concentration, overlaps and gaps. You can also ask, such as “How can we protect our Rogue?”.
 - **Spell Playground.** Choose a spell, a slot and a target to see expected damage, the chance of every result and how a higher slot, another Armor Class or another save changes it. Compare up to four spells. The **area map** shows which creatures a Sphere, Cone, Cube, Line, Cylinder, Radius or Emanation catches. You can also open it from a spell’s details.
 
-All three work without AI and without a connection, and use the spells of the campaign you have open. The combinations come from 11 rules and 20 curated pairs in `src/utils/combos.mjs`, checked against each spell’s record: who concentrates, how long the first spell lasts and what the second one needs. So they miss combinations nobody wrote down, and they don’t know your feats or items. Beeatrice uses the same rules when you ask what goes well with a spell. The party is saved in this browser only, without backstories.
+All three work without AI and without a connection, and use the spells of the campaign you have open. The combinations come from written rules and 93 checked pairs and plans, tested against each spell’s record: who concentrates, how long the first spell lasts and what the second one needs. [How combinations are checked](docs/combos.md) has the details. They miss ideas nobody wrote down, and they don’t know your feats or items. Beeatrice uses the same rules when you ask what goes well with a spell. The party is saved in this browser only, without backstories.
 
 The damage numbers are exact probabilities, not simulations. They follow the rounding rules: half damage first, then Resistance or Vulnerability, each rounded down for its own damage type. Critical hits double the dice and not the bonus. 82 spells with several rolls, shots or situations are entered by hand in `src/utils/damage.mjs`, and the rest are read from their records. When a spell can’t be calculated, such as Prismatic Spray, the playground says why. When the reading is uncertain, or a DM changed the spell, it says that too. Weapon damage, feats and class features aren’t included. The map is flat, and tables count partly covered squares differently, so you can choose the rule.
 
@@ -171,7 +179,7 @@ flowchart LR
   K --> A
 ```
 
-`src/utils/rules.mjs` recognizes them and holds the written answers. `src/data/rules.json` has 437 passages taken word for word from both documents, with their pages. `scripts/build-rules.mjs` rebuilds it from the PDF files. Quotes are always cut from that file, so neither a written answer nor Gemini can make up a citation, and a test checks every one. A Gemini explanation is dropped if it names no passage or contains a number that isn’t in the passages or the question. House rules are matched on the device and never sent.
+`src/utils/rules.mjs` recognizes them and holds the written answers. `src/utils/rulings.mjs` holds the paraphrased official rulings. `src/data/rules.json` has 437 passages taken word for word from both documents, with their pages. `scripts/build-rules.mjs` rebuilds it from the PDF files. Quotes are always cut from that file, so neither a written answer nor Gemini can make up a citation, and a test checks every one. A Gemini explanation is dropped if it names no passage or contains a number, page or book that isn’t in the passages or the question. House rules are matched on the device and never sent.
 
 | Role | What runs | When |
 |---|---|---|
