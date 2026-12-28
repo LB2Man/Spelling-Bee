@@ -1,5 +1,5 @@
 .ruling { overflow-wrap: anywhere; }
-.ruling :is(p, h3, ul, figure, blockquote) { margin: 0; }
+.ruling :where(p, h3, ul, figure, blockquote) { margin: 0; }
 .ruling > * + *, .ruling details > * + * { margin-top: 10px; }
 .ruling h3 { color: #ffcd35; font-size: 18px; line-height: 1.35; }
 .ruling > .standing { margin-top: 2px; color: #bdb9b0; font-size: 14px; }
